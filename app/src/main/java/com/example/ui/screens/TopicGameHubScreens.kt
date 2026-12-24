@@ -41,6 +41,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.ImageSearch
 import androidx.compose.material.icons.filled.Mic
@@ -84,9 +85,12 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.RecordVoiceOver
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.ui.draw.alpha
 import com.example.core.AudioSpeechManager
 import com.example.ui.components.WordIllustrationCard
 import com.example.ui.components.WordVisualCatalog
@@ -95,6 +99,7 @@ import com.example.data.content.CurriculumLesson
 import com.example.data.content.ExerciseItem
 import com.example.data.content.ExerciseType
 import com.example.data.content.SubLessonKind
+import com.example.data.local.MistakeEntity
 import com.example.i18n.LearningLanguage
 import com.example.i18n.UiLanguage
 import com.example.i18n.UiLocalizer
@@ -106,6 +111,7 @@ import com.example.ui.components.MascotEmotion
 import com.example.ui.theme.AmberGold
 import com.example.ui.theme.BerryCoral
 import com.example.ui.theme.EmeraldPrimary
+import com.example.ui.theme.FlameOrange
 import com.example.ui.theme.SkyAzure
 import com.example.ui.theme.SkyAzureDark
 import com.example.ui.theme.TopicInkDark
@@ -119,6 +125,7 @@ private fun TopicGameMode.iconVector(): ImageVector = when (this) {
     TopicGameMode.COMPLETE_WORD -> Icons.Default.Edit
     TopicGameMode.LISTEN_WRITE -> Icons.Default.Headphones
     TopicGameMode.MIXED_GAME -> Icons.Default.Shuffle
+    TopicGameMode.CROSSWORD -> Icons.Default.GridOn
     TopicGameMode.GRAMMAR -> Icons.Default.School
     TopicGameMode.VIDEO_SCENE -> Icons.Default.VideoLibrary
 }
@@ -126,32 +133,38 @@ private fun TopicGameMode.iconVector(): ImageVector = when (this) {
 /**
  * BÜLBÜL's compact Chapter & Topic Learning Hub:
  * - Shows the 8 core interactive learning modes (with slim progress bars)
- * - Highlights **Qrammatika** and **Film & Video** (real EWA movie scenes) when launched from a chapter
- * - Adds quick action chips for **AI Dialoq** and **Bölmə Testi**
+ * - Highlights **Film & Video** when launched from a chapter (Crossword lives in Games tab; Grammar lives on Home)
+ * - Adds quick action chips for **AI Dialoq** and **Bölmə Testi**, plus bottom **Təkrarla** & **Sürətli quiz** actions
  */
 @Composable
 fun TopicGamePickerOverlay(
     session: TopicGameSession,
     modeProgress: Map<String, Float>,
     completedLessonIds: Set<String> = emptySet(),
+    mistakeCount: Int = 0,
     onSelectMode: (TopicGameMode) -> Unit,
     onStartAiChat: () -> Unit = {},
     onStartChapterTest: () -> Unit = {},
+    onStartMistakeReview: () -> Unit = {},
+    onStartQuickQuiz: () -> Unit = {},
     onStartSubLesson: (CurriculumLesson) -> Unit = {},
     onClose: () -> Unit,
     uiLanguage: UiLanguage = UiLanguage.AZ
 ) {
     BackHandler { onClose() }
     val l = remember(uiLanguage) { UiLocalizer.labels(uiLanguage) }
-    val availableModes = remember(session.sessionKey, session.grammarRule?.id, session.matchedMovieScenes.size) {
+    val coreHubModes = remember { TopicGameMode.coreEight }
+    val hasVideoScene = session.matchedMovieScenes.isNotEmpty()
+    val hasChapterTest = session.chapterTestLesson != null
+    val availableModes = remember(session.sessionKey, hasVideoScene) {
         buildList {
-            addAll(TopicGameMode.coreEight)
-            if (session.grammarRule != null) add(TopicGameMode.GRAMMAR)
-            if (session.matchedMovieScenes.isNotEmpty()) add(TopicGameMode.VIDEO_SCENE)
+            addAll(coreHubModes)
+            if (hasVideoScene) add(TopicGameMode.VIDEO_SCENE)
+            add(TopicGameMode.CROSSWORD)
         }
     }
-    val firstIncomplete = remember(session.sessionKey, modeProgress, availableModes) {
-        availableModes.firstOrNull { (modeProgress[it.id] ?: 0f) < 1f } ?: TopicGameMode.FLASHCARDS
+    val firstIncomplete = remember(session.sessionKey, modeProgress, coreHubModes) {
+        coreHubModes.firstOrNull { (modeProgress[it.id] ?: 0f) < 1f } ?: TopicGameMode.FLASHCARDS
     }
     var selectedMode by remember(session.sessionKey) { mutableStateOf(firstIncomplete) }
     val overallProgress = remember(modeProgress, availableModes) {
@@ -159,15 +172,12 @@ fun TopicGamePickerOverlay(
         else availableModes.sumOf { (modeProgress[it.id] ?: 0f).toDouble() }.toFloat() / availableModes.size
     }
     val isChapterHub = session.chapter != null
+    val visibleHubCardCount = coreHubModes.size + 3 + (if (hasVideoScene) 1 else 0)
     val distinctChapterLessons = remember(session.chapter?.id) {
         session.chapter?.lessons.orEmpty().filter { sub ->
-            sub.subLessonKind in setOf(
-                SubLessonKind.GRAMMAR,
-                SubLessonKind.GRAMMAR_PRACTICE,
-                SubLessonKind.SPEAKING_KP,
-                SubLessonKind.PRONUNCIATION,
-                SubLessonKind.READING,
-                SubLessonKind.WRITING
+            sub.subLessonKind !in setOf(
+                SubLessonKind.AI_CHAT_SI,
+                SubLessonKind.CHAPTER_TEST
             )
         }
     }
@@ -212,7 +222,7 @@ fun TopicGamePickerOverlay(
 
             Spacer(Modifier.height(4.dp))
             Text(
-                text = if (isChapterHub) "${l.lessonModes} (${availableModes.size})" else l.pickGame,
+                text = if (isChapterHub) "${l.lessonModes} ($visibleHubCardCount)" else l.pickGame,
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.ExtraBold,
                 color = MaterialTheme.colorScheme.onBackground
@@ -225,8 +235,8 @@ fun TopicGamePickerOverlay(
                 overflow = TextOverflow.Ellipsis
             )
 
-            // Optional chapter quick-pills for AI Dialoq & Bölmə Testi
-            if (session.chapterAiLesson != null || session.chapterTestLesson != null) {
+            // Quick-pills at top: AI Dialoq | Bölmə Testi
+            if (session.chapterAiLesson != null || hasChapterTest) {
                 Spacer(Modifier.height(8.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -253,11 +263,15 @@ fun TopicGamePickerOverlay(
                             }
                         }
                     }
-                    if (session.chapterTestLesson != null) {
+                    if (hasChapterTest) {
+                        val isTestDone = session.chapterTestLesson?.id in completedLessonIds
                         Surface(
                             shape = RoundedCornerShape(20.dp),
                             color = AmberGold.copy(alpha = 0.16f),
-                            border = BorderStroke(1.dp, AmberGold.copy(alpha = 0.6f)),
+                            border = BorderStroke(
+                                1.dp,
+                                if (isTestDone) EmeraldPrimary.copy(alpha = 0.65f) else AmberGold.copy(alpha = 0.6f)
+                            ),
                             modifier = Modifier
                                 .height(48.dp)
                                 .clip(RoundedCornerShape(20.dp))
@@ -268,9 +282,19 @@ fun TopicGamePickerOverlay(
                                 modifier = Modifier.padding(horizontal = 14.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(Icons.Default.Quiz, null, tint = AmberGold, modifier = Modifier.size(18.dp))
+                                Icon(
+                                    imageVector = if (isTestDone) Icons.Default.CheckCircle else Icons.Default.Quiz,
+                                    contentDescription = l.chapterTest,
+                                    tint = if (isTestDone) EmeraldPrimary else AmberGold,
+                                    modifier = Modifier.size(18.dp)
+                                )
                                 Spacer(Modifier.width(6.dp))
-                                Text(l.chapterTest, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = AmberGold)
+                                Text(
+                                    text = l.chapterTest,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (isTestDone) EmeraldPrimary else AmberGold
+                                )
                             }
                         }
                     }
@@ -279,7 +303,15 @@ fun TopicGamePickerOverlay(
 
             Spacer(Modifier.height(10.dp))
 
-            // Compact 2-column grid of all 8 core modes (+ Grammar & Film/Video inside chapters)
+            val reviewEnabled = mistakeCount > 0
+            val quickQuizCount = session.words.size.coerceAtMost(10)
+            val quickQuizEnabled = quickQuizCount > 0
+
+            // Scrollable 2-column grid:
+            // Rows 1-4: 8 core interactive learning modes
+            // Row 5: Film & Video (left) | Crossword game (right)
+            // Section: Extra skill drills (all chapter sub-lessons except AI chat & chapter test)
+            // Final row: Quick quiz (left) | Review mistakes (right)
             LazyVerticalGrid(
                 columns = GridCells.Fixed(2),
                 modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -287,15 +319,11 @@ fun TopicGamePickerOverlay(
                 verticalArrangement = Arrangement.spacedBy(11.dp),
                 contentPadding = PaddingValues(vertical = 4.dp)
             ) {
-                items(availableModes, key = { it.id }) { mode ->
+                items(coreHubModes, key = { it.id }) { mode ->
                     val isSelected = mode == selectedMode
                     val prog = (modeProgress[mode.id] ?: 0f).coerceIn(0f, 1f)
-                    val isSpecial = !mode.isCoreEight
-                    val modeSubLabel = when (mode) {
-                        TopicGameMode.GRAMMAR -> session.grammarRule?.title(uiLanguage)
-                        TopicGameMode.VIDEO_SCENE -> session.matchedMovieScenes.firstOrNull()?.scene?.sourceTitle
-                        else -> null
-                    }
+                    val isSpecial = false
+                    val modeSubLabel: String? = null
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -400,7 +428,7 @@ fun TopicGamePickerOverlay(
                                     modifier = Modifier.align(Alignment.TopEnd)
                                 ) {
                                     Text(
-                                        text = if (mode == TopicGameMode.VIDEO_SCENE) "EWA" else "G",
+                                        text = if (mode == TopicGameMode.VIDEO_SCENE) "VIDEO" else "",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = Color.White,
                                         fontWeight = FontWeight.ExtraBold,
@@ -412,7 +440,194 @@ fun TopicGamePickerOverlay(
                     }
                 }
 
-                // Only genuinely distinct chapter practice modules (no duplicates of 8 core modes or top AI/Test pills!)
+                // Row 5: Film & Video (left) | Crossword game (right)
+                if (hasVideoScene) {
+                    item(key = "hub_media_video") {
+                        val videoMode = TopicGameMode.VIDEO_SCENE
+                        val isSelected = selectedMode == videoMode
+                        val prog = (modeProgress[videoMode.id] ?: 0f).coerceIn(0f, 1f)
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(124.dp)
+                                .clip(RoundedCornerShape(18.dp))
+                                .clickable {
+                                    if (selectedMode == videoMode) onSelectMode(videoMode)
+                                    else selectedMode = videoMode
+                                }
+                                .testTag("game_mode_tile_${videoMode.id}"),
+                            shape = RoundedCornerShape(18.dp),
+                            color = videoMode.accentColor.copy(alpha = 0.12f),
+                            border = BorderStroke(
+                                width = if (isSelected) 2.dp else 1.5.dp,
+                                color = if (isSelected) AmberGold else videoMode.accentColor.copy(alpha = 0.65f)
+                            )
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(horizontal = 10.dp, vertical = 10.dp)
+                            ) {
+                                Column(
+                                    modifier = Modifier.fillMaxSize(),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(44.dp)
+                                            .clip(RoundedCornerShape(14.dp))
+                                            .background(videoMode.accentColor.copy(alpha = 0.22f)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = videoMode.iconVector(),
+                                            contentDescription = videoMode.title(uiLanguage),
+                                            tint = videoMode.accentColor,
+                                            modifier = Modifier.size(26.dp)
+                                        )
+                                    }
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text(
+                                            text = videoMode.title(uiLanguage),
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            textAlign = TextAlign.Center,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        val sceneTitle = session.matchedMovieScenes.firstOrNull()?.scene?.sourceTitle
+                                        if (!sceneTitle.isNullOrBlank()) {
+                                            Text(
+                                                text = sceneTitle,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = videoMode.accentColor,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                textAlign = TextAlign.Center
+                                            )
+                                        }
+                                    }
+                                    BulbulSlimProgressBar(
+                                        progress = prog,
+                                        color = if (prog >= 1f) EmeraldPrimary else videoMode.accentColor,
+                                        height = 5.dp
+                                    )
+                                }
+                                if (prog >= 1f) {
+                                    Icon(
+                                        Icons.Default.CheckCircle,
+                                        contentDescription = l.completed,
+                                        tint = EmeraldPrimary,
+                                        modifier = Modifier.align(Alignment.TopEnd).size(18.dp)
+                                    )
+                                } else {
+                                    Surface(
+                                        color = videoMode.accentColor,
+                                        shape = RoundedCornerShape(6.dp),
+                                        modifier = Modifier.align(Alignment.TopEnd)
+                                    ) {
+                                        Text(
+                                            text = "VIDEO",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = Color.White,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                item(
+                    span = { GridItemSpan(if (hasVideoScene) 1 else 2) },
+                    key = "hub_media_crossword"
+                ) {
+                    val gameMode = TopicGameMode.CROSSWORD
+                    val isSelected = selectedMode == gameMode
+                    val prog = (modeProgress[gameMode.id] ?: 0f).coerceIn(0f, 1f)
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(124.dp)
+                            .clip(RoundedCornerShape(18.dp))
+                            .clickable {
+                                if (selectedMode == gameMode) onSelectMode(gameMode)
+                                else selectedMode = gameMode
+                            }
+                            .testTag("game_mode_tile_${gameMode.id}"),
+                        shape = RoundedCornerShape(18.dp),
+                        color = gameMode.accentColor.copy(alpha = 0.12f),
+                        border = BorderStroke(
+                            width = if (isSelected) 2.dp else 1.5.dp,
+                            color = if (isSelected) AmberGold else gameMode.accentColor.copy(alpha = 0.65f)
+                        )
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 10.dp, vertical = 10.dp)
+                        ) {
+                            Column(
+                                modifier = Modifier.fillMaxSize(),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(44.dp)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(gameMode.accentColor.copy(alpha = 0.22f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = gameMode.iconVector(),
+                                        contentDescription = gameMode.title(uiLanguage),
+                                        tint = gameMode.accentColor,
+                                        modifier = Modifier.size(26.dp)
+                                    )
+                                }
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(
+                                        text = gameMode.title(uiLanguage),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        textAlign = TextAlign.Center,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Text(
+                                        text = "5×",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = gameMode.accentColor,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
+                                BulbulSlimProgressBar(
+                                    progress = prog,
+                                    color = if (prog >= 1f) EmeraldPrimary else gameMode.accentColor,
+                                    height = 5.dp
+                                )
+                            }
+                            if (prog >= 1f) {
+                                Icon(
+                                    Icons.Default.CheckCircle,
+                                    contentDescription = l.completed,
+                                    tint = EmeraldPrimary,
+                                    modifier = Modifier.align(Alignment.TopEnd).size(18.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Restored Extra Skill Drills (all chapter practice modules except AI chat & Chapter Test)
                 if (distinctChapterLessons.isNotEmpty()) {
                     item(span = { GridItemSpan(2) }, key = "hub_sublessons_header") {
                         Row(
@@ -452,6 +667,14 @@ fun TopicGamePickerOverlay(
                                 Triple(Icons.Default.RecordVoiceOver, Color(0xFF38BDF8), l.speakingBadge)
                             SubLessonKind.WRITING ->
                                 Triple(Icons.Default.EditNote, Color(0xFFA69EEA), l.writingBadge)
+                            SubLessonKind.LISTENING ->
+                                Triple(Icons.Default.Headphones, Color(0xFF60A5FA), l.listen)
+                            SubLessonKind.DIALOGUE ->
+                                Triple(Icons.Default.Forum, Color(0xFFA78BFA), l.aiDialogue)
+                            SubLessonKind.REVIEW ->
+                                Triple(Icons.Default.Refresh, BerryCoral, UiLocalizer.hubReviewMistakesLabel(uiLanguage))
+                            SubLessonKind.VOCABULARY, SubLessonKind.VOCAB_IN_CONTEXT ->
+                                Triple(Icons.AutoMirrored.Filled.MenuBook, EmeraldPrimary, l.lessonBadge)
                             else ->
                                 Triple(Icons.Default.AutoAwesome, AmberGold, l.lessonBadge)
                         }
@@ -522,6 +745,189 @@ fun TopicGamePickerOverlay(
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                     )
                                 }
+                            }
+                        }
+                    }
+                }
+
+                // Very bottom row: Quick quiz (left) | Review mistakes (right)
+                item(key = "hub_bottom_quick_quiz") {
+                    Surface(
+                        shape = RoundedCornerShape(18.dp),
+                        color = if (quickQuizEnabled) {
+                            FlameOrange.copy(alpha = 0.14f)
+                        } else {
+                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                        },
+                        border = BorderStroke(
+                            width = if (quickQuizEnabled) 1.5.dp else 1.dp,
+                            color = if (quickQuizEnabled) {
+                                FlameOrange.copy(alpha = 0.65f)
+                            } else {
+                                MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
+                            }
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(124.dp)
+                            .alpha(if (quickQuizEnabled) 1f else 0.55f)
+                            .clip(RoundedCornerShape(18.dp))
+                            .clickable(enabled = quickQuizEnabled) { onStartQuickQuiz() }
+                            .testTag("hub_quick_quiz_btn")
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 10.dp, vertical = 10.dp)
+                        ) {
+                            Column(
+                                modifier = Modifier.fillMaxSize(),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(44.dp)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(
+                                            if (quickQuizEnabled) FlameOrange.copy(alpha = 0.22f)
+                                            else MaterialTheme.colorScheme.outline.copy(alpha = 0.16f)
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Bolt,
+                                        contentDescription = UiLocalizer.hubQuickQuizLabel(uiLanguage),
+                                        tint = if (quickQuizEnabled) FlameOrange else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(26.dp)
+                                    )
+                                }
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(
+                                        text = UiLocalizer.hubQuickQuizLabel(uiLanguage),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        textAlign = TextAlign.Center,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        color = if (quickQuizEnabled) MaterialTheme.colorScheme.onSurface
+                                        else MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Text(
+                                        text = UiLocalizer.hubQuestionsCountLabel(quickQuizCount, uiLanguage),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (quickQuizEnabled) FlameOrange else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                Spacer(Modifier.height(2.dp))
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(6.dp),
+                                color = if (quickQuizEnabled) FlameOrange else MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
+                                modifier = Modifier.align(Alignment.TopEnd)
+                            ) {
+                                Text(
+                                    text = "10s",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (quickQuizEnabled) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+
+                item(key = "hub_bottom_review") {
+                    Surface(
+                        shape = RoundedCornerShape(18.dp),
+                        color = if (reviewEnabled) {
+                            BerryCoral.copy(alpha = 0.14f)
+                        } else {
+                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                        },
+                        border = BorderStroke(
+                            width = if (reviewEnabled) 1.5.dp else 1.dp,
+                            color = if (reviewEnabled) {
+                                BerryCoral.copy(alpha = 0.65f)
+                            } else {
+                                MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
+                            }
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(124.dp)
+                            .alpha(if (reviewEnabled) 1f else 0.55f)
+                            .clip(RoundedCornerShape(18.dp))
+                            .clickable(enabled = reviewEnabled) { onStartMistakeReview() }
+                            .testTag("hub_review_mistakes_btn")
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 10.dp, vertical = 10.dp)
+                        ) {
+                            Column(
+                                modifier = Modifier.fillMaxSize(),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(44.dp)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(
+                                            if (reviewEnabled) BerryCoral.copy(alpha = 0.22f)
+                                            else MaterialTheme.colorScheme.outline.copy(alpha = 0.16f)
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Refresh,
+                                        contentDescription = UiLocalizer.hubReviewMistakesLabel(uiLanguage),
+                                        tint = if (reviewEnabled) BerryCoral else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(26.dp)
+                                    )
+                                }
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(
+                                        text = UiLocalizer.hubReviewMistakesLabel(uiLanguage),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        textAlign = TextAlign.Center,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        color = if (reviewEnabled) MaterialTheme.colorScheme.onSurface
+                                        else MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Text(
+                                        text = if (reviewEnabled) {
+                                            UiLocalizer.hubWordsCountLabel(mistakeCount, uiLanguage)
+                                        } else {
+                                            UiLocalizer.hubNoMistakesLabel(uiLanguage)
+                                        },
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (reviewEnabled) BerryCoral else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                Spacer(Modifier.height(2.dp))
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(6.dp),
+                                color = if (reviewEnabled) BerryCoral else MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
+                                modifier = Modifier.align(Alignment.TopEnd)
+                            ) {
+                                Text(
+                                    text = mistakeCount.toString(),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (reviewEnabled) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                                )
                             }
                         }
                     }
@@ -643,12 +1049,22 @@ fun SleekVocabFlashcardOverlay(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 // Visual Word Illustration Card (mirrors Alphabet Letter Study card style)
-                val wordEmoji = remember(item.id, item.targetText, item.translationAz) {
+                val wordEmoji = remember(item.id, item.targetText, item.translationAz, learningLanguage) {
                     WordVisualCatalog.emojiForWord(
                         targetText = item.targetText,
-                        translation = "${item.translationAz} ${item.translationEn}",
+                        translation = item.translationAz.ifBlank { item.translationEn },
                         topic = item.topic,
-                        fallbackEmoji = session.topicMeta.emoji
+                        fallbackEmoji = "📘",
+                        language = learningLanguage.code,
+                        useTopicFallback = false
+                    )
+                }
+                val wordDrawable = remember(item.id, item.targetText, item.translationAz, learningLanguage) {
+                    WordVisualCatalog.drawableForWord(
+                        targetText = item.targetText,
+                        translation = item.translationAz.ifBlank { item.translationEn },
+                        topic = item.topic,
+                        language = learningLanguage.code
                     )
                 }
                 Box(
@@ -660,7 +1076,8 @@ fun SleekVocabFlashcardOverlay(
                         accentColor = session.topicMeta.cardColor,
                         badgeText = item.cefrLevel,
                         caption = session.topicMeta.title(uiLanguage),
-                        cardSize = 212.dp,
+                        drawableRes = wordDrawable,
+                        cardSize = 216.dp,
                         emojiSize = 96.sp,
                         onClick = { audioManager.speak(item.targetText, learningLanguage, 1.0f) },
                         modifier = Modifier.testTag("flashcard_word_illustration")
@@ -738,29 +1155,16 @@ fun SleekVocabFlashcardOverlay(
                             textAlign = TextAlign.Center,
                             color = MaterialTheme.colorScheme.onSurface
                         )
-                        if (item.ipa.isNotBlank()) {
+                        val readingHint = remember(item.targetText, item.ipa, learningLanguage) {
+                            com.example.core.ReadablePronunciation.format(item.targetText, item.ipa, learningLanguage)
+                        }
+                        if (readingHint.isNotBlank()) {
                             Text(
-                                text = "/${item.ipa.trim('/')}/",
-                                style = MaterialTheme.typography.bodyMedium,
+                                text = readingHint,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Medium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                        }
-                        if (item.exampleSentence.isNotBlank() && item.exampleSentence != item.targetText) {
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = item.exampleSentence,
-                                style = MaterialTheme.typography.bodySmall,
-                                textAlign = TextAlign.Center,
-                                color = SkyAzure
-                            )
-                            if (item.exampleTranslationAz.isNotBlank()) {
-                                Text(
-                                    text = item.exampleTranslationAz,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    textAlign = TextAlign.Center,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
                         }
                     }
                 }
@@ -1232,6 +1636,181 @@ object TopicExerciseBuilder {
                         cefrLevel = item.cefrLevel
                     )
                 }
+            }
+        }
+    }
+
+    fun buildQuickQuizExercises(
+        session: TopicGameSession,
+        maxQuestions: Int = 10,
+        uiLanguage: UiLanguage = UiLanguage.AZ
+    ): List<ExerciseItem> {
+        val pool = session.words.filter { it.targetText.isNotBlank() && it.translation(uiLanguage).isNotBlank() }
+        if (pool.isEmpty()) return emptyList()
+        return pool.shuffled().take(maxQuestions).mapIndexed { idx, item ->
+            val locTrans = item.translation(uiLanguage)
+            val transDistractors = pool
+                .filter { it.id != item.id && !it.translation(uiLanguage).equals(locTrans, ignoreCase = true) }
+                .shuffled()
+                .map { it.translation(uiLanguage) }
+                .distinct()
+                .take(3)
+            val targetDistractors = pool
+                .filter { it.id != item.id && !it.targetText.equals(item.targetText, ignoreCase = true) }
+                .shuffled()
+                .map { it.targetText }
+                .distinct()
+                .take(3)
+
+            when (idx % 3) {
+                0 -> {
+                    val opts = (listOf(locTrans) + transDistractors).distinct().shuffled()
+                    ExerciseItem(
+                        id = "${session.sessionKey}_qq_$idx",
+                        type = ExerciseType.MULTIPLE_CHOICE,
+                        itemId = item.id,
+                        promptMap = UiLanguage.entries.associateWith { UiLocalizer.promptMeaningOf(item.targetText, it) },
+                        targetText = item.targetText,
+                        audioText = item.targetText,
+                        options = opts,
+                        correctAnswer = locTrans,
+                        explanationMap = UiLanguage.entries.associateWith { "${item.targetText} — ${item.translation(it)}" },
+                        topic = item.topic,
+                        cefrLevel = item.cefrLevel
+                    )
+                }
+                1 -> {
+                    val opts = (listOf(item.targetText) + targetDistractors).distinct().shuffled()
+                    ExerciseItem(
+                        id = "${session.sessionKey}_qq_$idx",
+                        type = ExerciseType.MULTIPLE_CHOICE,
+                        itemId = item.id,
+                        promptMap = UiLanguage.entries.associateWith { UiLocalizer.promptChooseWord(item.translation(it), it) },
+                        targetText = locTrans,
+                        audioText = "",
+                        options = opts,
+                        correctAnswer = item.targetText,
+                        explanationMap = UiLanguage.entries.associateWith { "${item.targetText} — ${item.translation(it)}" },
+                        topic = item.topic,
+                        cefrLevel = item.cefrLevel
+                    )
+                }
+                else -> {
+                    val opts = (listOf(locTrans) + transDistractors).distinct().shuffled()
+                    ExerciseItem(
+                        id = "${session.sessionKey}_qq_$idx",
+                        type = ExerciseType.LISTENING_SELECT,
+                        itemId = item.id,
+                        promptMap = UiLanguage.entries.associateWith { UiLocalizer.promptListenSelect(it) },
+                        targetText = item.targetText,
+                        audioText = item.targetText,
+                        options = opts,
+                        correctAnswer = locTrans,
+                        explanationMap = UiLanguage.entries.associateWith { "${item.targetText} — ${item.translation(it)}" },
+                        topic = item.topic,
+                        cefrLevel = item.cefrLevel
+                    )
+                }
+            }
+        }
+    }
+
+    /**
+     * Builds targeted review exercises strictly for the hub's open mistakes.
+     * Preserves each MistakeEntity's original itemId so answering correctly resolves it immediately.
+     */
+    fun buildMistakeReviewExercises(
+        session: TopicGameSession,
+        mistakes: List<MistakeEntity>,
+        uiLanguage: UiLanguage = UiLanguage.AZ
+    ): List<ExerciseItem> {
+        if (mistakes.isEmpty()) return emptyList()
+        val pool = session.words.filter { it.targetText.isNotBlank() && it.translation(uiLanguage).isNotBlank() }
+        val chapterExercisesByItemId = session.chapter?.lessons.orEmpty()
+            .flatMap { it.exercises }
+            .filter { it.itemId.isNotBlank() }
+            .associateBy { it.itemId }
+
+        return mistakes.mapIndexed { idx, mistake ->
+            val matchedWord = pool.firstOrNull { word ->
+                word.id == mistake.itemId ||
+                    word.targetText.equals(mistake.correctAnswer, ignoreCase = true) ||
+                    mistake.itemId.equals(word.targetText, ignoreCase = true) ||
+                    word.translation(uiLanguage).equals(mistake.correctAnswer, ignoreCase = true)
+            }
+            val matchedChapterEx = chapterExercisesByItemId[mistake.itemId]
+
+            if (matchedWord != null) {
+                val locTrans = matchedWord.translation(uiLanguage)
+                val transDistractors = pool
+                    .filter { it.id != matchedWord.id && !it.translation(uiLanguage).equals(locTrans, ignoreCase = true) }
+                    .shuffled()
+                    .map { it.translation(uiLanguage) }
+                    .distinct()
+                    .take(3)
+                val targetDistractors = pool
+                    .filter { it.id != matchedWord.id && !it.targetText.equals(matchedWord.targetText, ignoreCase = true) }
+                    .shuffled()
+                    .map { it.targetText }
+                    .distinct()
+                    .take(3)
+                if (idx % 2 == 0) {
+                    val opts = (listOf(locTrans) + transDistractors).distinct().shuffled()
+                    ExerciseItem(
+                        id = "${session.sessionKey}_rev_$idx",
+                        type = ExerciseType.MULTIPLE_CHOICE,
+                        itemId = mistake.itemId,
+                        promptMap = UiLanguage.entries.associateWith { UiLocalizer.promptMeaningOf(matchedWord.targetText, it) },
+                        targetText = matchedWord.targetText,
+                        audioText = matchedWord.targetText,
+                        options = opts,
+                        correctAnswer = locTrans,
+                        explanationMap = UiLanguage.entries.associateWith { "${matchedWord.targetText} — ${matchedWord.translation(it)}" },
+                        topic = matchedWord.topic,
+                        cefrLevel = matchedWord.cefrLevel
+                    )
+                } else {
+                    val opts = (listOf(matchedWord.targetText) + targetDistractors).distinct().shuffled()
+                    ExerciseItem(
+                        id = "${session.sessionKey}_rev_$idx",
+                        type = ExerciseType.MULTIPLE_CHOICE,
+                        itemId = mistake.itemId,
+                        promptMap = UiLanguage.entries.associateWith { UiLocalizer.promptChooseWord(matchedWord.translation(it), it) },
+                        targetText = locTrans,
+                        audioText = matchedWord.targetText,
+                        options = opts,
+                        correctAnswer = matchedWord.targetText,
+                        explanationMap = UiLanguage.entries.associateWith { "${matchedWord.targetText} — ${matchedWord.translation(it)}" },
+                        topic = matchedWord.topic,
+                        cefrLevel = matchedWord.cefrLevel
+                    )
+                }
+            } else if (matchedChapterEx != null) {
+                matchedChapterEx.copy(id = "${session.sessionKey}_rev_$idx")
+            } else {
+                val fallbackOpts = buildList {
+                    add(mistake.correctAnswer)
+                    if (mistake.userAnswer.isNotBlank() && !mistake.userAnswer.equals(mistake.correctAnswer, ignoreCase = true)) {
+                        add(mistake.userAnswer)
+                    }
+                    pool.map { it.translation(uiLanguage) }
+                        .filter { !it.equals(mistake.correctAnswer, ignoreCase = true) }
+                        .shuffled()
+                        .forEach { if (size < 4 && it !in this) add(it) }
+                }.distinct().shuffled()
+                ExerciseItem(
+                    id = "${session.sessionKey}_rev_$idx",
+                    type = ExerciseType.MULTIPLE_CHOICE,
+                    itemId = mistake.itemId,
+                    promptMap = UiLanguage.entries.associateWith { mistake.questionText.ifBlank { mistake.correctAnswer } },
+                    targetText = mistake.correctAnswer,
+                    audioText = "",
+                    options = fallbackOpts,
+                    correctAnswer = mistake.correctAnswer,
+                    explanationMap = UiLanguage.entries.associateWith { mistake.explanation.ifBlank { mistake.correctAnswer } },
+                    topic = session.topicMeta.dbTopic,
+                    cefrLevel = session.cefrLevel
+                )
             }
         }
     }

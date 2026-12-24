@@ -473,4 +473,14 @@ object JsonCourseAssetsLoader {
         LearningLanguage.FR -> 12000
         LearningLanguage.AR -> 11339
     }
+
+    fun totalPackVocabCount(lang: LearningLanguage): Int = when (lang) {
+        LearningLanguage.EN, LearningLanguage.RU, LearningLanguage.DE -> 12000
+        LearningLanguage.EL -> 8510
+        LearningLanguage.ES -> 12000
+        LearningLanguage.IT -> 12000
+        LearningLanguage.TR -> 11109
+        LearningLanguage.FR -> 12000
+        LearningLanguage.AR -> 11339
+    }
 }

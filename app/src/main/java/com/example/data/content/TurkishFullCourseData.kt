@@ -276,7 +276,7 @@ object TurkishFullCourseData {
         StructuredVocabEntry("Yansımak", "Əks olunmaq", "/jansɯˈmak/", "🪞", "C2", "Ədəbi", "Şairin duyguları dizelerine derinden yansımış.", "Şairin duyğuları misralarında dərindən əks olunub."),
         StructuredVocabEntry("Kavramak", "Dərindən qavramaq", "/kavɾaˈmak/", "💡", "C2", "Fəlsəfə", "Meselenin özünü tam olarak kavradım.", "Məsələnin mahiyyətini tam qavradım."),
         StructuredVocabEntry("İstikrar", "Sabitlik / İstiqrar", "/isticˈɾaɾ/", "⚓", "C2", "İqtisadiyyat", "Uzun vadeli istikrar güven ortamı yaratır.", "Uzunmüddətli sabitlik etibar mühiti yaradır."),
-        StructuredVocabEntry("Nihayetinde", "Nəticə etibarilə", "/nihaːjetiˈnde/", "🏁", "C2", "Bağlayıcılar", "Nihayetinde ortak bir karara ulaştık.", "Nəticə etibarilə ortaq qərara gəldik."),
+        StructuredVocabEntry("Nihayetinde", "Nəticə etibarilə", "/nihaːjetinˈde/", "🏁", "C2", "Bağlayıcılar", "Nihayetinde ortak bir karara ulaştık.", "Nəticə etibarilə ortaq qərara gəldik."),
         StructuredVocabEntry("Binaenaleyh", "Buna əsasən (rəsmi/klassik)", "/binaːenaˈlejh/", "📜", "C2", "Rəsmi", "Koşullar değişmiştir; binaenaleyh plan güncellenmiştir.", "Şərtlər dəyişmişdir; buna əsasən plan yenilənmişdir."),
         StructuredVocabEntry("Özveri", "Fədakarlıq", "/œzveˈɾi/", "🔥", "C2", "Ədəbi", "Büyük bir özveriyle gece gündüz çalıştılar.", "Böyük fədakarlıqla gecə-gündüz çalışdılar."),
         StructuredVocabEntry("Sezgi", "İntuisiya / Duyum", "/sezˈɟi/", "✨", "C2", "Psixologiya", "Güçlü sezgileri sayesinde doğru adımı attı.", "Güclü intuisiyası sayəsində düzgün addım atdı."),

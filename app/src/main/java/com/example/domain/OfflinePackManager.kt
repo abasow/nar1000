@@ -58,7 +58,7 @@ class OfflinePackManager(
      * while each offline pack/level/chapter tracks its own real download state independently.
      */
     suspend fun seedCatalogAndStarterWordsIfNeeded(priorityLang: String = "en") = withContext(Dispatchers.IO) {
-        val offlineSchemaVersion = 10
+        val offlineSchemaVersion = 13
         val jsonText = context.assets.open("packs/packs_manifest.json").bufferedReader().use { it.readText() }
         val arr = JSONArray(jsonText)
         val manifestEntities = mutableListOf<DownloadedModuleEntity>()

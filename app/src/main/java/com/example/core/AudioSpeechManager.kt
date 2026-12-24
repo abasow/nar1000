@@ -634,23 +634,30 @@ class AudioSpeechManager(context: Context) {
         }
 
         val locale = localeForCode(langCode)
-        val langResult = runCatching { tts.setLanguage(locale) }.getOrDefault(TextToSpeech.LANG_NOT_SUPPORTED)
+        var langResult = runCatching { tts.setLanguage(locale) }.getOrDefault(TextToSpeech.LANG_NOT_SUPPORTED)
         if (langResult == TextToSpeech.LANG_MISSING_DATA || langResult == TextToSpeech.LANG_NOT_SUPPORTED) {
-            Log.w(TAG, "Device TTS missing voice data for $locale")
-            return false
+            // Fall back to any installed variant of the same language (e.g., es-US, ar-EG, tr)
+            val fallbackLocale = Locale.forLanguageTag(langCode)
+            langResult = runCatching { tts.setLanguage(fallbackLocale) }.getOrDefault(TextToSpeech.LANG_NOT_SUPPORTED)
+            if (langResult == TextToSpeech.LANG_MISSING_DATA || langResult == TextToSpeech.LANG_NOT_SUPPORTED) {
+                Log.w(TAG, "Device TTS missing voice data for $locale")
+                return false
+            }
         }
 
-        // Pick the highest-quality installed voice for this locale so speech sounds natural (not robotic).
+        // Pick the highest-quality installed voice for this locale so Turkish/Greek/Arabic/etc. sound accurate and natural.
+        val isOnline = withContext(Dispatchers.IO) { NetworkAndStorageUtils.isOnline(appContext) }
         runCatching {
-            val candidates = tts.voices.orEmpty().filter { v ->
+            val allMatching = tts.voices.orEmpty().filter { v ->
                 v.locale.language.equals(locale.language, ignoreCase = true) &&
-                    !v.features.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)
+                    !v.features.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) &&
+                    (isOnline || !v.isNetworkConnectionRequired)
             }
-            val best = candidates.maxWithOrNull(
+            val best = allMatching.maxWithOrNull(
                 compareBy<android.speech.tts.Voice>(
                     { it.locale.country.equals(locale.country, ignoreCase = true) },
-                    { !it.isNetworkConnectionRequired },
-                    { it.quality }
+                    { it.quality },
+                    { !it.isNetworkConnectionRequired }
                 )
             )
             if (best != null) {
@@ -691,14 +698,14 @@ class AudioSpeechManager(context: Context) {
     private fun localeForCode(langCode: String): Locale = when (langCode) {
         "en" -> if (englishAccent == EnglishAccent.UK) Locale.UK else Locale.US
         "de" -> Locale.GERMANY
-        "ru" -> Locale("ru", "RU")
-        "tr" -> Locale("tr", "TR")
-        "es" -> Locale("es", "ES")
+        "ru" -> Locale.forLanguageTag("ru-RU")
+        "tr" -> Locale.forLanguageTag("tr-TR")
+        "es" -> Locale.forLanguageTag("es-ES")
         "it" -> Locale.ITALY
-        "el" -> Locale("el", "GR")
+        "el" -> Locale.forLanguageTag("el-GR")
         "fr" -> Locale.FRANCE
-        "ar" -> Locale("ar", "SA")
-        "az" -> Locale("az", "AZ")
+        "ar" -> Locale.forLanguageTag("ar-SA")
+        "az" -> Locale.forLanguageTag("az-AZ")
         else -> Locale.US
     }
 

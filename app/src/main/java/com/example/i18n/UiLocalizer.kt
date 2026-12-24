@@ -1407,6 +1407,16 @@ object UiLocalizer {
             UiLanguage.ES -> "Juego mixto"
             UiLanguage.IT -> "Gioco misto"
         }
+        "crossword" -> when (ui) {
+            UiLanguage.AZ -> "Krossvord"
+            UiLanguage.EN -> "Crossword"
+            UiLanguage.RU -> "Кроссворд"
+            UiLanguage.DE -> "Kreuzworträtsel"
+            UiLanguage.TR -> "Bulmaca"
+            UiLanguage.FR -> "Mots croisés"
+            UiLanguage.ES -> "Crucigrama"
+            UiLanguage.IT -> "Cruciverba"
+        }
         "grammar" -> labels(ui).skillGrammar
         "video_scene" -> when (ui) {
             UiLanguage.AZ -> "Film & Video"
@@ -1419,6 +1429,61 @@ object UiLocalizer {
             UiLanguage.IT -> "Film & Video"
         }
         else -> modeId
+    }
+
+    fun hubReviewMistakesLabel(ui: UiLanguage): String = when (ui) {
+        UiLanguage.AZ -> "Təkrarla"
+        UiLanguage.EN -> "Review"
+        UiLanguage.RU -> "Повторить"
+        UiLanguage.DE -> "Wiederholen"
+        UiLanguage.TR -> "Tekrarla"
+        UiLanguage.FR -> "Réviser"
+        UiLanguage.ES -> "Repasar"
+        UiLanguage.IT -> "Ripassa"
+    }
+
+    fun hubNoMistakesLabel(ui: UiLanguage): String = when (ui) {
+        UiLanguage.AZ -> "Səhv yoxdur"
+        UiLanguage.EN -> "No mistakes"
+        UiLanguage.RU -> "Ошибок нет"
+        UiLanguage.DE -> "Keine Fehler"
+        UiLanguage.TR -> "Hata yok"
+        UiLanguage.FR -> "Aucune erreur"
+        UiLanguage.ES -> "Sin errores"
+        UiLanguage.IT -> "Nessun errore"
+    }
+
+    fun hubWordsCountLabel(count: Int, ui: UiLanguage): String = when (ui) {
+        UiLanguage.AZ -> "$count söz"
+        UiLanguage.EN -> if (count == 1) "1 word" else "$count words"
+        UiLanguage.RU -> "$count слов"
+        UiLanguage.DE -> if (count == 1) "1 Wort" else "$count Wörter"
+        UiLanguage.TR -> "$count kelime"
+        UiLanguage.FR -> if (count == 1) "1 mot" else "$count mots"
+        UiLanguage.ES -> if (count == 1) "1 palabra" else "$count palabras"
+        UiLanguage.IT -> if (count == 1) "1 parola" else "$count parole"
+    }
+
+    fun hubQuickQuizLabel(ui: UiLanguage): String = when (ui) {
+        UiLanguage.AZ -> "Sürətli quiz"
+        UiLanguage.EN -> "Quick quiz"
+        UiLanguage.RU -> "Быстрый квиз"
+        UiLanguage.DE -> "Schnell-Quiz"
+        UiLanguage.TR -> "Hızlı quiz"
+        UiLanguage.FR -> "Quiz rapide"
+        UiLanguage.ES -> "Quiz rápido"
+        UiLanguage.IT -> "Quiz rapido"
+    }
+
+    fun hubQuestionsCountLabel(count: Int, ui: UiLanguage): String = when (ui) {
+        UiLanguage.AZ -> "$count sual"
+        UiLanguage.EN -> "$count Qs"
+        UiLanguage.RU -> "$count вопр."
+        UiLanguage.DE -> "$count Fr."
+        UiLanguage.TR -> "$count soru"
+        UiLanguage.FR -> "$count Q"
+        UiLanguage.ES -> "$count preg."
+        UiLanguage.IT -> "$count dom."
     }
 
     fun leagueTitle(code: String, ui: UiLanguage): String = when (code.lowercase()) {

@@ -38,10 +38,13 @@ import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.FindInPage
+import androidx.compose.material.icons.automirrored.filled.Backspace
+import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.HeadsetMic
 import androidx.compose.material.icons.filled.HelpOutline
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SlowMotionVideo
 import androidx.compose.material.icons.filled.Translate
@@ -57,6 +60,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -71,6 +75,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.core.AudioSpeechManager
 import com.example.data.content.CurriculumCatalog
 import com.example.data.content.ExerciseType
@@ -80,6 +85,7 @@ import com.example.i18n.UiLanguage
 import com.example.ui.components.BulbulMascot
 import com.example.ui.components.BulbulSlimProgressBar
 import com.example.ui.components.BulbulTactileButton
+import com.example.ui.components.CartoonConceptBanner
 import com.example.ui.components.MascotEmotion
 import com.example.ui.theme.AmberGold
 import com.example.ui.theme.BerryCoral
@@ -99,6 +105,7 @@ enum class SentenceGameMode(
     val accent: Color,
     val icon: ImageVector
 ) {
+    CROSSWORD("crossword", "Krossvord", Color(0xFF14B8A6), Icons.Default.GridOn),
     CHOOSE_SENTENCE("choose_sentence", "Cümləni seçin", Color(0xFF84CC16), Icons.Default.Image),
     TRANSLATE_LISTEN("translate_listen", "Tərcümə et & dinlə", Color(0xFF60A5FA), Icons.Default.HeadsetMic),
     FILL_BLANKS("fill_blanks", "Boş sahələri doldurun", Color(0xFFF59E0B), Icons.Default.HelpOutline),
@@ -111,6 +118,7 @@ enum class SentenceGameMode(
     fun title(ui: UiLanguage): String = when (ui) {
         UiLanguage.AZ -> titleAz
         UiLanguage.EN -> when (this) {
+            CROSSWORD -> "Crossword"
             CHOOSE_SENTENCE -> "Choose the sentence"
             TRANSLATE_LISTEN -> "Translate & listen"
             FILL_BLANKS -> "Fill in the blanks"
@@ -121,6 +129,7 @@ enum class SentenceGameMode(
             BUILD_SENTENCE -> "Build sentences"
         }
         UiLanguage.RU -> when (this) {
+            CROSSWORD -> "Кроссворд"
             CHOOSE_SENTENCE -> "Выберите предложение"
             TRANSLATE_LISTEN -> "Переведи и слушай"
             FILL_BLANKS -> "Заполните пропуски"
@@ -131,6 +140,7 @@ enum class SentenceGameMode(
             BUILD_SENTENCE -> "Составьте предложения"
         }
         UiLanguage.DE -> when (this) {
+            CROSSWORD -> "Kreuzworträtsel"
             CHOOSE_SENTENCE -> "Satz wählen"
             TRANSLATE_LISTEN -> "Übersetzen & hören"
             FILL_BLANKS -> "Lücken füllen"
@@ -141,6 +151,7 @@ enum class SentenceGameMode(
             BUILD_SENTENCE -> "Sätze bauen"
         }
         UiLanguage.TR -> when (this) {
+            CROSSWORD -> "Bulmaca"
             CHOOSE_SENTENCE -> "Cümleyi seçin"
             TRANSLATE_LISTEN -> "Çevir ve dinle"
             FILL_BLANKS -> "Boşlukları doldurun"
@@ -151,6 +162,7 @@ enum class SentenceGameMode(
             BUILD_SENTENCE -> "Cümle kurun"
         }
         UiLanguage.FR -> when (this) {
+            CROSSWORD -> "Mots croisés"
             CHOOSE_SENTENCE -> "Choisir la phrase"
             TRANSLATE_LISTEN -> "Traduire et écouter"
             FILL_BLANKS -> "Remplir les blancs"
@@ -161,6 +173,7 @@ enum class SentenceGameMode(
             BUILD_SENTENCE -> "Construire des phrases"
         }
         UiLanguage.ES -> when (this) {
+            CROSSWORD -> "Crucigrama"
             CHOOSE_SENTENCE -> "Elige la frase"
             TRANSLATE_LISTEN -> "Traducir y escuchar"
             FILL_BLANKS -> "Rellenar espacios"
@@ -171,6 +184,7 @@ enum class SentenceGameMode(
             BUILD_SENTENCE -> "Construir frases"
         }
         UiLanguage.IT -> when (this) {
+            CROSSWORD -> "Cruciverba"
             CHOOSE_SENTENCE -> "Scegli la frase"
             TRANSLATE_LISTEN -> "Traduci e ascolta"
             FILL_BLANKS -> "Riempi gli spazi"
@@ -589,6 +603,19 @@ fun SentenceGamePlayerOverlay(
                 return@Column
             }
 
+            if (mode == SentenceGameMode.COMPLETE_SENTENCE) {
+                CompleteSplitSentencesGameBody(
+                    items = sessionItems.take(4),
+                    learningLanguage = learningLanguage,
+                    audioManager = audioManager,
+                    onAllMatched = {
+                        correctCount = 4
+                        finished = true
+                    }
+                )
+                return@Column
+            }
+
             val progress = (currentIndex.toFloat() + if (answered) 1f else 0f) / sessionItems.size.toFloat()
             Box(modifier = Modifier.padding(horizontal = 16.dp)) {
                 BulbulSlimProgressBar(progress = progress.coerceIn(0f, 1f), color = mode.accent)
@@ -616,10 +643,13 @@ fun SentenceGamePlayerOverlay(
                         }
                         when (mode) {
                             SentenceGameMode.CHOOSE_SENTENCE -> {
-                                val opts = remember(qIdx) { (listOf(item.sentence) + others.map { it.sentence }).shuffled() }
+                                val opts = remember(qIdx) { (listOf(item.sentence) + others.map { it.sentence }.take(2)).shuffled() }
                                 SentenceMcqPane(
                                     badge = "Tərcüməyə uyğun cümləni seç",
                                     mainText = item.translation,
+                                    topic = item.topic,
+                                    audioForBanner = item.sentence,
+                                    accentColor = mode.accent,
                                     options = opts,
                                     correct = item.sentence,
                                     answered = answered,
@@ -637,27 +667,19 @@ fun SentenceGamePlayerOverlay(
                             }
 
                             SentenceGameMode.TRANSLATE_LISTEN -> {
-                                val opts = remember(qIdx) { (listOf(item.translation) + others.map { it.translation }).shuffled() }
-                                LaunchedEffect(qIdx, answered) {
-                                    if (answered) {
-                                        audioManager.speak(item.sentence, learningLanguage, 1.0f)
-                                    }
-                                }
-                                SentenceMcqPane(
-                                    badge = "Tərcümə et, sonra səsi dinlə",
-                                    mainText = item.sentence,
+                                val opts = remember(qIdx) { (listOf(item.sentence) + others.map { it.sentence }.take(2)).shuffled() }
+                                TranslateAndListenAudioPane(
+                                    item = item,
                                     options = opts,
-                                    correct = item.translation,
                                     answered = answered,
-                                    showAudioBeforeAnswer = false,
-                                    audioText = if (answered) item.sentence else "",
+                                    accentColor = mode.accent,
                                     learningLanguage = learningLanguage,
                                     audioManager = audioManager,
                                     onAnswer = { picked ->
-                                        val ok = picked == item.translation
+                                        val ok = picked == item.sentence
                                         lastCorrect = ok; answered = true
                                         if (ok) correctCount++
-                                        feedbackNote = item.sentence
+                                        feedbackNote = "${item.sentence} — ${item.translation}"
                                     }
                                 )
                             }
@@ -666,56 +688,17 @@ fun SentenceGamePlayerOverlay(
                                 val tokens = remember(qIdx) { SentenceGameDataBuilder.tokenize(item.sentence) }
                                 val blankIdx = (tokens.size / 2).coerceIn(0, tokens.lastIndex)
                                 val missing = tokens[blankIdx]
-                                val masked = tokens.mapIndexed { i, t -> if (i == blankIdx) "_____" else t }.joinToString(" ")
-                                val distractors = remember(qIdx) {
-                                    others.flatMap { SentenceGameDataBuilder.tokenize(it.sentence) }
-                                        .filter { it.length >= 2 && !it.equals(missing, ignoreCase = true) }
-                                        .distinct().take(3)
-                                }
-                                val opts = remember(qIdx) { (listOf(missing) + distractors).distinct().shuffled() }
-                                SentenceMcqPane(
-                                    badge = "Boşluğa uyğun sözü seç (${item.translation})",
-                                    mainText = masked,
-                                    options = opts,
-                                    correct = missing,
-                                    answered = answered,
-                                    showAudioBeforeAnswer = true,
-                                    audioText = item.sentence,
+                                FillBlanksLetterTilePane(
+                                    item = item,
+                                    tokens = tokens,
+                                    blankIdx = blankIdx,
+                                    missingWord = missing,
+                                    accentColor = mode.accent,
                                     learningLanguage = learningLanguage,
                                     audioManager = audioManager,
-                                    onAnswer = { picked ->
-                                        val ok = picked.equals(missing, ignoreCase = true)
-                                        lastCorrect = ok; answered = true
-                                        if (ok) correctCount++
-                                        feedbackNote = item.sentence
-                                    }
-                                )
-                            }
-
-                            SentenceGameMode.COMPLETE_SENTENCE -> {
-                                val tokens = remember(qIdx) { SentenceGameDataBuilder.tokenize(item.sentence) }
-                                val splitAt = (tokens.size / 2).coerceAtLeast(1)
-                                val head = tokens.take(splitAt).joinToString(" ") + " ..."
-                                val tail = tokens.drop(splitAt).joinToString(" ")
-                                val otherTails = remember(qIdx) {
-                                    others.mapNotNull { o ->
-                                        val ot = SentenceGameDataBuilder.tokenize(o.sentence)
-                                        if (ot.size >= 3) ot.drop((ot.size / 2).coerceAtLeast(1)).joinToString(" ") else null
-                                    }.filter { it != tail }.take(3)
-                                }
-                                val opts = remember(qIdx) { (listOf(tail) + otherTails).distinct().shuffled() }
-                                SentenceMcqPane(
-                                    badge = "Cümləni tamamla (${item.translation})",
-                                    mainText = head,
-                                    options = opts,
-                                    correct = tail,
                                     answered = answered,
-                                    showAudioBeforeAnswer = false,
-                                    audioText = if (answered) item.sentence else "",
-                                    learningLanguage = learningLanguage,
-                                    audioManager = audioManager,
-                                    onAnswer = { picked ->
-                                        val ok = picked == tail
+                                    onCheck = { typed ->
+                                        val ok = typed.equals(missing, ignoreCase = true)
                                         lastCorrect = ok; answered = true
                                         if (ok) correctCount++
                                         feedbackNote = item.sentence
@@ -733,9 +716,10 @@ fun SentenceGamePlayerOverlay(
                                 val wrongIdx = corrupt.second.first
                                 val originalWord = corrupt.second.second
                                 FindErrorSentencePane(
-                                    translationHint = item.translation,
+                                    item = item,
                                     tokens = corrupt.first,
                                     wrongIndex = wrongIdx,
+                                    accentColor = mode.accent,
                                     answered = answered,
                                     onPickIndex = { idx ->
                                         val ok = idx == wrongIdx
@@ -747,11 +731,13 @@ fun SentenceGamePlayerOverlay(
                             }
 
                             SentenceGameMode.TRANSLATE_BUILD -> {
-                                val targetTokens = remember(qIdx) { SentenceGameDataBuilder.tokenize(item.translation) }
+                                val targetTokens = remember(qIdx) { SentenceGameDataBuilder.tokenize(item.sentence) }
                                 WordTileBuilderPane(
-                                    badge = "Cümlənin tərcüməsini qur",
-                                    promptText = item.sentence,
+                                    badge = "Cümləni tərcümə et",
+                                    promptText = item.translation,
+                                    topic = item.topic,
                                     targetTokens = targetTokens,
+                                    accentColor = mode.accent,
                                     audioText = item.sentence,
                                     learningLanguage = learningLanguage,
                                     audioManager = audioManager,
@@ -760,7 +746,7 @@ fun SentenceGamePlayerOverlay(
                                         val ok = built.equals(targetTokens.joinToString(" "), ignoreCase = true)
                                         lastCorrect = ok; answered = true
                                         if (ok) correctCount++
-                                        feedbackNote = targetTokens.joinToString(" ")
+                                        feedbackNote = item.sentence
                                     }
                                 )
                             }
@@ -770,7 +756,9 @@ fun SentenceGamePlayerOverlay(
                                 WordTileBuilderPane(
                                     badge = "Cümləni qur",
                                     promptText = item.translation,
+                                    topic = item.topic,
                                     targetTokens = targetTokens,
+                                    accentColor = mode.accent,
                                     audioText = item.sentence,
                                     learningLanguage = learningLanguage,
                                     audioManager = audioManager,
@@ -834,6 +822,9 @@ fun SentenceGamePlayerOverlay(
 private fun SentenceMcqPane(
     badge: String,
     mainText: String,
+    topic: String,
+    audioForBanner: String,
+    accentColor: Color,
     options: List<String>,
     correct: String,
     answered: Boolean,
@@ -843,58 +834,388 @@ private fun SentenceMcqPane(
     audioManager: AudioSpeechManager,
     onAnswer: (String) -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-        Text(badge, style = MaterialTheme.typography.labelLarge, color = SkyAzure, fontWeight = FontWeight.Bold)
-        Surface(
-            shape = RoundedCornerShape(18.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+    Column(
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        CartoonConceptBanner(
+            targetText = audioForBanner.ifBlank { mainText },
+            translation = mainText,
+            topic = topic,
+            accentColor = accentColor,
+            height = 196.dp,
             modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(modifier = Modifier.padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = mainText,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.ExtraBold,
-                    textAlign = TextAlign.Center
+        )
+        Text(
+            text = mainText,
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.ExtraBold,
+            textAlign = TextAlign.Center
+        )
+        Text(badge, style = MaterialTheme.typography.labelMedium, color = SkyAzure, fontWeight = FontWeight.Bold)
+        if ((showAudioBeforeAnswer || answered) && audioText.isNotBlank()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AssistChip(
+                    onClick = { audioManager.speak(audioText, learningLanguage, 1.0f) },
+                    leadingIcon = { Icon(Icons.AutoMirrored.Filled.VolumeUp, null, Modifier.size(18.dp)) },
+                    label = { Text("Dinlə") }
                 )
-                if ((showAudioBeforeAnswer || answered) && audioText.isNotBlank()) {
-                    Spacer(Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        AssistChip(
-                            onClick = { audioManager.speak(audioText, learningLanguage, 1.0f) },
-                            leadingIcon = { Icon(Icons.AutoMirrored.Filled.VolumeUp, null, Modifier.size(18.dp)) },
-                            label = { Text("Dinlə") }
-                        )
-                        AssistChip(
-                            onClick = { audioManager.speak(audioText, learningLanguage, 0.7f) },
-                            leadingIcon = { Icon(Icons.Default.SlowMotionVideo, null, Modifier.size(18.dp)) },
-                            label = { Text("Yavaş") }
-                        )
-                    }
-                }
+                AssistChip(
+                    onClick = { audioManager.speak(audioText, learningLanguage, 0.7f) },
+                    leadingIcon = { Icon(Icons.Default.SlowMotionVideo, null, Modifier.size(18.dp)) },
+                    label = { Text("Yavaş") }
+                )
             }
         }
         options.forEach { opt ->
             val isCorrectOpt = opt.equals(correct, ignoreCase = true)
             val borderCol = when {
                 answered && isCorrectOpt -> EmeraldPrimary
-                answered -> MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
-                else -> SkyAzure.copy(alpha = 0.45f)
+                answered -> MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
+                else -> Color(0xFF7B93B0).copy(alpha = 0.5f)
             }
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(RoundedCornerShape(16.dp))
                     .clickable(enabled = !answered) { onAnswer(opt) },
-                shape = RoundedCornerShape(14.dp),
-                color = if (answered && isCorrectOpt) EmeraldPrimary.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surface,
+                shape = RoundedCornerShape(16.dp),
+                color = if (answered && isCorrectOpt) EmeraldPrimary.copy(alpha = 0.16f) else Color(0xFF5D7491).copy(alpha = 0.18f),
                 border = BorderStroke(1.5.dp, borderCol)
             ) {
                 Text(
                     text = opt,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Screenshot 3 — "Tərcümə et & dinlə":
+ * Big 3D cartoon card + native phrase + 3 audio rows with Speaker + Slow (0.7x) + Radio selector!
+ */
+@Composable
+private fun TranslateAndListenAudioPane(
+    item: SentenceChallengeItem,
+    options: List<String>,
+    answered: Boolean,
+    accentColor: Color,
+    learningLanguage: LearningLanguage,
+    audioManager: AudioSpeechManager,
+    onAnswer: (String) -> Unit
+) {
+    var selectedOpt by remember(item.sentence) { mutableStateOf<String?>(null) }
+
+    Column(
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        CartoonConceptBanner(
+            targetText = item.sentence,
+            translation = item.translation,
+            topic = item.topic,
+            accentColor = accentColor,
+            height = 204.dp,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Text(
+            text = item.translation,
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.ExtraBold,
+            textAlign = TextAlign.Center
+        )
+        Text(
+            text = "Səsləri dinlə və düzgün variantı seç",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Spacer(Modifier.height(4.dp))
+
+        options.forEachIndexed { idx, opt ->
+            val isCorrectOpt = opt == item.sentence
+            val isSelected = selectedOpt == opt
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = when {
+                    answered && isCorrectOpt -> EmeraldPrimary.copy(alpha = 0.16f)
+                    answered && isSelected && !isCorrectOpt -> BerryCoral.copy(alpha = 0.16f)
+                    else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+                },
+                border = BorderStroke(
+                    1.5.dp,
+                    when {
+                        answered && isCorrectOpt -> EmeraldPrimary
+                        answered && isSelected && !isCorrectOpt -> BerryCoral
+                        isSelected -> SkyAzure
+                        else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
+                    }
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .clickable(enabled = !answered) {
+                        selectedOpt = opt
+                        audioManager.speak(opt, learningLanguage, 1.0f)
+                        onAnswer(opt)
+                    }
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Surface(
+                        color = SkyAzure,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { audioManager.speak(opt, learningLanguage, 1.0f) }
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(Icons.AutoMirrored.Filled.VolumeUp, "Dinlə ${idx + 1}", tint = Color.White)
+                        }
+                    }
+                    Surface(
+                        color = SkyAzure.copy(alpha = 0.22f),
+                        border = BorderStroke(1.dp, SkyAzure.copy(alpha = 0.6f)),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .height(48.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { audioManager.speak(opt, learningLanguage, 0.7f) }
+                            .padding(horizontal = 10.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.SlowMotionVideo, "Yavaş ${idx + 1}", tint = SkyAzure, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("0.7x", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = SkyAzure)
+                        }
+                    }
+                    Text(
+                        text = if (answered) opt else "Variant ${idx + 1}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Surface(
+                        shape = CircleShape,
+                        color = when {
+                            answered && isCorrectOpt -> EmeraldPrimary
+                            answered && isSelected && !isCorrectOpt -> BerryCoral
+                            else -> Color(0xFF5D7491).copy(alpha = 0.55f)
+                        },
+                        modifier = Modifier.size(28.dp)
+                    ) {
+                        if (answered && (isCorrectOpt || isSelected)) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(if (isCorrectOpt) "✓" else "✕", color = Color.White, fontWeight = FontWeight.ExtraBold)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Screenshot 4 — "Boş sahələri doldurun":
+ * Cartoon illustration banner + masked sentence (`Как ____?`) + audio + clickable letter tile keyboard!
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FillBlanksLetterTilePane(
+    item: SentenceChallengeItem,
+    tokens: List<String>,
+    blankIdx: Int,
+    missingWord: String,
+    accentColor: Color,
+    learningLanguage: LearningLanguage,
+    audioManager: AudioSpeechManager,
+    answered: Boolean,
+    onCheck: (String) -> Unit
+) {
+    val cleanMissing = remember(missingWord) { missingWord.trim().filter { it.isLetter() } }
+    val bank = remember(item.sentence, cleanMissing, learningLanguage) {
+        val alphabet = when (learningLanguage) {
+            LearningLanguage.RU -> "абвгдеёжзийклмнопрстуфхцчшщъыьэюя"
+            LearningLanguage.DE -> "abcdefghijklmnopqrstuvwxyzäöüß"
+            LearningLanguage.TR -> "abcçdefgğhıijklmnoöprsştuüvyz"
+            LearningLanguage.EL -> "αβγδεζηθικλμνξοπρσςτυφχψω"
+            LearningLanguage.AR -> "ابتثجحخدذرزسشصضطظعغفقكلمنهوي"
+            else -> "abcdefghijklmnopqrstuvwxyz"
+        }.toList()
+        val req = cleanMissing.lowercase(Locale.ROOT).toMutableList()
+        val extras = alphabet.filter { it !in req }.shuffled()
+        var idx = 0
+        while (req.size < maxOf(10, cleanMissing.length + 4) && idx < extras.size) {
+            req.add(extras[idx])
+            idx++
+        }
+        req.shuffled()
+    }
+    val typedIndices = remember(item.sentence, cleanMissing) { mutableStateListOf<Int>() }
+    val typedWord = typedIndices.joinToString("") { bank[it].toString() }
+    val maskedSentence = tokens.mapIndexed { i, t ->
+        if (i == blankIdx) {
+            buildString {
+                for (k in cleanMissing.indices) {
+                    append(typedWord.getOrNull(k) ?: '_')
+                }
+            }
+        } else t
+    }.joinToString(" ")
+
+    Column(
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        CartoonConceptBanner(
+            targetText = item.sentence,
+            translation = item.translation,
+            topic = item.topic,
+            accentColor = accentColor,
+            height = 180.dp,
+            overlayText = maskedSentence,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Text(
+            text = item.translation,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Surface(
+                    color = SkyAzure,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable { audioManager.speak(item.sentence, learningLanguage, 1.0f) }
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(Icons.AutoMirrored.Filled.VolumeUp, "Dinlə", tint = Color.White)
+                    }
+                }
+                Surface(
+                    color = SkyAzure.copy(alpha = 0.2f),
+                    border = BorderStroke(1.dp, SkyAzure.copy(alpha = 0.6f)),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .height(48.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable { audioManager.speak(item.sentence, learningLanguage, 0.7f) }
+                        .padding(horizontal = 10.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.SlowMotionVideo, "Yavaş", tint = SkyAzure, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("0.7x", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = SkyAzure)
+                    }
+                }
+            }
+
+            Surface(
+                color = AmberGold.copy(alpha = 0.18f),
+                border = BorderStroke(1.dp, AmberGold.copy(alpha = 0.6f)),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .height(48.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable(enabled = !answered && typedIndices.size < cleanMissing.length) {
+                        val needed = cleanMissing[typedIndices.size].lowercaseChar()
+                        val matchIdx = bank.indices.firstOrNull { it !in typedIndices && bank[it] == needed }
+                        if (matchIdx != null) typedIndices.add(matchIdx)
+                    }
+                    .padding(horizontal = 12.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Lightbulb, "İpucu", tint = AmberGold, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("İpucu", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = AmberGold)
+                }
+            }
+        }
+
+        // Clickable letter keyboard
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            bank.forEachIndexed { idx, ch ->
+                val used = idx in typedIndices
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (used) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f)
+                    else Color(0xFF5D7491).copy(alpha = 0.85f),
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable(enabled = !used && !answered && typedIndices.size < cleanMissing.length) {
+                            typedIndices.add(idx)
+                        }
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = ch.toString(),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = if (used) Color.Transparent else Color.White
+                        )
+                    }
+                }
+            }
+        }
+
+        if (!answered && typedIndices.isNotEmpty()) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    modifier = Modifier
+                        .height(48.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable { typedIndices.removeAt(typedIndices.lastIndex) }
+                        .padding(horizontal = 14.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.AutoMirrored.Filled.Backspace, "Sil", modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Sil", fontWeight = FontWeight.Bold)
+                    }
+                }
+                Spacer(Modifier.weight(1f))
+                BulbulTactileButton(
+                    text = "Yoxla",
+                    containerColor = EmeraldPrimary,
+                    lipColor = EmeraldDark,
+                    onClick = { onCheck(typedWord) },
+                    modifier = Modifier.width(150.dp)
                 )
             }
         }
@@ -904,38 +1225,63 @@ private fun SentenceMcqPane(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FindErrorSentencePane(
-    translationHint: String,
+    item: SentenceChallengeItem,
     tokens: List<String>,
     wrongIndex: Int,
+    accentColor: Color,
     answered: Boolean,
     onPickIndex: (Int) -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        CartoonConceptBanner(
+            targetText = item.sentence,
+            translation = item.translation,
+            topic = item.topic,
+            accentColor = accentColor,
+            height = 172.dp,
+            modifier = Modifier.fillMaxWidth()
+        )
         Text("Cümlədəki səhv sözü tap və toxun:", style = MaterialTheme.typography.labelLarge, color = AmberGold, fontWeight = FontWeight.Bold)
-        Text("Məna: $translationHint", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+        Surface(
+            shape = RoundedCornerShape(18.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+            modifier = Modifier.fillMaxWidth()
         ) {
-            tokens.forEachIndexed { idx, tok ->
-                val isErr = idx == wrongIndex
-                Surface(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable(enabled = !answered) { onPickIndex(idx) },
-                    shape = RoundedCornerShape(12.dp),
-                    color = if (answered && isErr) BerryCoral.copy(alpha = 0.2f) else MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.5.dp, if (answered && isErr) BerryCoral else SkyAzure.copy(alpha = 0.5f))
-                ) {
-                    Text(
-                        text = tok,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
-                    )
+            FlowRow(
+                modifier = Modifier.padding(16.dp).fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                tokens.forEachIndexed { idx, tok ->
+                    val isErr = idx == wrongIndex
+                    Surface(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable(enabled = !answered) { onPickIndex(idx) },
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (answered && isErr) BerryCoral.copy(alpha = 0.22f) else MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.5.dp, if (answered && isErr) BerryCoral else SkyAzure.copy(alpha = 0.5f))
+                    ) {
+                        Text(
+                            text = tok,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
+                        )
+                    }
                 }
             }
         }
+        Text(
+            text = item.translation,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center
+        )
     }
 }
 
@@ -944,7 +1290,9 @@ private fun FindErrorSentencePane(
 private fun WordTileBuilderPane(
     badge: String,
     promptText: String,
+    topic: String,
     targetTokens: List<String>,
+    accentColor: Color,
     audioText: String,
     learningLanguage: LearningLanguage,
     audioManager: AudioSpeechManager,
@@ -956,40 +1304,40 @@ private fun WordTileBuilderPane(
     }
     val picked = remember(promptText, targetTokens) { mutableStateListOf<Pair<Int, String>>() }
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-        Text(badge, style = MaterialTheme.typography.labelLarge, color = SkyAzure, fontWeight = FontWeight.Bold)
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+    Column(
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        CartoonConceptBanner(
+            targetText = audioText,
+            translation = promptText,
+            topic = topic,
+            accentColor = accentColor,
+            height = 178.dp,
+            badgeText = "${targetTokens.size}",
+            onClick = { audioManager.speak(audioText, learningLanguage, 1.0f) },
             modifier = Modifier.fillMaxWidth()
-        ) {
-            Row(
-                modifier = Modifier.padding(14.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = promptText,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.ExtraBold,
-                    modifier = Modifier.weight(1f)
-                )
-                IconButton(onClick = { audioManager.speak(audioText, learningLanguage, 1.0f) }) {
-                    Icon(Icons.AutoMirrored.Filled.VolumeUp, "Dinlə", tint = SkyAzure)
-                }
-            }
-        }
+        )
+        Text(
+            text = promptText,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.ExtraBold,
+            textAlign = TextAlign.Center
+        )
+        Text(badge, style = MaterialTheme.typography.labelMedium, color = SkyAzure, fontWeight = FontWeight.Bold)
 
         // Answer slot area
         Surface(
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(16.dp),
             color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.5.dp, SkyAzure.copy(alpha = 0.45f)),
+            border = BorderStroke(1.5.dp, SkyAzure.copy(alpha = 0.55f)),
             modifier = Modifier.fillMaxWidth()
         ) {
             FlowRow(
-                modifier = Modifier.padding(12.dp).fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                modifier = Modifier.padding(14.dp).fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 if (picked.isEmpty()) {
                     Text("Aşağıdakı sözləri sırayla seç...", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -997,22 +1345,22 @@ private fun WordTileBuilderPane(
                     picked.forEach { pair ->
                         Surface(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(RoundedCornerShape(12.dp))
                                 .clickable(enabled = !answered) { picked.remove(pair) },
-                            color = SkyAzure.copy(alpha = 0.16f),
-                            shape = RoundedCornerShape(10.dp),
-                            border = BorderStroke(1.dp, SkyAzure)
+                            color = SkyAzure.copy(alpha = 0.18f),
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.5.dp, SkyAzure)
                         ) {
-                            Text(pair.second, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp), fontWeight = FontWeight.Bold)
+                            Text(pair.second, modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp), fontWeight = FontWeight.Bold)
                         }
                     }
                 }
             }
         }
 
-        // Word bank
+        // Clean word bank (no asterisks!)
         FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             shuffled.forEach { pair ->
@@ -1020,13 +1368,17 @@ private fun WordTileBuilderPane(
                 if (!used) {
                     Surface(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(RoundedCornerShape(12.dp))
                             .clickable(enabled = !answered) { picked.add(pair) },
-                        shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color(0xFF5D7491).copy(alpha = 0.85f)
                     ) {
-                        Text(pair.second, modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp), fontWeight = FontWeight.SemiBold)
+                        Text(
+                            pair.second,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
                     }
                 }
             }
@@ -1052,6 +1404,10 @@ private fun WordTileBuilderPane(
     }
 }
 
+/**
+ * Screenshot 6 — "Cümlələri uyğunlaşdırın":
+ * 4 target sentences stacked on top + 4 native translations stacked on bottom!
+ */
 @Composable
 private fun MatchSentencesGameBody(
     items: List<SentenceChallengeItem>,
@@ -1059,75 +1415,280 @@ private fun MatchSentencesGameBody(
     audioManager: AudioSpeechManager,
     onAllMatched: () -> Unit
 ) {
-    val rightShuffled = remember(items) { items.map { it.translation }.shuffled() }
-    var selectedLeft by remember { mutableStateOf<String?>(null) }
-    val matchedLeft = remember { mutableStateListOf<String>() }
-    val matchedRight = remember { mutableStateListOf<String>() }
+    val bottomShuffled = remember(items) { items.map { it.translation }.shuffled() }
+    var selectedTop by remember { mutableStateOf<String?>(null) }
+    var mismatchFlash by remember { mutableStateOf(false) }
+    val matchedTop = remember { mutableStateListOf<String>() }
+    val matchedBottom = remember { mutableStateListOf<String>() }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("Cümləni uyğun tərcüməsi ilə birləşdir:", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-        items.forEachIndexed { idx, item ->
-            val rightText = rightShuffled[idx]
-            val leftDone = item.sentence in matchedLeft
-            val rightDone = rightText in matchedRight
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Surface(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable(enabled = !leftDone) {
-                            selectedLeft = item.sentence
-                            audioManager.speak(item.sentence, learningLanguage, 1.0f)
-                        },
-                    shape = RoundedCornerShape(12.dp),
-                    color = when {
-                        leftDone -> EmeraldPrimary.copy(alpha = 0.16f)
-                        selectedLeft == item.sentence -> SkyAzure.copy(alpha = 0.2f)
-                        else -> MaterialTheme.colorScheme.surface
-                    },
-                    border = BorderStroke(1.5.dp, when {
-                        leftDone -> EmeraldPrimary
-                        selectedLeft == item.sentence -> SkyAzure
-                        else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
-                    })
-                ) {
-                    Text(item.sentence, modifier = Modifier.padding(12.dp), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
-                }
+        Text(
+            text = if (mismatchFlash) "Uyğun gəlmədi — yenidən cəhd et!" else "Cümləni uyğun tərcüməsi ilə birləşdir",
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            color = if (mismatchFlash) BerryCoral else SkyAzure
+        )
 
-                Surface(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable(enabled = !rightDone && selectedLeft != null) {
-                            val match = items.firstOrNull { it.sentence == selectedLeft && it.translation == rightText }
-                            if (match != null) {
-                                matchedLeft.add(match.sentence)
-                                matchedRight.add(rightText)
-                                selectedLeft = null
-                                if (matchedLeft.size == items.size) onAllMatched()
-                            } else {
-                                selectedLeft = null
-                            }
-                        },
-                    shape = RoundedCornerShape(12.dp),
-                    color = if (rightDone) EmeraldPrimary.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.5.dp, if (rightDone) EmeraldPrimary else MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
-                ) {
-                    Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (rightDone) {
-                            Icon(Icons.Default.CheckCircle, null, tint = EmeraldPrimary, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                        }
-                        Text(rightText, style = MaterialTheme.typography.bodySmall)
+        // Top 4 target-language phrase cards
+        items.forEach { item ->
+            val done = item.sentence in matchedTop
+            val isSel = selectedTop == item.sentence
+            Surface(
+                modifier = Modifier
+                    .widthIn(max = 560.dp)
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .clickable(enabled = !done) {
+                        selectedTop = item.sentence
+                        mismatchFlash = false
+                        audioManager.speak(item.sentence, learningLanguage, 1.0f)
+                    },
+                shape = RoundedCornerShape(16.dp),
+                color = when {
+                    done -> EmeraldPrimary.copy(alpha = 0.2f)
+                    isSel -> SkyAzure.copy(alpha = 0.28f)
+                    else -> Color(0xFF5D7491).copy(alpha = 0.85f)
+                },
+                border = BorderStroke(
+                    if (isSel || done) 2.dp else 1.dp,
+                    when {
+                        done -> EmeraldPrimary
+                        isSel -> AmberGold
+                        else -> Color.Transparent
                     }
+                )
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    if (done) {
+                        Icon(Icons.Default.CheckCircle, null, tint = EmeraldPrimary, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    Text(
+                        text = item.sentence,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = if (done) EmeraldDark else Color.White,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+        }
+
+        Spacer(Modifier.height(14.dp))
+
+        // Bottom 4 native translation cards
+        bottomShuffled.forEach { tr ->
+            val done = tr in matchedBottom
+            Surface(
+                modifier = Modifier
+                    .widthIn(max = 560.dp)
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .clickable(enabled = !done && selectedTop != null) {
+                        val match = items.firstOrNull { it.sentence == selectedTop && it.translation == tr }
+                        if (match != null) {
+                            matchedTop.add(match.sentence)
+                            matchedBottom.add(tr)
+                            selectedTop = null
+                            mismatchFlash = false
+                            if (matchedTop.size == items.size) onAllMatched()
+                        } else {
+                            mismatchFlash = true
+                            selectedTop = null
+                        }
+                    },
+                shape = RoundedCornerShape(16.dp),
+                color = if (done) EmeraldPrimary.copy(alpha = 0.2f) else Color(0xFF5D7491).copy(alpha = 0.55f),
+                border = BorderStroke(if (done) 2.dp else 1.dp, if (done) EmeraldPrimary else Color.Transparent)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    if (done) {
+                        Icon(Icons.Default.CheckCircle, null, tint = EmeraldPrimary, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    Text(
+                        text = tr,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (done) EmeraldDark else Color.White,
+                        textAlign = TextAlign.Center
+                    )
                 }
             }
         }
     }
 }
+
+/**
+ * Screenshot 7 — "Cümlələri tamamlayın":
+ * 4 split cards (left half = prefix, right half = drop slot) + 2×2 suffix bank at bottom!
+ */
+@Composable
+private fun CompleteSplitSentencesGameBody(
+    items: List<SentenceChallengeItem>,
+    learningLanguage: LearningLanguage,
+    audioManager: AudioSpeechManager,
+    onAllMatched: () -> Unit
+) {
+    val splits = remember(items) {
+        items.mapIndexed { idx, item ->
+            val clean = item.sentence.trim()
+            val words = clean.split(Regex("\\s+")).filter { it.isNotBlank() }
+            val (head, tail) = if (words.size >= 2) {
+                val mid = (words.size / 2).coerceAtLeast(1)
+                words.take(mid).joinToString(" ") to words.drop(mid).joinToString(" ")
+            } else {
+                val cut = (clean.length / 2).coerceAtLeast(1)
+                clean.substring(0, cut) to clean.substring(cut)
+            }
+            Triple(idx, head, tail)
+        }
+    }
+    val tailChoices = remember(splits) { splits.map { it.first to it.third }.shuffled() }
+    val matchedMap = remember(splits) { mutableStateMapOf<Int, String>() }
+    var activeRowIdx by remember(splits) { mutableIntStateOf(0) }
+    var mismatchFlash by remember { mutableStateOf(false) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = if (mismatchFlash) "Bu hissə uyğun deyil — başqa hissə seç!" else "Cümlələrin ikinci hissəsini tamamla",
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            color = if (mismatchFlash) BerryCoral else SkyAzure
+        )
+
+        // 4 split cards
+        splits.forEach { (idx, head, _) ->
+            val filledTail = matchedMap[idx]
+            val isActive = idx == activeRowIdx && filledTail == null
+            Row(
+                modifier = Modifier
+                    .widthIn(max = 560.dp)
+                    .fillMaxWidth()
+                    .height(62.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .clickable(enabled = filledTail == null) {
+                        activeRowIdx = idx
+                        mismatchFlash = false
+                    },
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // Left half (prefix)
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxSize()
+                        .background(if (filledTail != null) EmeraldPrimary.copy(alpha = 0.25f) else Color(0xFF5D7491))
+                        .padding(horizontal = 12.dp),
+                    contentAlignment = Alignment.CenterEnd
+                ) {
+                    Text(
+                        text = head,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = if (filledTail != null) EmeraldDark else Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                // Right half (empty drop slot or filled suffix)
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxSize()
+                        .background(
+                            when {
+                                filledTail != null -> EmeraldPrimary.copy(alpha = 0.16f)
+                                isActive -> Color(0xFF141B24)
+                                else -> Color(0xFF0F151D)
+                            }
+                        )
+                        .padding(horizontal = 12.dp),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    Text(
+                        text = filledTail ?: if (isActive) "..." else "",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = if (filledTail != null) EmeraldDark else AmberGold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+        // 2×2 suffix bank at bottom
+        tailChoices.chunked(2).forEach { rowPairs ->
+            Row(
+                modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                rowPairs.forEach { (ownerIdx, tailText) ->
+                    val alreadyUsed = matchedMap.containsKey(ownerIdx)
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = if (alreadyUsed) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f)
+                        else Color(0xFF5D7491).copy(alpha = 0.9f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(64.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .clickable(enabled = !alreadyUsed) {
+                                if (ownerIdx == activeRowIdx) {
+                                    matchedMap[ownerIdx] = tailText
+                                    mismatchFlash = false
+                                    audioManager.speak(items[ownerIdx].sentence, learningLanguage, 0.95f)
+                                    val next = splits.firstOrNull { !matchedMap.containsKey(it.first) }?.first
+                                    if (next != null) {
+                                        activeRowIdx = next
+                                    } else {
+                                        onAllMatched()
+                                    }
+                                } else {
+                                    mismatchFlash = true
+                                }
+                            }
+                    ) {
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 10.dp)) {
+                            Text(
+                                text = if (alreadyUsed) "" else tailText,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = Color.White,
+                                maxLines = 2,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                }
+                if (rowPairs.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
+

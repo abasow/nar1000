@@ -504,12 +504,12 @@ fun LessonExercisePlayer(
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Default.Replay, null, modifier = Modifier.size(14.dp), tint = AmberGoldDark)
+                            Icon(Icons.Default.Replay, null, modifier = Modifier.size(14.dp), tint = AmberGold)
                             Spacer(Modifier.width(4.dp))
                             Text(
                                 text = strings.repeatIncorrectLabel,
                                 style = MaterialTheme.typography.labelSmall,
-                                color = AmberGoldDark,
+                                color = AmberGold,
                                 fontWeight = FontWeight.Bold
                             )
                         }
@@ -541,7 +541,7 @@ fun LessonExercisePlayer(
                             text = "${comboStreak}x ${strings.comboStreakLabel}!",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.ExtraBold,
-                            color = AmberGoldDark
+                            color = AmberGold
                         )
                     }
                 }
@@ -569,6 +569,7 @@ fun LessonExercisePlayer(
                         text = ex.prompt(uiLanguage),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onBackground,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -582,12 +583,14 @@ fun LessonExercisePlayer(
                     val wordCandidate = ex.targetText.trim()
                     val isShortWord = wordCandidate.isNotBlank() && wordCandidate.split(' ').size <= 3 && !wordCandidate.contains(" + ")
                     if (isShortWord) {
-                        val matchedEmoji = remember(ex.id, wordCandidate) {
+                        val matchedEmoji = remember(ex.id, wordCandidate, learningLanguage) {
                             WordVisualCatalog.emojiForWord(
                                 targetText = wordCandidate,
                                 translation = ex.prompt(uiLanguage),
                                 topic = ex.topic,
-                                fallbackEmoji = ""
+                                fallbackEmoji = "",
+                                language = learningLanguage.code,
+                                useTopicFallback = false
                             )
                         }
                         if (matchedEmoji.isNotBlank()) {
@@ -663,7 +666,7 @@ fun LessonExercisePlayer(
                                             },
                                         shape = RoundedCornerShape(14.dp),
                                         color = when {
-                                            isMatched -> EmeraldContainerLight
+                                            isMatched -> EmeraldPrimary.copy(alpha = 0.20f)
                                             isSel -> SkyAzure.copy(alpha = 0.16f)
                                             else -> MaterialTheme.colorScheme.surface
                                         },
@@ -707,7 +710,7 @@ fun LessonExercisePlayer(
                                                 }
                                             },
                                         shape = RoundedCornerShape(14.dp),
-                                        color = if (isMatched) EmeraldContainerLight else MaterialTheme.colorScheme.surface,
+                                        color = if (isMatched) EmeraldPrimary.copy(alpha = 0.20f) else MaterialTheme.colorScheme.surface,
                                         border = BorderStroke(2.dp, if (isMatched) EmeraldPrimary else MaterialTheme.colorScheme.outline)
                                     ) {
                                         Text(
@@ -742,7 +745,7 @@ fun LessonExercisePlayer(
                                         .testTag("tf_option_$idx"),
                                     shape = RoundedCornerShape(18.dp),
                                     color = when {
-                                        checked && opt == ex.correctAnswer -> EmeraldContainerLight
+                                        checked && opt == ex.correctAnswer -> EmeraldPrimary.copy(alpha = 0.20f)
                                         isSel -> SkyAzure.copy(alpha = 0.14f)
                                         else -> MaterialTheme.colorScheme.surface
                                     },
@@ -794,7 +797,7 @@ fun LessonExercisePlayer(
                                 else -> MaterialTheme.colorScheme.outline
                             }
                             val bgColor = when {
-                                checked && opt == ex.correctAnswer -> EmeraldContainerLight
+                                checked && opt == ex.correctAnswer -> EmeraldPrimary.copy(alpha = 0.20f)
                                 isSelected -> MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.45f)
                                 else -> MaterialTheme.colorScheme.surface
                             }
@@ -956,7 +959,7 @@ fun LessonExercisePlayer(
                 if (checked) {
                     Spacer(Modifier.height(14.dp))
                     Surface(
-                        color = if (isAnswerCorrect) EmeraldContainerLight else MaterialTheme.colorScheme.errorContainer,
+                        color = if (isAnswerCorrect) EmeraldPrimary.copy(alpha = 0.20f) else MaterialTheme.colorScheme.errorContainer,
                         shape = RoundedCornerShape(16.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -967,7 +970,11 @@ fun LessonExercisePlayer(
                                 color = if (isAnswerCorrect) EmeraldPrimary else MaterialTheme.colorScheme.onErrorContainer
                             )
                             Spacer(Modifier.height(4.dp))
-                            Text(text = ex.explanation(uiLanguage), style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                text = ex.explanation(uiLanguage),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = if (isAnswerCorrect) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onErrorContainer
+                            )
                             if (!isAnswerCorrect) {
                                 Spacer(Modifier.height(4.dp))
                                 Text(
@@ -1108,7 +1115,7 @@ private fun LessonBriefingStudyScreen(
                 // Objective Banner
                 BulbulCard(
                     modifier = Modifier.fillMaxWidth(),
-                    containerColor = EmeraldContainerLight.copy(alpha = 0.65f)
+                    containerColor = EmeraldPrimary.copy(alpha = 0.16f)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.School, null, tint = EmeraldPrimary)
@@ -1136,11 +1143,14 @@ private fun LessonBriefingStudyScreen(
                         fontWeight = FontWeight.ExtraBold
                     )
                     briefing.vocabulary.forEach { v ->
-                        val wordEmoji = remember(v.word, v.translationAz) {
+                        val wordEmoji = remember(v.word, v.translationAz, learningLanguage) {
                             WordVisualCatalog.emojiForWord(
                                 targetText = v.word,
-                                translation = "${v.translationAz} ${v.translationEn}",
-                                topic = title
+                                translation = v.translationAz.ifBlank { v.translationEn },
+                                topic = title,
+                                fallbackEmoji = "📘",
+                                language = learningLanguage.code,
+                                useTopicFallback = false
                             )
                         }
                         Surface(
@@ -1209,7 +1219,7 @@ private fun LessonBriefingStudyScreen(
                         Text(
                             text = "${com.example.i18n.UiLocalizer.labels(uiLanguage).grammarExplanation} (${uiLanguage.code.uppercase()})",
                             style = MaterialTheme.typography.labelLarge,
-                            color = SkyAzureDark,
+                            color = SkyAzure,
                             fontWeight = FontWeight.Bold
                         )
                         Spacer(Modifier.height(4.dp))

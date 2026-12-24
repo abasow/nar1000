@@ -1257,7 +1257,7 @@ private fun PhoneticsRuleStudyOverlay(
                 ) {
                     Column {
                         Text(
-                            text = "/${rule.ipa}/",
+                            text = if (rule.ipa.startsWith("/") || rule.ipa.startsWith("[")) rule.ipa else "/${rule.ipa.trim('/')}/",
                             fontSize = 44.sp,
                             fontWeight = FontWeight.Bold,
                             color = TopicInkDark

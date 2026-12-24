@@ -1,7 +1,10 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -50,7 +53,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -689,19 +696,30 @@ private fun WordChoiceQuestionPane(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // Vivid word-specific illustration card matching the Alphabet Study card style
-            val wordEmoji = remember(item.id, item.targetText, item.translationAz) {
+            val wordEmoji = remember(item.id, item.targetText, item.translationAz, learningLanguage) {
                 WordVisualCatalog.emojiForWord(
                     targetText = item.targetText,
-                    translation = "${item.translationAz} ${item.translationEn}",
+                    translation = item.translationAz.ifBlank { item.translationEn },
                     topic = item.topic,
-                    fallbackEmoji = topicMeta.emoji
+                    fallbackEmoji = "📘",
+                    language = learningLanguage.code,
+                    useTopicFallback = false
+                )
+            }
+            val wordDrawable = remember(item.id, item.targetText, item.translationAz, learningLanguage) {
+                WordVisualCatalog.drawableForWord(
+                    targetText = item.targetText,
+                    translation = item.translationAz.ifBlank { item.translationEn },
+                    topic = item.topic,
+                    language = learningLanguage.code
                 )
             }
             WordIllustrationCard(
                 emoji = wordEmoji,
                 accentColor = topicMeta.cardColor,
                 badgeText = item.cefrLevel,
-                cardSize = 160.dp,
+                drawableRes = wordDrawable,
+                cardSize = 168.dp,
                 emojiSize = 76.sp
             )
 
@@ -754,8 +772,9 @@ private fun WordChoiceQuestionPane(
                             text = opt.targetText,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = if (isEliminated) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+                            color = if (isEliminated) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
                             else MaterialTheme.colorScheme.onSurface,
+                            textDecoration = if (isEliminated) androidx.compose.ui.text.style.TextDecoration.LineThrough else null,
                             textAlign = TextAlign.Center
                         )
                     }
@@ -877,16 +896,34 @@ private fun ListenSelectGridPane(
                         val isEliminated = opt.id in eliminatedIds
                         val isSelected = selectedId == opt.id
                         val isCorrectOpt = opt.id == item.id
+                        val optEmoji = remember(opt.id, opt.targetText, opt.translationAz, learningLanguage) {
+                            WordVisualCatalog.emojiForWord(
+                                targetText = opt.targetText,
+                                translation = opt.translationAz.ifBlank { opt.translationEn },
+                                topic = opt.topic,
+                                fallbackEmoji = "",
+                                language = learningLanguage.code,
+                                useTopicFallback = false
+                            )
+                        }
+                        val optDrawable = remember(opt.id, opt.targetText, opt.translationAz, learningLanguage) {
+                            WordVisualCatalog.drawableForWord(
+                                targetText = opt.targetText,
+                                translation = opt.translationAz.ifBlank { opt.translationEn },
+                                topic = opt.topic,
+                                language = learningLanguage.code
+                            )
+                        }
                         Surface(
-                            shape = RoundedCornerShape(20.dp),
+                            shape = RoundedCornerShape(22.dp),
                             color = when {
-                                selectedId != null && isCorrectOpt -> EmeraldPrimary.copy(alpha = 0.2f)
-                                isSelected && !isCorrectOpt -> BerryCoral.copy(alpha = 0.18f)
+                                selectedId != null && isCorrectOpt -> EmeraldPrimary.copy(alpha = 0.22f)
+                                isSelected && !isCorrectOpt -> BerryCoral.copy(alpha = 0.20f)
                                 isEliminated -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
                                 else -> MaterialTheme.colorScheme.surface
                             },
                             border = BorderStroke(
-                                width = if (selectedId != null && (isCorrectOpt || isSelected)) 2.dp else 1.dp,
+                                width = if (selectedId != null && (isCorrectOpt || isSelected)) 2.5.dp else 1.dp,
                                 color = when {
                                     selectedId != null && isCorrectOpt -> EmeraldPrimary
                                     isSelected && !isCorrectOpt -> BerryCoral
@@ -896,42 +933,86 @@ private fun ListenSelectGridPane(
                             ),
                             modifier = Modifier
                                 .weight(1f)
-                                .height(148.dp)
-                                .clip(RoundedCornerShape(20.dp))
+                                .height(186.dp)
+                                .clip(RoundedCornerShape(22.dp))
                                 .clickable(enabled = selectedId == null && !isEliminated) {
                                     selectedId = opt.id
                                 }
                         ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(12.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
-                            ) {
+                            Column(modifier = Modifier.fillMaxSize()) {
                                 Box(
                                     modifier = Modifier
-                                        .size(54.dp)
-                                        .clip(RoundedCornerShape(16.dp))
-                                        .background(accent.copy(alpha = if (isEliminated) 0.08f else 0.18f)),
+                                        .fillMaxWidth()
+                                        .weight(1.25f)
+                                        .background(
+                                            if (isEliminated) accent.copy(alpha = 0.08f)
+                                            else WordVisualCatalog.pastelBackgroundFor(opt.targetText)
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (optDrawable != null) {
+                                        Image(
+                                            painter = painterResource(id = optDrawable),
+                                            contentDescription = opt.translation(uiLanguage),
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier.fillMaxSize()
+                                        )
+                                    } else if (optEmoji.isNotBlank()) {
+                                        Text(
+                                            text = optEmoji,
+                                            fontSize = 46.sp
+                                        )
+                                    } else {
+                                        val initial = opt.targetText.trim().firstOrNull { it.isLetter() }?.uppercaseChar()?.toString() ?: "✦"
+                                        Surface(
+                                            shape = CircleShape,
+                                            color = accent.copy(alpha = 0.22f),
+                                            border = BorderStroke(1.5.dp, accent.copy(alpha = 0.48f)),
+                                            modifier = Modifier.size(66.dp)
+                                        ) {
+                                            Box(contentAlignment = Alignment.Center) {
+                                                Text(
+                                                    text = initial,
+                                                    fontSize = 30.sp,
+                                                    fontWeight = FontWeight.Black,
+                                                    color = accent
+                                                )
+                                            }
+                                        }
+                                    }
+                                    if (selectedId != null && isCorrectOpt) {
+                                        Surface(
+                                            color = EmeraldPrimary,
+                                            shape = CircleShape,
+                                            modifier = Modifier
+                                                .align(Alignment.TopEnd)
+                                                .padding(8.dp)
+                                                .size(26.dp)
+                                        ) {
+                                            Box(contentAlignment = Alignment.Center) {
+                                                Text("✓", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+                                            }
+                                        }
+                                    }
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .weight(0.65f)
+                                        .padding(horizontal = 10.dp, vertical = 6.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
-                                        text = if (selectedId != null && isCorrectOpt) "✅" else topicMeta.emoji,
-                                        fontSize = 26.sp
+                                        text = opt.translation(uiLanguage),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        textAlign = TextAlign.Center,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                        color = if (isEliminated) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                                        else MaterialTheme.colorScheme.onSurface
                                     )
                                 }
-                                Spacer(Modifier.height(10.dp))
-                                Text(
-                                    text = opt.translation(uiLanguage),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    textAlign = TextAlign.Center,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
-                                    color = if (isEliminated) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
-                                    else MaterialTheme.colorScheme.onSurface
-                                )
                             }
                         }
                     }
@@ -993,73 +1074,159 @@ private fun PromptCenterGridPane(
     val topRow = options.take(2)
     val bottomRow = options.drop(2).take(2)
 
+    val density = LocalDensity.current.density
+
     @Composable
     fun GridCard(opt: TopicStudyItem, colorIdx: Int, modifier: Modifier) {
         val accent = GridAccentPalette[colorIdx % GridAccentPalette.size]
         val isEliminated = opt.id in eliminatedIds
         val isSelected = selectedId == opt.id
         val isCorrectOpt = opt.id == item.id
+        // Picture stays hidden until tapped (or revealed on the correct answer after selection!)
+        val isRevealed = isSelected || (selectedId != null && isCorrectOpt)
+        val flipRotation by animateFloatAsState(
+            targetValue = if (isRevealed) 180f else 0f,
+            animationSpec = tween(durationMillis = 360),
+            label = "find_visual_flip"
+        )
+        val optEmoji = remember(opt.id, opt.targetText, opt.translationAz, learningLanguage) {
+            WordVisualCatalog.emojiForWord(
+                targetText = opt.targetText,
+                translation = opt.translationAz.ifBlank { opt.translationEn },
+                topic = opt.topic,
+                fallbackEmoji = "",
+                language = learningLanguage.code,
+                useTopicFallback = false
+            )
+        }
+        val optDrawable = remember(opt.id, opt.targetText, opt.translationAz, learningLanguage) {
+            WordVisualCatalog.drawableForWord(
+                targetText = opt.targetText,
+                translation = opt.translationAz.ifBlank { opt.translationEn },
+                topic = opt.topic,
+                language = learningLanguage.code
+            )
+        }
 
         Surface(
-            shape = RoundedCornerShape(22.dp),
+            shape = RoundedCornerShape(24.dp),
             color = when {
-                selectedId != null && isCorrectOpt -> EmeraldPrimary.copy(alpha = 0.2f)
-                isSelected && !isCorrectOpt -> BerryCoral.copy(alpha = 0.18f)
+                selectedId != null && isCorrectOpt -> EmeraldPrimary.copy(alpha = 0.16f)
+                isSelected && !isCorrectOpt -> BerryCoral.copy(alpha = 0.16f)
                 isEliminated -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
-                else -> MaterialTheme.colorScheme.surface
+                else -> Color(0xFF5D7491)
             },
             border = BorderStroke(
-                width = if (selectedId != null && (isCorrectOpt || isSelected)) 2.dp else 1.dp,
+                width = if (isRevealed) 3.dp else 1.dp,
                 color = when {
                     selectedId != null && isCorrectOpt -> EmeraldPrimary
                     isSelected && !isCorrectOpt -> BerryCoral
                     isEliminated -> MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
-                    else -> MaterialTheme.colorScheme.outline
+                    else -> Color(0xFF7B93B0).copy(alpha = 0.45f)
                 }
             ),
             modifier = modifier
-                .height(142.dp)
-                .clip(RoundedCornerShape(22.dp))
+                .height(176.dp)
+                .graphicsLayer {
+                    rotationY = flipRotation
+                    cameraDistance = 12f * density
+                }
+                .clip(RoundedCornerShape(24.dp))
                 .clickable(enabled = selectedId == null && !isEliminated) {
                     selectedId = opt.id
                     audioManager.speak(opt.targetText, learningLanguage, 0.95f)
                 }
+                .testTag("find_visual_card_${opt.id}")
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                val optEmoji = remember(opt.id, opt.targetText, opt.translationAz) {
-                    WordVisualCatalog.emojiForWord(
-                        targetText = opt.targetText,
-                        translation = "${opt.translationAz} ${opt.translationEn}",
-                        topic = opt.topic,
-                        fallbackEmoji = topicMeta.emoji
-                    )
-                }
+            if (flipRotation <= 90f) {
+                // Front face BEFORE tapping: clean slate-blue card with ONLY the target word!
                 Box(
                     modifier = Modifier
-                        .size(54.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(if (isEliminated) accent.copy(alpha = 0.08f) else Color(0xFFFAF9F7)),
+                        .fillMaxSize()
+                        .padding(14.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(optEmoji, fontSize = 28.sp)
+                    Text(
+                        text = opt.targetText,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.ExtraBold,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        color = if (isEliminated) Color.White.copy(alpha = 0.35f) else Color.White
+                    )
                 }
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    text = opt.targetText,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.ExtraBold,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    color = if (isEliminated) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
-                    else MaterialTheme.colorScheme.onSurface
-                )
+            } else {
+                // Back face AFTER tapping: reveals the 3D cartoon picture inside the card!
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer { rotationY = 180f }
+                        .background(WordVisualCatalog.pastelBackgroundFor(opt.targetText)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (optDrawable != null) {
+                        Image(
+                            painter = painterResource(id = optDrawable),
+                            contentDescription = opt.targetText,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(Color(0xFFFAF9F7), accent.copy(alpha = 0.25f))
+                                    )
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (optEmoji.isNotBlank()) {
+                                Text(optEmoji, fontSize = 68.sp, modifier = Modifier.padding(bottom = 18.dp))
+                            } else {
+                                val initial = opt.targetText.trim().firstOrNull { it.isLetter() }?.uppercaseChar()?.toString() ?: "✦"
+                                Surface(
+                                    shape = CircleShape,
+                                    color = accent.copy(alpha = 0.22f),
+                                    border = BorderStroke(2.dp, accent.copy(alpha = 0.50f)),
+                                    modifier = Modifier
+                                        .padding(bottom = 18.dp)
+                                        .size(78.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Text(
+                                            text = initial,
+                                            fontSize = 38.sp,
+                                            fontWeight = FontWeight.Black,
+                                            color = accent
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Bottom pill showing revealed word & check badge
+                    Surface(
+                        color = if (isCorrectOpt) Color(0xE6059669) else Color(0xE6DC2626),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(8.dp)
+                    ) {
+                        Text(
+                            text = if (isCorrectOpt) "✓ ${opt.targetText}" else "✕ ${opt.targetText}",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
+                }
             }
         }
     }
@@ -1248,65 +1415,107 @@ private fun LetterTileSpellingPane(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Audio / visual prompt card
+            // Audio / cartoon illustration prompt card
+            val wordEmoji = remember(item.id, item.targetText, item.translationAz, learningLanguage) {
+                WordVisualCatalog.emojiForWord(
+                    targetText = item.targetText,
+                    translation = item.translationAz.ifBlank { item.translationEn },
+                    topic = item.topic,
+                    fallbackEmoji = "📘",
+                    language = learningLanguage.code,
+                    useTopicFallback = false
+                )
+            }
+            val wordDrawable = remember(item.id, item.targetText, item.translationAz, learningLanguage) {
+                WordVisualCatalog.drawableForWord(
+                    targetText = item.targetText,
+                    translation = item.translationAz.ifBlank { item.translationEn },
+                    topic = item.topic,
+                    language = learningLanguage.code
+                )
+            }
             if (isDictation) {
                 Surface(
-                    shape = RoundedCornerShape(20.dp),
+                    shape = RoundedCornerShape(22.dp),
                     color = RoyalPurple.copy(alpha = 0.14f),
-                    border = BorderStroke(1.dp, RoyalPurple.copy(alpha = 0.5f)),
+                    border = BorderStroke(1.5.dp, RoyalPurple.copy(alpha = 0.5f)),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(20.dp))
+                        .clip(RoundedCornerShape(22.dp))
                         .clickable { audioManager.speak(cleanTarget, learningLanguage, 0.85f) }
                 ) {
-                    Column(
-                        modifier = Modifier.padding(vertical = 22.dp, horizontal = 16.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                    Row(
+                        modifier = Modifier.padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        Surface(shape = CircleShape, color = RoyalPurple, modifier = Modifier.size(56.dp)) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(Icons.AutoMirrored.Filled.VolumeUp, null, tint = Color.White, modifier = Modifier.size(28.dp))
+                        if (checkedState != null) {
+                            WordIllustrationCard(
+                                emoji = wordEmoji,
+                                accentColor = RoyalPurple,
+                                drawableRes = wordDrawable,
+                                cardSize = 86.dp,
+                                emojiSize = 40.sp,
+                                onClick = { audioManager.speak(cleanTarget, learningLanguage, 0.85f) }
+                            )
+                        } else {
+                            Surface(shape = CircleShape, color = RoyalPurple, modifier = Modifier.size(60.dp)) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(Icons.AutoMirrored.Filled.VolumeUp, null, tint = Color.White, modifier = Modifier.size(30.dp))
+                                }
                             }
                         }
-                        Spacer(Modifier.height(10.dp))
-                        Text(
-                            text = gameUiSpellHeard(uiLanguage),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = item.translation(uiLanguage),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = gameUiSpellHeard(uiLanguage),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                            Text(
+                                text = item.translation(uiLanguage),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
             } else {
-                Box(
+                Surface(
+                    shape = RoundedCornerShape(22.dp),
+                    color = WordVisualCatalog.pastelBackgroundFor(item.targetText),
+                    border = BorderStroke(1.5.dp, topicMeta.cardColor.copy(alpha = 0.55f)),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(126.dp)
                         .clip(RoundedCornerShape(22.dp))
-                        .background(
-                            Brush.linearGradient(
-                                colors = listOf(topicMeta.cardColor, topicMeta.cardColor.copy(alpha = 0.68f))
-                            )
-                        )
-                        .clickable { audioManager.speak(cleanTarget, learningLanguage, 0.95f) },
-                    contentAlignment = Alignment.Center
+                        .clickable { audioManager.speak(cleanTarget, learningLanguage, 0.95f) }
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(topicMeta.emoji, fontSize = 44.sp)
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = item.translation(uiLanguage),
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = Color(0xFF0F172A),
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.padding(horizontal = 12.dp)
+                    Row(
+                        modifier = Modifier.padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        WordIllustrationCard(
+                            emoji = wordEmoji,
+                            accentColor = topicMeta.cardColor,
+                            drawableRes = wordDrawable,
+                            cardSize = 96.dp,
+                            emojiSize = 44.sp
                         )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = item.cefrLevel,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = SkyAzure
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = item.translation(uiLanguage),
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = Color(0xFF0F172A)
+                            )
+                        }
                     }
                 }
             }
@@ -1531,20 +1740,47 @@ private fun WordChunkAssemblyPane(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            val chunkEmoji = remember(item.id, item.targetText, item.translationAz, learningLanguage) {
+                WordVisualCatalog.emojiForWord(
+                    targetText = item.targetText,
+                    translation = item.translationAz.ifBlank { item.translationEn },
+                    topic = item.topic,
+                    fallbackEmoji = "📘",
+                    language = learningLanguage.code,
+                    useTopicFallback = false
+                )
+            }
+            val chunkDrawable = remember(item.id, item.targetText, item.translationAz, learningLanguage) {
+                WordVisualCatalog.drawableForWord(
+                    targetText = item.targetText,
+                    translation = item.translationAz.ifBlank { item.translationEn },
+                    topic = item.topic,
+                    language = learningLanguage.code
+                )
+            }
             Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = topicMeta.cardColor.copy(alpha = 0.2f),
-                border = BorderStroke(1.dp, topicMeta.cardColor.copy(alpha = 0.6f)),
+                shape = RoundedCornerShape(20.dp),
+                color = topicMeta.cardColor.copy(alpha = 0.18f),
+                border = BorderStroke(1.5.dp, topicMeta.cardColor.copy(alpha = 0.55f)),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(topicMeta.emoji, fontSize = 36.sp)
-                    Spacer(Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    WordIllustrationCard(
+                        emoji = chunkEmoji,
+                        accentColor = topicMeta.cardColor,
+                        drawableRes = chunkDrawable,
+                        cardSize = 84.dp,
+                        emojiSize = 38.sp
+                    )
                     Text(
                         text = if (isDictation) "${UiLocalizer.promptListenWrite(item.translation(uiLanguage), uiLanguage)}" else item.translation(uiLanguage),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.ExtraBold,
-                        textAlign = TextAlign.Center
+                        modifier = Modifier.weight(1f)
                     )
                 }
             }

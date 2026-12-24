@@ -240,6 +240,7 @@ private fun BulbulAppShell(
     var activeTopicMatchGame by remember { mutableStateOf<TopicGameSession?>(null) }
     var activeInteractiveGame by remember { mutableStateOf<Pair<TopicGameSession, TopicGameMode>?>(null) }
     var activeSentenceGame by remember { mutableStateOf<Pair<SentenceGameMode, CefrLevel>?>(null) }
+    var activeCrossword by remember { mutableStateOf<Pair<CefrLevel, TopicGameSession?>?>(null) }
     var activeGrammarStudy by remember { mutableStateOf<Pair<com.example.data.content.GrammarRuleLesson, String?>?>(null) }
     var showOfflineManager by remember { mutableStateOf(false) }
     var showAdminPanel by remember { mutableStateOf(false) }
@@ -254,6 +255,7 @@ private fun BulbulAppShell(
         activeTopicMatchGame = null
         activeInteractiveGame = null
         activeSentenceGame = null
+        activeCrossword = null
         activeGrammarStudy = null
         aiVm.resetForLanguageChange()
     }
@@ -418,23 +420,49 @@ private fun BulbulAppShell(
                 )
             }
 
-            sentenceGamePair != null -> {
-                val (sMode, sCefr) = sentenceGamePair
-                SentenceGamePlayerOverlay(
-                    mode = sMode,
-                    cefr = sCefr,
+            activeCrossword != null -> {
+                val (cwCefr, cwSess) = activeCrossword!!
+                com.example.ui.screens.CrosswordGameOverlay(
+                    cefr = cwCefr,
                     uiLanguage = uiLanguage,
                     learningLanguage = learningLanguage,
                     audioManager = vm.audioManager,
-                    onCompleted = { correct, total, xp ->
-                        val ratio = if (total == 0) 1f else (correct.toFloat() / total.toFloat()).coerceIn(0.3f, 1f)
-                        val awardedXp = xp.coerceAtLeast(15)
-                        vm.recordTopicGameModeProgress("sentence_games_${learningLanguage.code}", sMode.id, ratio, awardedXp)
-                        vm.postMessage("${sMode.title(uiLanguage)}: $correct/$total (+$awardedXp XP)")
-                        activeSentenceGame = null
+                    topicItems = cwSess?.words.orEmpty(),
+                    onCompleted = { solved, total, xp ->
+                        val ratio = if (total == 0) 1f else (solved.toFloat() / total.toFloat()).coerceIn(0.4f, 1f)
+                        val sessionKey = cwSess?.sessionKey ?: "sentence_games_${learningLanguage.code}"
+                        vm.recordTopicGameModeProgress(sessionKey, TopicGameMode.CROSSWORD.id, ratio, xp)
+                        vm.postMessage("Krossvord: $solved/$total (+$xp XP)")
+                        activeCrossword = null
                     },
-                    onClose = { activeSentenceGame = null }
+                    onClose = { activeCrossword = null }
                 )
+            }
+
+            sentenceGamePair != null -> {
+                val (sMode, sCefr) = sentenceGamePair
+                if (sMode == SentenceGameMode.CROSSWORD) {
+                    LaunchedEffect(sMode, sCefr) {
+                        activeCrossword = sCefr to null
+                        activeSentenceGame = null
+                    }
+                } else {
+                    SentenceGamePlayerOverlay(
+                        mode = sMode,
+                        cefr = sCefr,
+                        uiLanguage = uiLanguage,
+                        learningLanguage = learningLanguage,
+                        audioManager = vm.audioManager,
+                        onCompleted = { correct, total, xp ->
+                            val ratio = if (total == 0) 1f else (correct.toFloat() / total.toFloat()).coerceIn(0.3f, 1f)
+                            val awardedXp = xp.coerceAtLeast(15)
+                            vm.recordTopicGameModeProgress("sentence_games_${learningLanguage.code}", sMode.id, ratio, awardedXp)
+                            vm.postMessage("${sMode.title(uiLanguage)}: $correct/$total (+$awardedXp XP)")
+                            activeSentenceGame = null
+                        },
+                        onClose = { activeSentenceGame = null }
+                    )
+                }
             }
 
             grammarStudyPair != null -> {
@@ -523,15 +551,36 @@ private fun BulbulAppShell(
                     progress.completedLessonIdsCsv.split(",").filter { it.isNotBlank() }.toSet()
                 }
                 val hubLabels = com.example.i18n.UiLocalizer.labels(uiLanguage)
+                val hubMistakes = remember(openMistakes, pickerSess, learningLanguage.code, uiLanguage) {
+                    val wordIds = pickerSess.words.map { it.id }.toSet()
+                    val wordTargets = pickerSess.words.map { it.targetText.lowercase() }.toSet()
+                    val wordTranslations = pickerSess.words.map { it.translation(uiLanguage).lowercase() }.toSet()
+                    val chapterItemIds = pickerSess.chapter?.lessons.orEmpty()
+                        .flatMap { it.exercises }
+                        .map { it.itemId }
+                        .filter { it.isNotBlank() }
+                        .toSet()
+                    openMistakes.filter { m ->
+                        m.language == learningLanguage.code && !m.resolved && (
+                            m.itemId in wordIds ||
+                                m.itemId in chapterItemIds ||
+                                m.correctAnswer.lowercase() in wordTargets ||
+                                m.itemId.lowercase() in wordTargets ||
+                                m.correctAnswer.lowercase() in wordTranslations
+                            )
+                    }.distinctBy { it.id }
+                }
                 TopicGamePickerOverlay(
                     session = pickerSess,
                     modeProgress = topicGameProgress[pickerSess.sessionKey].orEmpty(),
                     completedLessonIds = doneLessonIds,
+                    mistakeCount = hubMistakes.size,
                     uiLanguage = uiLanguage,
                     onSelectMode = { mode ->
                         when (mode) {
                             TopicGameMode.FLASHCARDS -> activeTopicFlashcards = pickerSess
                             TopicGameMode.MATCH_PAIRS -> activeTopicMatchGame = pickerSess
+                            TopicGameMode.CROSSWORD -> activeCrossword = CefrLevel.fromCode(pickerSess.cefrLevel) to pickerSess
                             TopicGameMode.GRAMMAR -> {
                                 val rule = pickerSess.grammarRule
                                 if (rule != null) {
@@ -560,6 +609,42 @@ private fun BulbulAppShell(
                                     vm.postMessage(hubLabels.notEnoughWords)
                                 }
                             }
+                        }
+                    },
+                    onStartMistakeReview = {
+                        val reviewExercises = com.example.ui.screens.TopicExerciseBuilder.buildMistakeReviewExercises(
+                            session = pickerSess,
+                            mistakes = hubMistakes,
+                            uiLanguage = uiLanguage
+                        )
+                        if (reviewExercises.isNotEmpty()) {
+                            activeSession = ActiveExerciseSession(
+                                title = "${com.example.i18n.UiLocalizer.hubReviewMistakesLabel(uiLanguage)} • ${pickerSess.displayTitle(uiLanguage)}",
+                                exercises = reviewExercises,
+                                cefrLevel = CefrLevel.fromCode(pickerSess.cefrLevel),
+                                topicSessionKey = pickerSess.sessionKey,
+                                topicModeId = "review_mistakes"
+                            )
+                        }
+                    },
+                    onStartQuickQuiz = {
+                        val quizExercises = com.example.ui.screens.TopicExerciseBuilder.buildQuickQuizExercises(
+                            session = pickerSess,
+                            maxQuestions = 10,
+                            uiLanguage = uiLanguage
+                        )
+                        if (quizExercises.isNotEmpty()) {
+                            activeSession = ActiveExerciseSession(
+                                title = "${com.example.i18n.UiLocalizer.hubQuickQuizLabel(uiLanguage)} • ${pickerSess.displayTitle(uiLanguage)}",
+                                exercises = quizExercises,
+                                cefrLevel = CefrLevel.fromCode(pickerSess.cefrLevel),
+                                isSpeedQuiz = true,
+                                questionTimeSeconds = 10,
+                                topicSessionKey = pickerSess.sessionKey,
+                                topicModeId = "quick_quiz"
+                            )
+                        } else {
+                            vm.postMessage(hubLabels.notEnoughWords)
                         }
                     },
                     onStartAiChat = {
@@ -916,20 +1001,21 @@ private fun BulbulAppShell(
                                                         chapter.lessons.forEach { sl ->
                                                             sl.briefing?.vocabulary?.forEach { bv ->
                                                                 if (bv.word.isNotBlank() && bv.translationAz.isNotBlank()) {
+                                                                    val dbWord = vm.lookupWordInDictionary(learningLanguage, bv.word)
                                                                     add(
                                                                         TopicStudyItem(
-                                                                            id = "ch_${chapter.id}_${bv.word.lowercase()}",
+                                                                            id = dbWord?.id ?: "ch_${chapter.id}_${bv.word.lowercase()}",
                                                                             targetText = bv.word.trim(),
-                                                                            translationAz = bv.translationAz.trim(),
-                                                                            ipa = bv.ipa,
-                                                                            partOfSpeech = bv.grammarTag,
-                                                                            exampleSentence = sl.briefing.readingText,
-                                                                            exampleTranslationAz = sl.briefing.readingTranslationAz,
+                                                                            translationAz = bv.translationAz.trim().ifBlank { dbWord?.translationAz.orEmpty() },
+                                                                            ipa = bv.ipa.ifBlank { dbWord?.ipa.orEmpty() },
+                                                                            partOfSpeech = bv.grammarTag.ifBlank { dbWord?.partOfSpeech.orEmpty() },
+                                                                            exampleSentence = dbWord?.exampleSentence.orEmpty(),
+                                                                            exampleTranslationAz = dbWord?.exampleTranslationAz.orEmpty(),
                                                                             cefrLevel = chapter.cefrLevel.code,
                                                                             topic = chapter.topic,
-                                                                            translationEn = bv.translationEn,
-                                                                            translationRu = bv.translationRu,
-                                                                            translationDe = bv.translationDe
+                                                                            translationEn = bv.translationEn.ifBlank { dbWord?.translationEn.orEmpty() },
+                                                                            translationRu = bv.translationRu.ifBlank { dbWord?.translationRu.orEmpty() },
+                                                                            translationDe = bv.translationDe.ifBlank { dbWord?.translationDe.orEmpty() }
                                                                         )
                                                                     )
                                                                 }
@@ -985,7 +1071,7 @@ private fun BulbulAppShell(
                                                         activeTopicPicker = TopicGameSession(
                                                             sessionKey = "hub_${chapter.id}",
                                                             titleAz = "${strings.chapterWord} ${chapter.chapterNumber}: ${chapter.title(uiLanguage)}",
-                                                            subtitleAz = "${chapter.cefrLevel.code} • ${enriched.size} söz",
+                                                            subtitleAz = "${chapter.cefrLevel.code} • ${com.example.i18n.UiLocalizer.hubWordsCountLabel(enriched.size, uiLanguage)}",
                                                             topicMeta = TopicCatalogMeta.forChapter(chapter.topic, chapterTitleAz),
                                                             cefrLevel = chapter.cefrLevel.code,
                                                             words = enriched,
@@ -1128,7 +1214,8 @@ private fun BulbulAppShell(
                                                         activeTopicPicker = TopicGameSession(
                                                             sessionKey = "${learningLanguage.code}_${meta.dbTopic}_$cefrFilter",
                                                             titleAz = meta.titleAz,
-                                                            subtitleAz = if (cefrFilter == "ALL") "${studyItems.size} söz" else "$cefrFilter • ${studyItems.size} söz",
+                                                            subtitleAz = if (cefrFilter == "ALL") com.example.i18n.UiLocalizer.hubWordsCountLabel(studyItems.size, uiLanguage)
+                                                            else "$cefrFilter • ${com.example.i18n.UiLocalizer.hubWordsCountLabel(studyItems.size, uiLanguage)}",
                                                             topicMeta = meta,
                                                             cefrLevel = if (cefrFilter == "ALL") "A1" else cefrFilter,
                                                             words = studyItems

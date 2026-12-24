@@ -72,7 +72,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.core.AudioSpeechManager
+import com.example.data.content.JsonCourseAssetsLoader
 import com.example.data.local.CefrWordCount
+import java.util.Locale
 import com.example.data.local.MemoryRecordEntity
 import com.example.data.local.TopicLevelCount
 import com.example.data.local.VocabEntity
@@ -342,12 +344,21 @@ private fun DictionaryView(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f)) {
+                        val totalPackTarget = remember(learningLanguage) {
+                            JsonCourseAssetsLoader.totalPackVocabCount(learningLanguage)
+                        }
+                        val formattedTotal = remember(totalPackTarget) {
+                            String.format(Locale.US, "%,d", totalPackTarget)
+                        }
+                        val formattedCurrent = remember(vocabCount) {
+                            String.format(Locale.US, "%,d", vocabCount)
+                        }
                         Text(
-                            text = "${learningLanguage.displayName(uiLanguage)} • $vocabCount / 12,000",
+                            text = "${learningLanguage.displayName(uiLanguage)} • $formattedCurrent / $formattedTotal",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
-                        if (vocabCount < 11_500) {
+                        if (vocabCount < totalPackTarget) {
                             Text(
                                 text = strings.noDownloadedWordsBody,
                                 style = MaterialTheme.typography.bodySmall,
@@ -363,7 +374,8 @@ private fun DictionaryView(
                         modifier = Modifier.testTag("vocab_open_offline_chip")
                     )
                 }
-                if (vocabCount < 11_500) {
+                val totalPackTargetForBtn = JsonCourseAssetsLoader.totalPackVocabCount(learningLanguage)
+                if (vocabCount < totalPackTargetForBtn) {
                     Spacer(Modifier.height(10.dp))
                     BulbulTactileButton(
                         text = if (isInstallingFullVocab) strings.mascotLoading else strings.downloadAllWordsBtn,
@@ -509,8 +521,9 @@ private fun DictionaryView(
                                 fontWeight = FontWeight.ExtraBold,
                                 textAlign = TextAlign.Center
                             )
-                            if (word.ipa.isNotBlank()) {
-                                Text("/${word.ipa}/ • ${word.partOfSpeech}", style = MaterialTheme.typography.bodySmall, color = SkyAzure)
+                            val reading = com.example.core.ReadablePronunciation.format(word.word, word.ipa, learningLanguage)
+                            if (reading.isNotBlank()) {
+                                Text("$reading • ${word.partOfSpeech}", style = MaterialTheme.typography.bodySmall, color = SkyAzure)
                             }
                             Spacer(Modifier.height(12.dp))
                             if (cardRevealed) {
@@ -521,15 +534,6 @@ private fun DictionaryView(
                                     fontWeight = FontWeight.Bold,
                                     textAlign = TextAlign.Center
                                 )
-                                if (word.exampleSentence.isNotBlank()) {
-                                    Spacer(Modifier.height(6.dp))
-                                    Text(
-                                        text = word.exampleSentence,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        textAlign = TextAlign.Center,
-                                        maxLines = 2
-                                    )
-                                }
                             } else {
                                 Text(
                                     text = strings.tapToFlipLabel,
@@ -614,8 +618,9 @@ private fun DictionaryView(
                                     )
                                 }
                             }
-                            if (word.ipa.isNotBlank()) {
-                                Text("/${word.ipa}/ • ${word.partOfSpeech}", style = MaterialTheme.typography.bodySmall, color = SkyAzure)
+                            val rowReading = com.example.core.ReadablePronunciation.format(word.word, word.ipa, learningLanguage)
+                            if (rowReading.isNotBlank()) {
+                                Text("$rowReading • ${word.partOfSpeech}", style = MaterialTheme.typography.bodySmall, color = SkyAzure)
                             }
                             Text(localizedTrans, style = MaterialTheme.typography.bodyMedium)
                         }
@@ -717,8 +722,9 @@ private fun WordDetailModal(
                     Text(word.cefrLevel, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
                 }
             }
-            if (word.ipa.isNotBlank()) {
-                Text("/${word.ipa}/ • ${word.partOfSpeech} • ${word.topic}", style = MaterialTheme.typography.titleSmall, color = SkyAzure)
+            val detailReading = com.example.core.ReadablePronunciation.format(word.word, word.ipa, learningLanguage)
+            if (detailReading.isNotBlank()) {
+                Text("$detailReading • ${word.partOfSpeech} • ${word.topic}", style = MaterialTheme.typography.titleSmall, color = SkyAzure)
             }
             Spacer(Modifier.height(10.dp))
 
@@ -1179,3 +1185,17 @@ private fun FlashcardReviewOverlay(
         }
     }
 }
+
+private fun formatIpaDisplay(raw: String): String {
+    val trimmed = raw.trim()
+    if (trimmed.isEmpty()) return ""
+    return if (
+        (trimmed.startsWith("/") && trimmed.endsWith("/")) ||
+        (trimmed.startsWith("[") && trimmed.endsWith("]"))
+    ) {
+        trimmed
+    } else {
+        "/${trimmed.trim('/')}/"
+    }
+}
+

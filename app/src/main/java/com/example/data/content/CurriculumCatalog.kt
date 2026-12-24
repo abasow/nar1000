@@ -314,11 +314,264 @@ object CurriculumCatalog {
     )
 
     private fun loadChaptersFromAsset(lang: LearningLanguage): List<CurriculumChapter> {
-        if (lang in JsonCourseAssetsLoader.jsonBackedLanguages) {
-            return JsonCourseAssetsLoader.loadCurriculumChapters(lang)
+        val raw = if (lang in JsonCourseAssetsLoader.jsonBackedLanguages) {
+            JsonCourseAssetsLoader.loadCurriculumChapters(lang)
+        } else {
+            val reader = openCurriculumReader(lang) ?: return emptyList()
+            parseChaptersFromReader(lang, reader)
         }
-        val reader = openCurriculumReader(lang) ?: return emptyList()
-        return parseChaptersFromReader(lang, reader)
+        return prioritizeFamilyChapterEarly(raw)
+    }
+
+    /**
+     * Moves the Family & Relationships chapter (typically A1 ch32) into A1 Chapter 2
+     * (right after Greetings 1) across all 9 languages, and ensures its core vocabulary
+     * and vocabulary exercises actually teach essential family words (family, mother, father,
+     * sister, brother, child, son, daughter, parents, grandfather, grandmother, husband, wife, friend).
+     * Original chapter IDs and lesson IDs are preserved so saved user progress remains valid,
+     * while display chapter numbers and chapter-test number references are renumbered cleanly.
+     */
+    private fun prioritizeFamilyChapterEarly(chapters: List<CurriculumChapter>): List<CurriculumChapter> {
+        if (chapters.isEmpty()) return chapters
+        val a1 = chapters.filter { it.cefrLevel == CefrLevel.A1 }.toMutableList()
+        val familyIdx = a1.indexOfFirst { it.topic.equals("family", ignoreCase = true) }
+        if (familyIdx < 0) return chapters
+
+        val rawFamily = a1.removeAt(familyIdx)
+        val coreVocab = coreFamilyBriefingVocab(rawFamily.language)
+        val enrichedLessons = rawFamily.lessons.map { lesson ->
+            when (lesson.subLessonKind) {
+                SubLessonKind.VOCABULARY -> {
+                    val updatedBriefing = lesson.briefing?.copy(vocabulary = coreVocab)
+                        ?: LessonBriefing(
+                            objectiveMap = mapOf(
+                                UiLanguage.AZ to "Ailə və münasibətlər: əsas sözlər və ifadələr",
+                                UiLanguage.EN to "Family & relationships: core words and phrases",
+                                UiLanguage.RU to "Семья и отношения: основные слова и фразы",
+                                UiLanguage.DE to "Familie & Beziehungen: Grundwörter und Ausdrücke"
+                            ),
+                            grammarNoteAz = "Mənim / sənin / onun ifadələri ilə ailə üzvlərini tanıtma.",
+                            readingText = "",
+                            readingTranslationAz = "",
+                            vocabulary = coreVocab
+                        )
+                    lesson.copy(
+                        briefing = updatedBriefing,
+                        exercises = buildCoreFamilyExercises(rawFamily.language, coreVocab, rawFamily.id)
+                    )
+                }
+                else -> lesson
+            }
+        }
+        val familyChapter = rawFamily.copy(
+            titleMap = mapOf(
+                UiLanguage.AZ to "Ailə, münasibətlər və yaxınlar",
+                UiLanguage.EN to "Family, Relationships & Loved Ones",
+                UiLanguage.RU to "Семья, отношения и близкие",
+                UiLanguage.DE to "Familie, Beziehungen & Angehörige",
+                UiLanguage.TR to "Aile, ilişkiler ve yakınlar",
+                UiLanguage.FR to "Famille, relations et proches",
+                UiLanguage.ES to "Familia, relaciones y seres queridos",
+                UiLanguage.IT to "Famiglia, relazioni e cari"
+            ),
+            lessons = enrichedLessons
+        )
+        a1.add(1.coerceAtMost(a1.size), familyChapter)
+
+        val byLevel = LinkedHashMap<CefrLevel, List<CurriculumChapter>>()
+        for (lvl in CefrLevel.entries) {
+            byLevel[lvl] = if (lvl == CefrLevel.A1) a1 else chapters.filter { it.cefrLevel == lvl }
+        }
+
+        var globalOrder = 0
+        val result = ArrayList<CurriculumChapter>(chapters.size)
+        for ((_, levelChapters) in byLevel) {
+            levelChapters.forEachIndexed { idx, ch ->
+                val oldNum = ch.chapterNumber
+                val newNum = idx + 1
+                val numRegex = if (oldNum != newNum) Regex("(?<!\\d)$oldNum(?!\\d)") else null
+                val renumberedLessons = ch.lessons.map { lesson ->
+                    val updatedTitle = if (numRegex != null && lesson.subLessonKind == SubLessonKind.CHAPTER_TEST) {
+                        lesson.titleMap.mapValues { (_, v) -> numRegex.replace(v, newNum.toString()) }
+                    } else lesson.titleMap
+                    val updatedBriefing = if (numRegex != null && lesson.subLessonKind == SubLessonKind.CHAPTER_TEST) {
+                        lesson.briefing?.copy(
+                            objectiveMap = lesson.briefing.objectiveMap.mapValues { (_, v) ->
+                                numRegex.replace(v, newNum.toString())
+                            }
+                        )
+                    } else lesson.briefing
+                    val updatedExercises = if (numRegex != null && lesson.subLessonKind == SubLessonKind.CHAPTER_TEST) {
+                        lesson.exercises.map { ex ->
+                            ex.copy(
+                                promptMap = ex.promptMap.mapValues { (_, v) ->
+                                    numRegex.replace(v, newNum.toString())
+                                }
+                            )
+                        }
+                    } else lesson.exercises
+                    lesson.copy(
+                        orderIndex = globalOrder++,
+                        chapterNumber = newNum,
+                        titleMap = updatedTitle,
+                        briefing = updatedBriefing,
+                        exercises = updatedExercises
+                    )
+                }
+                result.add(
+                    ch.copy(
+                        chapterNumber = newNum,
+                        lessons = renumberedLessons
+                    )
+                )
+            }
+        }
+        return result
+    }
+
+    private fun coreFamilyBriefingVocab(lang: LearningLanguage): List<BriefingVocabItem> {
+        data class FamRow(val az: String, val en: String, val ru: String, val de: String)
+        val rows = listOf(
+            FamRow("ailə", "family", "семья", "Familie"),
+            FamRow("ana", "mother", "мать", "Mutter"),
+            FamRow("ata", "father", "отец", "Vater"),
+            FamRow("bacı", "sister", "сестра", "Schwester"),
+            FamRow("qardaş", "brother", "брат", "Bruder"),
+            FamRow("övlad / uşaq", "child", "ребёнок", "Kind"),
+            FamRow("oğul", "son", "сын", "Sohn"),
+            FamRow("qız (övlad)", "daughter", "дочь", "Tochter"),
+            FamRow("valideynlər", "parents", "родители", "Eltern"),
+            FamRow("baba", "grandfather", "дедушка", "Großvater"),
+            FamRow("nənə", "grandmother", "бабушка", "Großmutter"),
+            FamRow("ər", "husband", "муж", "Ehemann"),
+            FamRow("arvad", "wife", "жена", "Ehefrau"),
+            FamRow("dost", "friend", "друг", "Freund")
+        )
+        val targets: List<Pair<String, String>> = when (lang.code) {
+            "en" -> listOf(
+                "family" to "/ˈfæməli/", "mother" to "/ˈmʌðər/", "father" to "/ˈfɑːðər/",
+                "sister" to "/ˈsɪstər/", "brother" to "/ˈbrʌðər/", "child" to "/tʃaɪld/",
+                "son" to "/sʌn/", "daughter" to "/ˈdɔːtər/", "parents" to "/ˈpɛərənts/",
+                "grandfather" to "/ˈɡrænfɑːðər/", "grandmother" to "/ˈɡrænmʌðər/",
+                "husband" to "/ˈhʌzbənd/", "wife" to "/waɪf/", "friend" to "/frɛnd/"
+            )
+            "ru" -> listOf(
+                "семья" to "/sʲɪˈmʲja/", "мать" to "/matʲ/", "отец" to "/ɐˈtʲets/",
+                "сестра" to "/sʲɪˈstra/", "брат" to "/brat/", "ребёнок" to "/rʲɪˈbʲɵnək/",
+                "сын" to "/sɨn/", "дочь" to "/dotɕ/", "родители" to "/rɐˈdʲitʲɪlʲɪ/",
+                "дедушка" to "/ˈdʲedʊʂkə/", "бабушка" to "/ˈbabʊʂkə/",
+                "муж" to "/muʂ/", "жена" to "/ʐɨˈna/", "друг" to "/druk/"
+            )
+            "de" -> listOf(
+                "Familie" to "/faˈmiːli̯ə/", "Mutter" to "/ˈmʊtɐ/", "Vater" to "/ˈfaːtɐ/",
+                "Schwester" to "/ˈʃvɛstɐ/", "Bruder" to "/ˈbʁuːdɐ/", "Kind" to "/kɪnt/",
+                "Sohn" to "/zoːn/", "Tochter" to "/ˈtɔxtɐ/", "Eltern" to "/ˈɛltɐn/",
+                "Großvater" to "/ˈɡʁoːsˌfaːtɐ/", "Großmutter" to "/ˈɡʁoːsˌmʊtɐ/",
+                "Ehemann" to "/ˈeːəˌman/", "Ehefrau" to "/ˈeːəˌfʁaʊ̯/", "Freund" to "/fʁɔɪ̯nt/"
+            )
+            "tr" -> listOf(
+                "aile" to "/a.iˈle/", "anne" to "/anˈne/", "baba" to "/baˈba/",
+                "kız kardeş" to "/kɯz kaɾˈdeʃ/", "erkek kardeş" to "/eɾˈcec kaɾˈdeʃ/", "çocuk" to "/tʃoˈdʒuk/",
+                "oğul" to "/oˈuɫ/", "kız" to "/kɯz/", "ebeveynler" to "/ebevejnˈleɾ/",
+                "dede" to "/deˈde/", "nine" to "/niˈne/",
+                "koca" to "/koˈdʒa/", "eş" to "/eʃ/", "arkadaş" to "/aɾkaˈdaʃ/"
+            )
+            "es" -> listOf(
+                "familia" to "/faˈmilja/", "madre" to "/ˈmaðɾe/", "padre" to "/ˈpaðɾe/",
+                "hermana" to "/eɾˈmana/", "hermano" to "/eɾˈmano/", "niño" to "/ˈniɲo/",
+                "hijo" to "/ˈixo/", "hija" to "/ˈixa/", "padres" to "/ˈpaðɾes/",
+                "abuelo" to "/aˈβwelo/", "abuela" to "/aˈβwela/",
+                "esposo" to "/esˈposo/", "esposa" to "/esˈposa/", "amigo" to "/aˈmiɣo/"
+            )
+            "fr" -> listOf(
+                "famille" to "/fa.mij/", "mère" to "/mɛʁ/", "père" to "/pɛʁ/",
+                "sœur" to "/sœʁ/", "frère" to "/fʁɛʁ/", "enfant" to "/ɑ̃.fɑ̃/",
+                "fils" to "/fis/", "fille" to "/fij/", "parents" to "/pa.ʁɑ̃/",
+                "grand-père" to "/ɡʁɑ̃.pɛʁ/", "grand-mère" to "/ɡʁɑ̃.mɛʁ/",
+                "mari" to "/ma.ʁi/", "femme" to "/fam/", "ami" to "/a.mi/"
+            )
+            "it" -> listOf(
+                "famiglia" to "/faˈmiʎʎa/", "madre" to "/ˈmadre/", "padre" to "/ˈpadre/",
+                "sorella" to "/soˈrɛlla/", "fratello" to "/fraˈtɛllo/", "bambino" to "/bamˈbino/",
+                "figlio" to "/ˈfiʎʎo/", "figlia" to "/ˈfiʎʎa/", "genitori" to "/dʒeniˈtori/",
+                "nonno" to "/ˈnɔnno/", "nonna" to "/ˈnɔnna/",
+                "marito" to "/maˈrito/", "moglie" to "/ˈmoʎʎe/", "amico" to "/aˈmiko/"
+            )
+            "el" -> listOf(
+                "οικογένεια" to "/ikoˈʝenia/", "μητέρα" to "/miˈtera/", "πατέρας" to "/paˈteras/",
+                "αδελφή" to "/aðelˈfi/", "αδελφός" to "/aðelˈfos/", "παιδί" to "/peˈði/",
+                "γιος" to "/ʝos/", "κόρη" to "/ˈkori/", "γονείς" to "/ɣoˈnis/",
+                "παππούς" to "/paˈpus/", "γιαγιά" to "/ʝaˈʝa/",
+                "σύζυγος" to "/ˈsiziɣos/", "γυναίκα" to "/ʝiˈneka/", "φίλος" to "/ˈfilos/"
+            )
+            "ar" -> listOf(
+                "عائلة" to "/ˈʕaːʔila/", "أم" to "/ʔumm/", "أب" to "/ʔab/",
+                "أخت" to "/ʔuxt/", "أخ" to "/ʔax/", "طفل" to "/tˤifl/",
+                "ابن" to "/ʔibn/", "ابنة" to "/ʔibna/", "والدان" to "/waːliˈdaːn/",
+                "جد" to "/dʒadd/", "جدة" to "/ˈdʒadda/",
+                "زوج" to "/zawdʒ/", "زوجة" to "/ˈzawdʒa/", "صديق" to "/sˤaˈdiːq/"
+            )
+            else -> rows.map { it.en to "" }
+        }
+        return rows.mapIndexed { idx, row ->
+            val (word, ipa) = targets[idx]
+            BriefingVocabItem(
+                word = word,
+                ipa = ipa,
+                translationAz = row.az,
+                grammarTag = "A1 noun",
+                translationEn = row.en,
+                translationRu = row.ru,
+                translationDe = row.de
+            )
+        }
+    }
+
+    private fun buildCoreFamilyExercises(
+        lang: LearningLanguage,
+        vocab: List<BriefingVocabItem>,
+        chapterId: String
+    ): List<ExerciseItem> {
+        val core = vocab.take(8)
+        return core.mapIndexed { idx, item ->
+            val distractors = vocab.filter { it.word != item.word }.map { it.word }.shuffled().take(3)
+            val opts = (listOf(item.word) + distractors).distinct().shuffled()
+            val exType = if (idx % 3 == 1) ExerciseType.LISTENING_SELECT else ExerciseType.MULTIPLE_CHOICE
+            val promptMap = if (exType == ExerciseType.LISTENING_SELECT) {
+                mapOf(
+                    UiLanguage.AZ to "Səsi dinlə və düzgün sözü seç:",
+                    UiLanguage.EN to "Listen and choose the matching word:",
+                    UiLanguage.RU to "Прослушайте и выберите подходящее слово:",
+                    UiLanguage.DE to "Höre zu und wähle das passende Wort:"
+                )
+            } else {
+                mapOf(
+                    UiLanguage.AZ to "\"${item.translationAz}\" sözünün qarşılığını seç:",
+                    UiLanguage.EN to "Choose the match for \"${item.translationEn}\":",
+                    UiLanguage.RU to "Выберите перевод для «${item.translationRu}»:",
+                    UiLanguage.DE to "Wähle die Entsprechung für „${item.translationDe}“:"
+                )
+            }
+            ExerciseItem(
+                id = "${chapterId}_s1_fam_q$idx",
+                type = exType,
+                itemId = "${lang.code}_${item.word.lowercase()}",
+                promptMap = promptMap,
+                targetText = item.word,
+                audioText = item.word,
+                options = opts,
+                correctAnswer = item.word,
+                explanationMap = mapOf(
+                    UiLanguage.AZ to "${item.word} — ${item.translationAz}",
+                    UiLanguage.EN to "${item.word} — ${item.translationEn}",
+                    UiLanguage.RU to "${item.word} — ${item.translationRu}",
+                    UiLanguage.DE to "${item.word} — ${item.translationDe}"
+                ),
+                topic = "family",
+                cefrLevel = "A1",
+                mcqOptions = opts
+            )
+        }
     }
 
     internal fun parseChaptersFromReader(lang: LearningLanguage, bufferedReader: BufferedReader): List<CurriculumChapter> {

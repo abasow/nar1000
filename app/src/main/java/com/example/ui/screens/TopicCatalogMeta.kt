@@ -116,7 +116,7 @@ object TopicCatalogMeta {
             listOf("nature", "animal", "weather", "climate", "env", "green", "recycl", "energy", "eco", "season", "forest", "space", "təbiət", "heyvan", "hava", "iqlim", "ətraf", "yaşıl", "enerji", "təkrar emal").any { t.contains(it) } -> "Nature & Environment"
             listOf("greet", "intro", "commun", "phone", "call", "email", "mail", "message", "invit", "apolog", "politeness", "polite", "debate", "argument", "rhetoric", "media", "news", "journal", "social_media", "conflict", "opinion", "pragmat", "dialect", "idiom", "salam", "ünsiyyət", "telefon", "mesaj", "dəvət", "üzr", "debat", "nəzakət", "dialoq", "xəbər", "ritorika").any { t.contains(it) } -> "Communication"
             listOf("cultur", "art", "music", "film", "movie", "cinema", "lit", "history", "tradit", "celebrat", "festival", "hobby", "sport", "leisure", "society", "social", "ethic", "value", "philo", "religion", "fashion", "design", "architect", "humor", "satire", "mədəni", "incəsənət", "musiqi", "kino", "film", "ədəbi", "tarix", "bayram", "hobbi", "idman", "cəmiyyət", "etika", "fəlsəfə", "memar").any { t.contains(it) } -> "Culture & Society"
-            listOf("tech", "sci", "internet", "digital", "cyber", "ai", "robot", "automat", "invent", "engineer", "comput", "texnologiya", "elm", "internet", "rəqəmsal", "kiber", "süni intellekt", "ixtira").any { t.contains(it) } -> "Technology & Science"
+            listOf("tech", "sci", "internet", "digital", "cyber", "ai_", "_ai", "robot", "automat", "invent", "engineer", "comput", "texnologiya", "elm", "internet", "rəqəmsal", "kiber", "süni intellekt", "ixtira").any { t.contains(it) } -> "Technology & Science"
             else -> "Daily Life"
         }
     }
@@ -188,7 +188,7 @@ object TopicCatalogMeta {
                 Triple("🎬", Icons.Default.Movie, TopicOrchid)
             listOf("biograph", "hekayə", "kitab", "ədəbi", "roman", "oxu").any { t.contains(it) } ->
                 Triple("📖", Icons.Default.AutoStories, TopicOrchid)
-            listOf("art", "incəsənət", "dizayn").any { t.contains(it) } ->
+            listOf("art_design", "art_aesthetics", "incəsənət", "dizayn").any { t.contains(it) } ->
                 Triple("🎨", Icons.Default.Palette, TopicOrchid)
             listOf("job", "work", "office", "iş ", "peşə", "ofis", "müsahibə", "karyera", "cv").any { t.contains(it) } ->
                 Triple("💼", Icons.Default.BusinessCenter, TopicPeriwinkle)
@@ -198,7 +198,7 @@ object TopicCatalogMeta {
                 Triple("📊", Icons.Default.BarChart, TopicPeriwinkle)
             listOf("law", "legal", "hüquq", "məhkəmə", "siyasət", "dövlət", "diplomat", "philo", "fəlsəfə", "etika", "dəyər").any { t.contains(it) } ->
                 Triple("⚖️", Icons.Default.Gavel, TopicLavender)
-            listOf("tech", "ai", "cyber", "texnologiya", "internet", "kiber", "süni intellekt", "rəqəmsal").any { t.contains(it) } ->
+            listOf("tech", "ai_", "_ai", "cyber", "texnologiya", "internet", "kiber", "süni intellekt", "rəqəmsal").any { t.contains(it) } ->
                 Triple("💻", Icons.Default.Computer, TopicAmber)
             listOf("space", "kosmos", "elm", "ixtira").any { t.contains(it) } ->
                 Triple("🔬", Icons.Default.Biotech, TopicAmber)
@@ -252,6 +252,7 @@ enum class TopicGameMode(
     COMPLETE_WORD("complete_word", "Sözü tamamla", Color(0xFFF97316)),
     LISTEN_WRITE("listen_write", "Dinlə & yaz", Color(0xFFA78BFA)),
     MIXED_GAME("mixed_game", "Qarışıq oyun", Color(0xFFF7B924)),
+    CROSSWORD("crossword", "Krossvord", Color(0xFF14B8A6), isCoreEight = false),
     GRAMMAR("grammar", "Qrammatika", Color(0xFF8B5CF6), isCoreEight = false),
     VIDEO_SCENE("video_scene", "Film & Video", Color(0xFF10B981), isCoreEight = false);
 
