@@ -265,7 +265,7 @@ fun LessonExercisePlayer(
         ) {
             BulbulMascot(emotion = MascotEmotion.THINKING, size = 140.dp)
             Spacer(Modifier.height(12.dp))
-            Text("Hazırda tapşırıq yoxdur.", style = MaterialTheme.typography.titleMedium)
+            Text(com.example.i18n.UiLocalizer.noExercisesYetMsg(uiLanguage), style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(16.dp))
             BulbulTactileButton(text = strings.backBtn, onClick = onClose)
         }
@@ -335,7 +335,7 @@ fun LessonExercisePlayer(
                         containerColor = FlameOrange.copy(alpha = 0.08f)
                     ) {
                         Text(
-                            text = "Zəif mövzular (Təkrar tövsiyə olunur):",
+                            text = com.example.i18n.UiLocalizer.weakTopicsHint(uiLanguage),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             color = FlameOrange
@@ -365,7 +365,7 @@ fun LessonExercisePlayer(
                                 onClick = { onPracticeWeakTopics(missedTopics.toList()) },
                                 modifier = Modifier.fillMaxWidth().testTag("practice_weak_topics_btn")
                             ) {
-                                Text("Zəif mövzuları təkrarla")
+                                Text(com.example.i18n.UiLocalizer.reviewWeakTopicsBtn(uiLanguage))
                             }
                         }
                     }
@@ -600,7 +600,7 @@ fun LessonExercisePlayer(
 
                         if (matchErrorFlash) {
                             Text(
-                                text = "Uyğun gəlmədi — başqa cütlüyü yoxla!",
+                                text = com.example.i18n.UiLocalizer.labels(uiLanguage).matchMismatch,
                                 style = MaterialTheme.typography.labelMedium,
                                 color = BerryCoral,
                                 modifier = Modifier.padding(bottom = 6.dp)
@@ -807,8 +807,8 @@ fun LessonExercisePlayer(
                             label = {
                                 Text(
                                     when (ex.type) {
-                                        ExerciseType.DICTATION -> "Eşitdiyini yaz..."
-                                        ExerciseType.SHORT_WRITING -> "Qısa cümlə yaz..."
+                                        ExerciseType.DICTATION -> com.example.i18n.UiLocalizer.dictationPlaceholder(uiLanguage)
+                                        ExerciseType.SHORT_WRITING -> com.example.i18n.UiLocalizer.shortWritingPlaceholder(uiLanguage)
                                         else -> strings.checkAnswer
                                     }
                                 )
@@ -1066,7 +1066,7 @@ private fun LessonBriefingStudyScreen(
                         Icon(Icons.Default.School, null, tint = EmeraldPrimary)
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = "Dərsin Məqsədi",
+                            text = com.example.i18n.UiLocalizer.lessonObjectiveLabel(uiLanguage),
                             style = MaterialTheme.typography.labelLarge,
                             color = EmeraldPrimary,
                             fontWeight = FontWeight.Bold
@@ -1083,7 +1083,7 @@ private fun LessonBriefingStudyScreen(
                 // Target Vocabulary Cards
                 if (briefing.vocabulary.isNotEmpty()) {
                     Text(
-                        text = "Əsas Sözlər və Tələffüz",
+                        text = com.example.i18n.UiLocalizer.keyWordsPronunciationLabel(uiLanguage),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.ExtraBold
                     )
@@ -1121,7 +1121,7 @@ private fun LessonBriefingStudyScreen(
                                     )
                                     if (v.grammarTag.isNotBlank()) {
                                         Text(
-                                            text = v.grammarTag,
+                                            text = com.example.i18n.UiLocalizer.localizePartOfSpeech(v.grammarTag, uiLanguage),
                                             style = MaterialTheme.typography.labelSmall,
                                             color = RoyalPurple
                                         )
@@ -1198,7 +1198,7 @@ private fun LessonBriefingStudyScreen(
 
             Spacer(Modifier.height(10.dp))
             BulbulTactileButton(
-                text = "Tapşırıqlara Başla",
+                text = com.example.i18n.UiLocalizer.startExercisesBtn(uiLanguage),
                 onClick = onStartExercises,
                 leadingIcon = { Icon(Icons.Default.PlayArrow, null, tint = Color.White) },
                 modifier = Modifier

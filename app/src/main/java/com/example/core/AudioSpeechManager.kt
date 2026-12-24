@@ -9,21 +9,11 @@ import android.os.Bundle
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
-import android.speech.tts.TextToSpeech
-import android.speech.tts.Voice as AndroidTtsVoice
 import android.util.Log
 import com.example.data.local.AudioPlaybackMode
 import com.example.data.local.EnglishAccent
 import com.example.data.local.VoiceGender
 import com.example.i18n.LearningLanguage
-import com.google.firebase.Firebase
-import com.google.firebase.ai.ai
-import com.google.firebase.ai.type.InlineDataPart
-import com.google.firebase.ai.type.PublicPreviewAPI
-import com.google.firebase.ai.type.ResponseModality
-import com.google.firebase.ai.type.SpeechConfig
-import com.google.firebase.ai.type.Voice
-import com.google.firebase.ai.type.generationConfig
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -37,10 +27,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
-import java.io.ByteArrayOutputStream
+import org.json.JSONObject
 import java.io.File
-import java.security.MessageDigest
+import java.io.FileNotFoundException
 import java.util.Locale
 import kotlin.coroutines.resume
 import kotlin.math.max
@@ -62,31 +51,62 @@ data class PronunciationResult(
 
 enum class AudioSourceKind {
     IDLE,
-    NEURAL_AI,
-    DEVICE_NEURAL
+    LOCAL_ASSET,
+    ERROR
 }
 
 data class AudioEngineStatus(
     val isSynthesizing: Boolean = false,
     val isPlaying: Boolean = false,
     val activeSource: AudioSourceKind = AudioSourceKind.IDLE,
-    val lastText: String = ""
+    val lastText: String = "",
+    val errorMessage: String? = null
 )
 
+/**
+ * Plays pre-generated natural Edge TTS MP3 files bundled directly inside the APK
+ * under `assets/audio/{lang}/...`, indexed by `assets/audio/manifest.json` where
+ * `manifest[lang][text]` maps to a path like `"/audio/en/abc.mp3"`.
+ *
+ * Strictly NO external TTS server, NO Gemini TTS, NO Web Speech API, and
+ * NO robotic Android TextToSpeech fallback. If an MP3 is missing, an explicit
+ * error message is surfaced instead.
+ */
 class AudioSpeechManager(context: Context) {
     companion object {
         private const val TAG = "BulbulAudio"
-        private const val NEURAL_TTS_MODEL = "gemini-3.1-flash-tts-preview"
-        private const val NEURAL_TIMEOUT_MS = 12_000L
-        private const val MAX_CACHE_BYTES = 32L * 1024L * 1024L
+        private const val MANIFEST_ASSET_PATH = "audio/manifest.json"
+        private val WHITESPACE_REGEX = Regex("\\s+")
+
+        /**
+         * Edge TTS voice mapping for every language present in the app
+         * (7 LearningLanguage courses + 2 UI-only languages: az, fr).
+         */
+        val EDGE_VOICE_MAP: Map<String, String> = mapOf(
+            // Learning languages
+            "en" to "en-US-JennyNeural",
+            "tr" to "tr-TR-EmelNeural",
+            "de" to "de-DE-KatjaNeural",
+            "ru" to "ru-RU-SvetlanaNeural",
+            "es" to "es-ES-ElviraNeural",
+            "el" to "el-GR-AthinaNeural",
+            "it" to "it-IT-ElsaNeural",
+            // UI-only languages
+            "az" to "az-AZ-BanuNeural",
+            "fr" to "fr-FR-DeniseNeural"
+        )
     }
 
     private val appContext = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val cacheDir = File(appContext.cacheDir, "bulbul_voice_cache").apply { mkdirs() }
+    private val tempAudioDir = File(appContext.cacheDir, "bulbul_asset_mp3_tmp").apply { mkdirs() }
 
-    private var tts: TextToSpeech? = null
-    private var ttsReady = false
+    @Volatile
+    private var manifestCache: Map<String, Map<String, String>>? = null
+
+    @Volatile
+    private var normalizedManifestCache: Map<String, Map<String, String>>? = null
+
     private var speechRecognizer: SpeechRecognizer? = null
     private var mediaPlayer: MediaPlayer? = null
     private var activePlayJob: Job? = null
@@ -109,15 +129,6 @@ class AudioSpeechManager(context: Context) {
     private val _audioStatus = MutableStateFlow(AudioEngineStatus())
     val audioStatus: StateFlow<AudioEngineStatus> = _audioStatus.asStateFlow()
 
-    init {
-        tts = TextToSpeech(appContext) { status ->
-            ttsReady = (status == TextToSpeech.SUCCESS)
-            if (!ttsReady) {
-                Log.w(TAG, "Device TextToSpeech init failed with status $status")
-            }
-        }
-    }
-
     fun updateVoicePreferences(
         accent: EnglishAccent,
         gender: VoiceGender,
@@ -128,6 +139,18 @@ class AudioSpeechManager(context: Context) {
         this.preferNeuralVoice = preferNeural
     }
 
+    fun clearAudioError() {
+        val current = _audioStatus.value
+        if (current.errorMessage != null) {
+            _audioStatus.value = current.copy(
+                activeSource = if (current.activeSource == AudioSourceKind.ERROR) AudioSourceKind.IDLE else current.activeSource,
+                errorMessage = null
+            )
+        }
+    }
+
+    fun voiceForLang(langCode: String): String? = EDGE_VOICE_MAP[normalizeLangCode(langCode)]
+
     fun speak(
         text: String,
         language: LearningLanguage,
@@ -137,9 +160,9 @@ class AudioSpeechManager(context: Context) {
         val cleaned = text.trim()
         if (cleaned.isBlank()) return
         stopSpeaking()
-        val chosenGender = genderOverride ?: voiceGender
+        val safeRate = rate.coerceIn(0.60f, 1.40f)
         activePlayJob = scope.launch {
-            playSingleSegment(cleaned, language, rate.coerceIn(0.60f, 1.40f), chosenGender)
+            playSingleSegment(cleaned, resolveLangCode(language), safeRate)
         }
     }
 
@@ -152,58 +175,10 @@ class AudioSpeechManager(context: Context) {
         val cleaned = text.trim()
         if (cleaned.isBlank()) return
         stopSpeaking()
-        val chosenGender = genderOverride ?: voiceGender
         val safeRate = rate.coerceIn(0.60f, 1.40f)
         activePlayJob = scope.launch {
-            val voiceName = if (chosenGender == VoiceGender.FEMALE) "Kore" else "Charon"
-            if (preferNeuralVoice && cleaned.length <= 420) {
-                val cached = cacheFileFor(cleaned, bcp47, voiceName)
-                if (cached.exists() && cached.length() > 44L) {
-                    _audioStatus.value = AudioEngineStatus(false, true, AudioSourceKind.NEURAL_AI, cleaned)
-                    if (playAudioFile(cached, safeRate)) {
-                        _audioStatus.value = AudioEngineStatus(activeSource = AudioSourceKind.IDLE)
-                        return@launch
-                    }
-                }
-                _audioStatus.value = AudioEngineStatus(true, false, AudioSourceKind.NEURAL_AI, cleaned)
-                val synthesized = synthesizeNeuralAudioToCache(cleaned, bcp47, voiceName, cached)
-                if (synthesized != null && synthesized.exists()) {
-                    _audioStatus.value = AudioEngineStatus(false, true, AudioSourceKind.NEURAL_AI, cleaned)
-                    if (playAudioFile(synthesized, safeRate)) {
-                        _audioStatus.value = AudioEngineStatus(activeSource = AudioSourceKind.IDLE)
-                        return@launch
-                    }
-                }
-            }
-            _audioStatus.value = AudioEngineStatus(false, true, AudioSourceKind.DEVICE_NEURAL, cleaned)
-            speakWithDeviceLocale(cleaned, bcp47, safeRate, chosenGender)
-            val estMs = ((cleaned.length * 65L) / safeRate.coerceAtLeast(0.6f)).toLong().coerceIn(450L, 4500L)
-            delay(estMs)
-            _audioStatus.value = AudioEngineStatus(activeSource = AudioSourceKind.IDLE)
+            playSingleSegment(cleaned, normalizeLangCode(bcp47), safeRate)
         }
-    }
-
-    private fun speakWithDeviceLocale(
-        text: String,
-        bcp47: String,
-        rate: Float,
-        gender: VoiceGender
-    ) {
-        val engine = tts ?: return
-        if (!ttsReady || text.isBlank()) return
-        val locale = Locale.forLanguageTag(bcp47)
-        engine.language = locale
-        runCatching {
-            val voices = engine.voices.orEmpty()
-            val matching = voices.filter { v ->
-                v.locale.language.equals(locale.language, ignoreCase = true)
-            }
-            val best = matching.maxByOrNull { scoreDeviceVoice(it, gender) }
-            if (best != null) engine.voice = best
-        }
-        engine.setPitch(if (gender == VoiceGender.MALE) 0.94f else 1.03f)
-        engine.setSpeechRate(rate.coerceIn(0.55f, 1.45f))
-        engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "bulbul_${System.currentTimeMillis()}")
     }
 
     fun speakWithMode(
@@ -214,26 +189,40 @@ class AudioSpeechManager(context: Context) {
         val cleaned = text.trim()
         if (cleaned.isBlank()) return
         stopSpeaking()
+        val langCode = resolveLangCode(language)
         activePlayJob = scope.launch {
             when (mode) {
                 AudioPlaybackMode.NORMAL -> {
-                    playSingleSegment(cleaned, language, 1.0f, voiceGender)
+                    playSingleSegment(cleaned, langCode, 1.0f)
                 }
                 AudioPlaybackMode.SLOW -> {
-                    playSingleSegment(cleaned, language, 0.74f, voiceGender)
+                    playSingleSegment(cleaned, langCode, 0.74f)
                 }
                 AudioPlaybackMode.WORD_BY_WORD -> {
-                    val words = cleaned.split(Regex("\\s+")).filter { it.isNotBlank() }.take(18)
-                    for (w in words) {
-                        playSingleSegment(w, language, 0.85f, voiceGender)
-                        delay(280L)
+                    // Play the full sentence if bundled, otherwise try word-by-word
+                    val words = cleaned.split(WHITESPACE_REGEX).filter { it.isNotBlank() }.take(18)
+                    val anyWordInManifest = words.any { lookupAssetPathSync(it, langCode) != null }
+                    if (anyWordInManifest) {
+                        for (w in words) {
+                            val ok = playSingleSegment(w, langCode, 0.85f)
+                            if (!ok) break
+                            delay(280L)
+                        }
+                    } else {
+                        playSingleSegment(cleaned, langCode, 0.82f)
                     }
                 }
                 AudioPlaybackMode.CHUNKED -> {
                     val chunks = splitIntoNaturalChunks(cleaned)
-                    for (chunk in chunks) {
-                        playSingleSegment(chunk, language, 0.90f, voiceGender)
-                        delay(360L)
+                    val allChunksBundled = chunks.all { lookupAssetPathSync(it, langCode) != null }
+                    if (allChunksBundled) {
+                        for (chunk in chunks) {
+                            val ok = playSingleSegment(chunk, langCode, 0.90f)
+                            if (!ok) break
+                            delay(360L)
+                        }
+                    } else {
+                        playSingleSegment(cleaned, langCode, 0.88f)
                     }
                 }
             }
@@ -247,11 +236,14 @@ class AudioSpeechManager(context: Context) {
     ) {
         if (turns.isEmpty()) return
         stopSpeaking()
+        val langCode = resolveLangCode(language)
+        val safeRate = rate.coerceIn(0.60f, 1.40f)
         activePlayJob = scope.launch {
-            for ((line, gender) in turns) {
+            for ((line, _) in turns) {
                 val clean = line.trim()
                 if (clean.isNotBlank()) {
-                    playSingleSegment(clean, language, rate, gender)
+                    val ok = playSingleSegment(clean, langCode, safeRate)
+                    if (!ok) break
                     delay(320L)
                 }
             }
@@ -261,134 +253,204 @@ class AudioSpeechManager(context: Context) {
     private fun splitIntoNaturalChunks(text: String): List<String> {
         val punctuationChunks = text.split(Regex("(?<=[,.!?;:])\\s+")).filter { it.isNotBlank() }
         if (punctuationChunks.size > 1) return punctuationChunks
-        val words = text.split(Regex("\\s+")).filter { it.isNotBlank() }
+        val words = text.split(WHITESPACE_REGEX).filter { it.isNotBlank() }
         if (words.size <= 4) return listOf(text)
         return words.chunked(3).map { it.joinToString(" ") }
     }
 
+    suspend fun hasLocalAudio(text: String, langCode: String): Boolean = withContext(Dispatchers.IO) {
+        ensureManifestLoaded()
+        lookupAssetPathSync(text, normalizeLangCode(langCode)) != null
+    }
+
+    suspend fun manifestEntryCount(langCode: String): Int = withContext(Dispatchers.IO) {
+        ensureManifestLoaded()
+        manifestCache?.get(normalizeLangCode(langCode))?.size ?: 0
+    }
+
+    private fun ensureManifestLoaded() {
+        if (manifestCache != null) return
+        synchronized(this) {
+            if (manifestCache != null) return
+            val exactMap = mutableMapOf<String, MutableMap<String, String>>()
+            val normMap = mutableMapOf<String, MutableMap<String, String>>()
+            try {
+                val jsonText = appContext.assets.open(MANIFEST_ASSET_PATH)
+                    .bufferedReader(Charsets.UTF_8)
+                    .use { it.readText() }
+                val root = JSONObject(jsonText)
+                val langKeys = root.keys()
+                while (langKeys.hasNext()) {
+                    val lang = langKeys.next().trim().lowercase(Locale.ROOT)
+                    val obj = root.optJSONObject(lang) ?: continue
+                    val exactLang = exactMap.getOrPut(lang) { mutableMapOf() }
+                    val normLang = normMap.getOrPut(lang) { mutableMapOf() }
+                    val textKeys = obj.keys()
+                    while (textKeys.hasNext()) {
+                        val phrase = textKeys.next()
+                        val rawPath = obj.optString(phrase, "").trim()
+                        val safeAssetPath = sanitizeAudioAssetPath(rawPath) ?: continue
+                        exactLang[phrase] = safeAssetPath
+                        normLang[normalizeKey(phrase)] = safeAssetPath
+                    }
+                }
+            } catch (e: FileNotFoundException) {
+                Log.w(TAG, "Audio manifest missing at assets/$MANIFEST_ASSET_PATH")
+            } catch (t: Throwable) {
+                Log.e(TAG, "Failed parsing $MANIFEST_ASSET_PATH: ${t.message}")
+            }
+            manifestCache = exactMap
+            normalizedManifestCache = normMap
+        }
+    }
+
+    /**
+     * Converts a manifest path like `"/audio/en/abc.mp3"` to an APK asset path `"audio/en/abc.mp3"`.
+     * Rejects path traversal (`..`), backslashes, and paths outside `audio/`.
+     */
+    private fun sanitizeAudioAssetPath(rawPath: String): String? {
+        if (rawPath.isBlank()) return null
+        if (rawPath.contains('\\') || rawPath.contains('\u0000')) return null
+        val trimmed = rawPath.removePrefix("/").trim()
+        if (!trimmed.startsWith("audio/") || !trimmed.lowercase(Locale.ROOT).endsWith(".mp3")) return null
+        if (trimmed.split('/').any { it.isEmpty() || it == "." || it == ".." }) return null
+        return trimmed
+    }
+
+    private fun normalizeKey(text: String): String =
+        text.trim().replace(WHITESPACE_REGEX, " ").lowercase(Locale.ROOT)
+
+    private fun lookupAssetPathSync(text: String, langCode: String): String? {
+        val exact = manifestCache?.get(langCode) ?: return null
+        exact[text]?.let { return it }
+        val trimmed = text.trim()
+        exact[trimmed]?.let { return it }
+        return normalizedManifestCache?.get(langCode)?.get(normalizeKey(trimmed))
+    }
+
     private suspend fun playSingleSegment(
         text: String,
-        language: LearningLanguage,
-        rate: Float,
-        gender: VoiceGender
-    ) {
-        val bcp47 = resolveBcp47(language)
-        val voiceName = resolveGeminiVoiceName(language, gender)
-
-        if (preferNeuralVoice && text.length <= 420) {
-            val cached = cacheFileFor(text, bcp47, voiceName)
-            if (cached.exists() && cached.length() > 44L) {
-                _audioStatus.value = AudioEngineStatus(
-                    isSynthesizing = false,
-                    isPlaying = true,
-                    activeSource = AudioSourceKind.NEURAL_AI,
-                    lastText = text
-                )
-                val ok = playAudioFile(cached, rate)
-                if (ok) {
-                    _audioStatus.value = AudioEngineStatus(activeSource = AudioSourceKind.IDLE)
-                    return
-                }
-            }
-
-            _audioStatus.value = AudioEngineStatus(
-                isSynthesizing = true,
-                isPlaying = false,
-                activeSource = AudioSourceKind.NEURAL_AI,
-                lastText = text
-            )
-            val synthesized = synthesizeNeuralAudioToCache(text, bcp47, voiceName, cached)
-            if (synthesized != null && synthesized.exists()) {
-                _audioStatus.value = AudioEngineStatus(
-                    isSynthesizing = false,
-                    isPlaying = true,
-                    activeSource = AudioSourceKind.NEURAL_AI,
-                    lastText = text
-                )
-                val ok = playAudioFile(synthesized, rate)
-                if (ok) {
-                    _audioStatus.value = AudioEngineStatus(activeSource = AudioSourceKind.IDLE)
-                    return
-                }
-            }
+        langCode: String,
+        rate: Float
+    ): Boolean {
+        if (!EDGE_VOICE_MAP.containsKey(langCode)) {
+            setErrorState(text, "Bu dil üçün səs dəstəklənmir: $langCode")
+            return false
         }
 
-        // Seamless offline / fallback: highest quality on-device neural Android TTS voice
+        val assetPath = withContext(Dispatchers.IO) {
+            ensureManifestLoaded()
+            lookupAssetPathSync(text, langCode)
+        }
+
+        if (assetPath == null) {
+            setErrorState(
+                text,
+                "Bu mətn üçün audio faylı tapılmadı (assets/audio/manifest.json → \"$langCode\")."
+            )
+            return false
+        }
+
         _audioStatus.value = AudioEngineStatus(
             isSynthesizing = false,
             isPlaying = true,
-            activeSource = AudioSourceKind.DEVICE_NEURAL,
+            activeSource = AudioSourceKind.LOCAL_ASSET,
             lastText = text
         )
-        speakWithBestDeviceVoice(text, language, rate, gender)
-        // Allow short duration estimate before marking idle
-        val estMs = ((text.length * 65L) / rate.coerceAtLeast(0.6f)).toLong().coerceIn(450L, 4500L)
-        delay(estMs)
-        _audioStatus.value = AudioEngineStatus(activeSource = AudioSourceKind.IDLE)
-    }
 
-    @OptIn(PublicPreviewAPI::class)
-    private suspend fun synthesizeNeuralAudioToCache(
-        text: String,
-        bcp47: String,
-        voiceName: String,
-        targetFile: File
-    ): File? = withContext(Dispatchers.IO) {
-        try {
-            val model = Firebase.ai.generativeModel(
-                modelName = NEURAL_TTS_MODEL,
-                generationConfig = generationConfig {
-                    responseModalities = listOf(ResponseModality.AUDIO)
-                    speechConfig = SpeechConfig(
-                        voice = Voice(voiceName),
-                        languageCode = bcp47
-                    )
-                }
-            )
-            val prompt = "Read aloud naturally with authentic native pronunciation and clear intonation, without adding any commentary:\n$text"
-            val response = withTimeout(NEURAL_TIMEOUT_MS) {
-                model.generateContent(prompt)
-            }
-            val audioPart = response.candidates
-                .firstOrNull()
-                ?.content
-                ?.parts
-                ?.filterIsInstance<InlineDataPart>()
-                ?.firstOrNull()
-                ?: return@withContext null
-
-            val rawBytes = audioPart.inlineData
-            if (rawBytes.isEmpty()) return@withContext null
-
-            val mime = audioPart.mimeType.lowercase(Locale.ROOT)
-            val finalBytes = if (mime.contains("l16") || mime.contains("pcm")) {
-                val sampleRate = Regex("rate=(\\d+)").find(mime)?.groupValues?.getOrNull(1)?.toIntOrNull() ?: 24000
-                wrapPcm16MonoToWav(rawBytes, sampleRate)
+        return try {
+            val played = playBundledMp3(assetPath, rate)
+            if (played) {
+                _audioStatus.value = AudioEngineStatus(activeSource = AudioSourceKind.IDLE)
+                true
             } else {
-                rawBytes
+                setErrorState(text, "Audio faylı oxudula bilmədi: /$assetPath")
+                false
             }
-
-            val tmp = File(cacheDir, "${targetFile.name}.${System.nanoTime()}.tmp")
-            try {
-                tmp.writeBytes(finalBytes)
-                if (targetFile.exists()) targetFile.delete()
-                if (!tmp.renameTo(targetFile)) {
-                    tmp.copyTo(targetFile, overwrite = true)
-                    tmp.delete()
-                }
-            } catch (io: Throwable) {
-                tmp.delete()
-                throw io
-            }
-            pruneCacheIfNeeded()
-            targetFile
         } catch (ce: CancellationException) {
             throw ce
+        } catch (e: FileNotFoundException) {
+            setErrorState(text, "Audio faylı APK-da tapılmadı: assets/$assetPath")
+            false
         } catch (t: Throwable) {
-            Log.w(TAG, "Gemini Neural TTS fallback to device voice: ${t.message}")
-            null
+            setErrorState(text, "Audio xətası: ${t.message ?: t::class.simpleName}")
+            false
         }
     }
+
+    private suspend fun playBundledMp3(assetPath: String, rate: Float): Boolean {
+        // First try zero-copy AssetFileDescriptor (works when MP3 is stored uncompressed in APK)
+        val afdPlayed = tryPlayWithAssetFd(assetPath, rate)
+        if (afdPlayed != null) return afdPlayed
+
+        // Fallback if AAPT compressed the asset: extract to temp cache file and play
+        val extracted = withContext(Dispatchers.IO) {
+            val safeName = assetPath.replace('/', '_')
+            val outFile = File(tempAudioDir, safeName)
+            if (!outFile.exists() || outFile.length() < 100L) {
+                appContext.assets.open(assetPath).use { input ->
+                    outFile.outputStream().use { output -> input.copyTo(output) }
+                }
+            }
+            outFile
+        }
+        return playAudioFile(extracted, rate)
+    }
+
+    private suspend fun tryPlayWithAssetFd(assetPath: String, rate: Float): Boolean? =
+        suspendCancellableCoroutine { cont ->
+            val afd = try {
+                appContext.assets.openFd(assetPath)
+            } catch (fnf: FileNotFoundException) {
+                // Asset truly missing — propagate explicitly
+                cont.resumeWith(Result.failure(fnf))
+                return@suspendCancellableCoroutine
+            } catch (_: Throwable) {
+                // Asset is compressed inside APK — return null so caller copies to temp file
+                cont.resume(null)
+                return@suspendCancellableCoroutine
+            }
+
+            try {
+                releaseMediaPlayer()
+                val mp = MediaPlayer()
+                mediaPlayer = mp
+                mp.setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build()
+                )
+                mp.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+                afd.close()
+                mp.setOnPreparedListener { player ->
+                    runCatching {
+                        if (rate != 1.0f) {
+                            player.playbackParams = PlaybackParams().setSpeed(rate.coerceIn(0.60f, 1.40f))
+                        }
+                    }
+                    player.start()
+                }
+                mp.setOnCompletionListener { player ->
+                    if (mediaPlayer === player) releaseMediaPlayer()
+                    if (cont.isActive) cont.resume(true)
+                }
+                mp.setOnErrorListener { player, _, _ ->
+                    if (mediaPlayer === player) releaseMediaPlayer()
+                    if (cont.isActive) cont.resume(false)
+                    true
+                }
+                cont.invokeOnCancellation {
+                    if (mediaPlayer === mp) releaseMediaPlayer()
+                }
+                mp.prepareAsync()
+            } catch (t: Throwable) {
+                runCatching { afd.close() }
+                Log.w(TAG, "MediaPlayer AssetFD error: ${t.message}")
+                releaseMediaPlayer()
+                if (cont.isActive) cont.resume(false)
+            }
+        }
 
     private suspend fun playAudioFile(file: File, rate: Float): Boolean =
         suspendCancellableCoroutine { cont ->
@@ -431,123 +493,43 @@ class AudioSpeechManager(context: Context) {
             }
         }
 
-    private fun speakWithBestDeviceVoice(
-        text: String,
-        language: LearningLanguage,
-        rate: Float,
-        gender: VoiceGender
-    ) {
-        val engine = tts ?: return
-        if (!ttsReady || text.isBlank()) return
-        val locale = resolveLocale(language)
-        engine.language = locale
-        runCatching {
-            val voices = engine.voices.orEmpty()
-            val matching = voices.filter { v ->
-                v.locale.language.equals(locale.language, ignoreCase = true) &&
-                    (language != LearningLanguage.EN || v.locale.country.equals(locale.country, ignoreCase = true))
-            }.ifEmpty {
-                voices.filter { it.locale.language.equals(locale.language, ignoreCase = true) }
-            }
-            val best = matching.maxByOrNull { scoreDeviceVoice(it, gender) }
-            if (best != null) {
-                engine.voice = best
-            }
-        }
-        engine.setPitch(if (gender == VoiceGender.MALE) 0.94f else 1.03f)
-        engine.setSpeechRate(rate.coerceIn(0.55f, 1.45f))
-        engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "bulbul_${System.currentTimeMillis()}")
+    private fun setErrorState(text: String, message: String) {
+        Log.w(TAG, "Local asset audio error: $message")
+        _audioStatus.value = AudioEngineStatus(
+            isSynthesizing = false,
+            isPlaying = false,
+            activeSource = AudioSourceKind.ERROR,
+            lastText = text,
+            errorMessage = message
+        )
     }
 
-    private fun scoreDeviceVoice(v: AndroidTtsVoice, gender: VoiceGender): Int {
-        var s = v.quality
-        val n = v.name.lowercase(Locale.ROOT)
-        if ("neural" in n || "wavenet" in n || "network" in n || "studio" in n) s += 400
-        if (!v.isNetworkConnectionRequired) s += 80
-        val wantsMale = gender == VoiceGender.MALE
-        if (wantsMale && ("male" in n || "-b-" in n || "-d-" in n || "m-" in n)) s += 150
-        if (!wantsMale && ("female" in n || "-a-" in n || "-c-" in n || "-f-" in n)) s += 150
-        return s
+    private fun resolveLangCode(language: LearningLanguage): String = when (language) {
+        LearningLanguage.EN -> "en"
+        LearningLanguage.DE -> "de"
+        LearningLanguage.RU -> "ru"
+        LearningLanguage.TR -> "tr"
+        LearningLanguage.ES -> "es"
+        LearningLanguage.IT -> "it"
+        LearningLanguage.EL -> "el"
     }
+
+    private fun normalizeLangCode(raw: String): String =
+        raw.trim().lowercase(Locale.ROOT).split('-', '_').firstOrNull().orEmpty()
 
     private fun resolveBcp47(language: LearningLanguage): String = when (language) {
         LearningLanguage.EN -> englishAccent.bcp47
         LearningLanguage.DE -> "de-DE"
         LearningLanguage.RU -> "ru-RU"
-    }
-
-    private fun resolveLocale(language: LearningLanguage): Locale = when (language) {
-        LearningLanguage.EN -> if (englishAccent == EnglishAccent.UK) Locale.UK else Locale.US
-        LearningLanguage.DE -> Locale.GERMANY
-        LearningLanguage.RU -> Locale.forLanguageTag("ru-RU")
-    }
-
-    private fun resolveGeminiVoiceName(language: LearningLanguage, gender: VoiceGender): String =
-        when (gender) {
-            VoiceGender.FEMALE -> if (language == LearningLanguage.DE) "Aoede" else "Kore"
-            VoiceGender.MALE -> if (language == LearningLanguage.RU) "Puck" else "Charon"
-        }
-
-    private fun cacheFileFor(text: String, bcp47: String, voiceName: String): File {
-        val digest = MessageDigest.getInstance("SHA-256")
-            .digest("$bcp47|$voiceName|$text".toByteArray(Charsets.UTF_8))
-        val hex = digest.joinToString("") { "%02x".format(it) }.take(32)
-        return File(cacheDir, "$hex.wav")
-    }
-
-    private fun pruneCacheIfNeeded() {
-        val files = cacheDir.listFiles()?.filter { it.isFile } ?: return
-        var total = files.sumOf { it.length() }
-        if (total <= MAX_CACHE_BYTES) return
-        for (f in files.sortedBy { it.lastModified() }) {
-            if (total <= MAX_CACHE_BYTES * 3 / 4) break
-            total -= f.length()
-            f.delete()
-        }
-    }
-
-    private fun wrapPcm16MonoToWav(pcmData: ByteArray, sampleRate: Int): ByteArray {
-        val channels = 1
-        val bitsPerSample = 16
-        val byteRate = sampleRate * channels * bitsPerSample / 8
-        val dataSize = pcmData.size
-        val chunkSize = 36 + dataSize
-        val out = ByteArrayOutputStream(44 + dataSize)
-        fun writeAscii(s: String) = out.write(s.toByteArray(Charsets.US_ASCII))
-        fun writeIntLE(v: Int) {
-            out.write(v and 0xFF)
-            out.write((v shr 8) and 0xFF)
-            out.write((v shr 16) and 0xFF)
-            out.write((v shr 24) and 0xFF)
-        }
-        fun writeShortLE(v: Int) {
-            out.write(v and 0xFF)
-            out.write((v shr 8) and 0xFF)
-        }
-        writeAscii("RIFF")
-        writeIntLE(chunkSize)
-        writeAscii("WAVE")
-        writeAscii("fmt ")
-        writeIntLE(16)
-        writeShortLE(1) // PCM
-        writeShortLE(channels)
-        writeIntLE(sampleRate)
-        writeIntLE(byteRate)
-        writeShortLE(channels * bitsPerSample / 8)
-        writeShortLE(bitsPerSample)
-        writeAscii("data")
-        writeIntLE(dataSize)
-        out.write(pcmData)
-        return out.toByteArray()
+        LearningLanguage.TR -> "tr-TR"
+        LearningLanguage.ES -> "es-ES"
+        LearningLanguage.IT -> "it-IT"
+        LearningLanguage.EL -> "el-GR"
     }
 
     private fun releaseMediaPlayer() {
-        runCatching {
-            mediaPlayer?.stop()
-        }
-        runCatching {
-            mediaPlayer?.release()
-        }
+        runCatching { mediaPlayer?.stop() }
+        runCatching { mediaPlayer?.release() }
         mediaPlayer = null
     }
 
@@ -555,7 +537,6 @@ class AudioSpeechManager(context: Context) {
         activePlayJob?.cancel()
         activePlayJob = null
         releaseMediaPlayer()
-        tts?.stop()
         _audioStatus.value = AudioEngineStatus(activeSource = AudioSourceKind.IDLE)
     }
 
@@ -657,7 +638,7 @@ class AudioSpeechManager(context: Context) {
     private fun normalizeTokens(s: String): List<String> =
         s.lowercase()
             .replace(Regex("[^\\p{L}\\p{N}\\s]"), " ")
-            .split(Regex("\\s+"))
+            .split(WHITESPACE_REGEX)
             .filter { it.isNotBlank() }
 
     private fun similarity(a: String, b: String): Float {
@@ -688,8 +669,5 @@ class AudioSpeechManager(context: Context) {
         stopSpeaking()
         stopListening()
         scope.cancel()
-        tts?.stop()
-        tts?.shutdown()
-        tts = null
     }
 }

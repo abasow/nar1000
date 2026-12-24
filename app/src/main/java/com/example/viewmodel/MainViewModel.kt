@@ -92,8 +92,8 @@ class MainViewModel(
     private val prefsManager = PreferencesManager(appContext)
     private val db = BulbulDatabase.getInstance(appContext)
     private val dao = db.dao()
-    val offlinePackManager = OfflinePackManager(appContext, dao)
     val audioManager = AudioSpeechManager(appContext)
+    val offlinePackManager = OfflinePackManager(appContext, dao)
     private val cloudRepo = CloudSyncRepository(appContext)
 
     val prefs: StateFlow<LocalAppPrefs> = prefsManager.prefsFlow
@@ -255,14 +255,14 @@ class MainViewModel(
             val initialPrefs = prefsManager.prefsFlow.first()
             offlinePackManager.seedCatalogAndStarterWordsIfNeeded(priorityLang = initialPrefs.activeLearningLang)
             refreshStorageStats()
-            // Ensure progress rows exist for all 3 languages
-            listOf("en", "ru", "de").forEach { code ->
-                if (dao.getLanguageProgress(code) == null) {
-                    dao.upsertLanguageProgress(LanguageProgressEntity(language = code))
+            // Ensure progress rows exist for all 7 supported languages
+            com.example.i18n.LearningLanguage.entries.forEach { lang ->
+                if (dao.getLanguageProgress(lang.code) == null) {
+                    dao.upsertLanguageProgress(LanguageProgressEntity(language = lang.code))
                 }
             }
             if (!currentUserId.isNullOrBlank()) {
-                val user = Firebase.auth.currentUser
+                val user = runCatching { Firebase.auth.currentUser }.getOrNull()
                 _isAdmin.value = AuthManager.checkIsAdmin(appContext, user)
                 performInitialCloudMigrationAndSync()
             }

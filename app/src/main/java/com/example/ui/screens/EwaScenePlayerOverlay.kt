@@ -242,7 +242,7 @@ fun EwaScenePlayerOverlay(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "${scene.sourceTitle} • ${scene.sourceType.labelAz} • ${scene.cefrLevel.code}",
+                        text = "${scene.sourceTitle} • ${com.example.i18n.ContentLocalizer.localizeSceneSourceType(scene.sourceType, uiLanguage)} • ${scene.cefrLevel.code}",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -270,9 +270,9 @@ fun EwaScenePlayerOverlay(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // 1. Video Player or Honest Offline/Unavailable Audio Dialogue Card
+                // 1. Video Player or Honest Offline/Audio-Guided Dialogue Card
                 item(key = "player_${scene.id}") {
-                    if (isOnline && playerErrorCode == null) {
+                    if (isOnline && scene.youtubeId.isNotBlank() && playerErrorCode == null) {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -299,20 +299,49 @@ fun EwaScenePlayerOverlay(
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(
-                                        if (!isOnline) Icons.Default.WifiOff else Icons.Default.Movie,
+                                        when {
+                                            scene.youtubeId.isBlank() -> Icons.Default.GraphicEq
+                                            !isOnline -> Icons.Default.WifiOff
+                                            else -> Icons.Default.Movie
+                                        },
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.primary
                                     )
                                     Spacer(Modifier.width(8.dp))
                                     Text(
-                                        text = if (!isOnline) "Oflayn rejim — Video axını üçün internet lazımdır"
-                                        else "Daxili pleyer yüklənmədi (Kod: $playerErrorCode)",
+                                        text = when {
+                                            scene.youtubeId.isBlank() -> "İnteraktiv audio dialoq (Edge TTS)"
+                                            !isOnline -> "Oflayn rejim — Video axını üçün internet lazımdır"
+                                            else -> "Daxili pleyer yüklənmədi (Kod: $playerErrorCode)"
+                                        },
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.Bold
                                     )
                                 }
                                 Text(
-                                    text = "Səhnəni birbaşa YouTube-da aça, yenidən yoxlaya və ya təbii Gemini Neural səs ilə dinləyərək 7 tapşırığı işləyə bilərsiniz.",
+                                    text = if (scene.youtubeId.isBlank()) {
+                                        when (uiLanguage) {
+                                            UiLanguage.AZ -> "Bu səhnə APK daxilindəki təbii MP3 səslərlə (assets/audio/) işləyir. Dinləyib tapşırıqları tamamlayın."
+                                            UiLanguage.EN -> "This scene uses bundled natural MP3 audio from assets/audio/. Listen and complete the exercises."
+                                            UiLanguage.RU -> "Эта сцена использует встроенные MP3-файлы из assets/audio/. Слушайте и выполняйте задания."
+                                            UiLanguage.DE -> "Diese Szene nutzt eingebettete MP3-Dateien aus assets/audio/. Höre zu und löse die Übungen."
+                                            UiLanguage.TR -> "Bu sahne uygulama içindeki MP3 seslerle (assets/audio/) çalışır. Dinleyip alıştırmaları tamamlayın."
+                                            UiLanguage.FR -> "Cette scène utilise les fichiers MP3 intégrés (assets/audio/). Écoutez et complétez les exercices."
+                                            UiLanguage.ES -> "Esta escena usa archivos MP3 integrados (assets/audio/). Escucha y completa los ejercicios."
+                                            UiLanguage.IT -> "Questa scena usa i file MP3 integrati (assets/audio/). Ascolta e completa gli esercizi."
+                                        }
+                                    } else {
+                                        when (uiLanguage) {
+                                            UiLanguage.AZ -> "Səhnəni birbaşa YouTube-da aça, yenidən yoxlaya və ya təbii Edge TTS səsi ilə dinləyərək tapşırıqları işləyə bilərsiniz."
+                                            UiLanguage.EN -> "Open the scene on YouTube, retry, or listen with natural Edge TTS audio to complete the exercises."
+                                            UiLanguage.RU -> "Откройте сцену на YouTube, повторите попытку или слушайте с помощью Edge TTS и выполняйте задания."
+                                            UiLanguage.DE -> "Öffne die Szene auf YouTube, versuche es erneut oder höre sie mit Edge TTS an."
+                                            UiLanguage.TR -> "Sahneyi YouTube'da açabilir, tekrar deneyebilir veya doğal Edge TTS sesiyle dinleyerek alıştırmaları çözebilirsiniz."
+                                            UiLanguage.FR -> "Ouvrez la scène sur YouTube, réessayez ou écoutez avec Edge TTS pour faire les exercices."
+                                            UiLanguage.ES -> "Abre la escena en YouTube, reintenta o escucha con voz natural Edge TTS para completar los ejercicios."
+                                            UiLanguage.IT -> "Apri la scena su YouTube, riprova o ascolta con Edge TTS per completare gli esercizi."
+                                        }
+                                    },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -320,13 +349,24 @@ fun EwaScenePlayerOverlay(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    if (isOnline && playerErrorCode != null) {
+                                    if (isOnline && scene.youtubeId.isNotBlank() && playerErrorCode != null) {
                                         FilledTonalButton(
                                             onClick = { playerErrorCode = null }
                                         ) {
                                             Icon(Icons.Default.Replay, contentDescription = null, modifier = Modifier.size(18.dp))
                                             Spacer(Modifier.width(6.dp))
-                                            Text("Yenidən yoxla")
+                                            Text(
+                                                when (uiLanguage) {
+                                                    UiLanguage.AZ -> "Yenidən yoxla"
+                                                    UiLanguage.EN -> "Retry"
+                                                    UiLanguage.RU -> "Повторить"
+                                                    UiLanguage.DE -> "Erneut"
+                                                    UiLanguage.TR -> "Tekrar dene"
+                                                    UiLanguage.FR -> "Réessayer"
+                                                    UiLanguage.ES -> "Reintentar"
+                                                    UiLanguage.IT -> "Riprova"
+                                                }
+                                            )
                                         }
                                         OutlinedButton(
                                             onClick = {
@@ -338,7 +378,7 @@ fun EwaScenePlayerOverlay(
                                         ) {
                                             Icon(Icons.Default.Movie, contentDescription = null, modifier = Modifier.size(18.dp))
                                             Spacer(Modifier.width(6.dp))
-                                            Text("YouTube-da aç")
+                                            Text("YouTube")
                                         }
                                     }
                                     Button(
@@ -356,7 +396,18 @@ fun EwaScenePlayerOverlay(
                                     ) {
                                         Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null)
                                         Spacer(Modifier.width(8.dp))
-                                        Text("Dialoqu səslə dinlə")
+                                        Text(
+                                            when (uiLanguage) {
+                                                UiLanguage.AZ -> "Dialoqu səslə dinlə"
+                                                UiLanguage.EN -> "Listen to dialogue"
+                                                UiLanguage.RU -> "Слушать диалог"
+                                                UiLanguage.DE -> "Dialog anhören"
+                                                UiLanguage.TR -> "Diyaloğu sesle dinle"
+                                                UiLanguage.FR -> "Écouter le dialogue"
+                                                UiLanguage.ES -> "Escuchar el diálogo"
+                                                UiLanguage.IT -> "Ascolta il dialogo"
+                                            }
+                                        )
                                     }
                                 }
                             }
@@ -409,7 +460,7 @@ fun EwaScenePlayerOverlay(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        if (isOnline && playerErrorCode == null) {
+                        if (isOnline && scene.youtubeId.isNotBlank() && playerErrorCode == null) {
                             FilledTonalButton(
                                 onClick = {
                                     webViewRef?.evaluateJavascript("window.ewaTogglePlay();", null)
@@ -428,7 +479,7 @@ fun EwaScenePlayerOverlay(
 
                         FilledTonalButton(
                             onClick = {
-                                if (isOnline && playerErrorCode == null) {
+                                if (isOnline && scene.youtubeId.isNotBlank() && playerErrorCode == null) {
                                     webViewRef?.evaluateJavascript("window.ewaSeek(${activeCue.startSec});", null)
                                 }
                                 audioManager.speakWithMode(
@@ -629,7 +680,7 @@ fun EwaScenePlayerOverlay(
                                 color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.16f)
                             )
                             Text(
-                                text = "Mənbə: ${scene.licenseAttribution} • Sürət: ${scene.speechSpeed.labelAz} • ${scene.startSec}s–${scene.endSec}s",
+                                text = "${scene.licenseAttribution} • ${com.example.i18n.ContentLocalizer.localizeSceneSpeed(scene.speechSpeed, uiLanguage)} • ${scene.startSec}s–${scene.endSec}s",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
                             )

@@ -316,6 +316,26 @@ private fun SpeakingPracticeView(
                 "Ich lerne jeden Morgen dreißig Minuten Deutsch.",
                 "Übung macht den Meister und stärkt das Selbstvertrauen."
             )
+            LearningLanguage.TR -> listOf(
+                "Affedersiniz, en yakın metro istasyonuna nasıl gidebilirim?",
+                "Her sabah düzenli olarak Türkçe pratik yapıyorum.",
+                "Tekrar ve sabır konuşma özgüvenini hızla artırır."
+            )
+            LearningLanguage.ES -> listOf(
+                "Disculpe, ¿cómo puedo llegar a la estación de tren más cercana?",
+                "Practico español cada mañana durante quince minutos.",
+                "La constancia mejora la pronunciación y la confianza al hablar."
+            )
+            LearningLanguage.IT -> listOf(
+                "Mi scusi, come posso arrivare alla stazione più vicina?",
+                "Studio l'italiano ogni mattina con molto entusiasmo.",
+                "La pratica quotidiana rende il parlato naturale e sicuro."
+            )
+            LearningLanguage.EL -> listOf(
+                "Συγγνώμη, πώς μπορώ να πάω στον πιο κοντινό σταθμό;",
+                "Μελετάω ελληνικά κάθε πρωί με χαρά.",
+                "Η καθημερινή εξάσκηση χτίζει αυτοπεποίθηση στην ομιλία."
+            )
         }
     }
     var phraseIdx by remember(learningLanguage) { mutableIntStateOf(0) }

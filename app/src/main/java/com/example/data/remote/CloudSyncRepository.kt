@@ -2,6 +2,7 @@ package com.example.data.remote
 
 import android.content.Context
 import com.example.R
+import com.example.core.isFirebaseConfigured
 import com.example.data.local.BulbulDao
 import com.example.data.local.LanguageProgressEntity
 import com.example.data.local.LocalAppPrefs
@@ -26,18 +27,19 @@ import kotlinx.coroutines.tasks.await
 
 class CloudSyncRepository(context: Context) {
     private val appContext = context.applicationContext
-    private val db: FirebaseFirestore = FirebaseFirestore.getInstance(
-        appContext.getString(R.string.firestore_database_id)
-    )
-    private val auth = Firebase.auth
+    private val firebaseReady: Boolean get() = isFirebaseConfigured(appContext)
+    private val db: FirebaseFirestore by lazy {
+        FirebaseFirestore.getInstance(appContext.getString(R.string.firestore_database_id))
+    }
+    private val auth get() = if (firebaseReady) runCatching { Firebase.auth }.getOrNull() else null
 
     private fun requireUserId(): String {
-        return auth.currentUser?.uid?.takeIf { it.isNotBlank() }
+        return auth?.currentUser?.uid?.takeIf { it.isNotBlank() }
             ?: throw IllegalStateException("Google Sign-In required before accessing Firestore.")
     }
 
     fun observeUserProfile(uid: String): Flow<CloudUserProfile?> = flow {
-        if (uid.isBlank() || auth.currentUser?.uid != uid) {
+        if (uid.isBlank() || auth?.currentUser?.uid != uid) {
             emit(null)
             return@flow
         }
@@ -55,7 +57,7 @@ class CloudSyncRepository(context: Context) {
                         .filterIsInstance<FirebaseFirestoreException>()
                         .firstOrNull()
                     if (fsErr == null && error is CancellationException) throw error
-                    if (auth.currentUser?.uid == uid) {
+                    if (auth?.currentUser?.uid == uid) {
                         handleFirestoreError(fsErr ?: error, OperationType.GET, path)
                     }
                     throw error
@@ -64,7 +66,7 @@ class CloudSyncRepository(context: Context) {
     }
 
     fun observeAllLanguageProgress(uid: String): Flow<List<CloudLanguageProgress>> = flow {
-        if (uid.isBlank() || auth.currentUser?.uid != uid) {
+        if (uid.isBlank() || auth?.currentUser?.uid != uid) {
             emit(emptyList())
             return@flow
         }
@@ -80,7 +82,7 @@ class CloudSyncRepository(context: Context) {
                         .filterIsInstance<FirebaseFirestoreException>()
                         .firstOrNull()
                     if (fsErr == null && error is CancellationException) throw error
-                    if (auth.currentUser?.uid == uid) {
+                    if (auth?.currentUser?.uid == uid) {
                         handleFirestoreError(fsErr ?: error, OperationType.LIST, path)
                     }
                     throw error
@@ -89,7 +91,7 @@ class CloudSyncRepository(context: Context) {
     }
 
     fun observeLeaderboard(weekly: Boolean, limitCount: Long = 50L): Flow<List<CloudLeaderboardEntry>> = flow {
-        val currentUid = auth.currentUser?.uid
+        val currentUid = auth?.currentUser?.uid
         if (currentUid.isNullOrBlank()) {
             emit(emptyList())
             return@flow
@@ -109,7 +111,7 @@ class CloudSyncRepository(context: Context) {
                         .filterIsInstance<FirebaseFirestoreException>()
                         .firstOrNull()
                     if (fsErr == null && error is CancellationException) throw error
-                    if (auth.currentUser?.uid == currentUid) {
+                    if (auth?.currentUser?.uid == currentUid) {
                         handleFirestoreError(fsErr ?: error, OperationType.LIST, path)
                     }
                     throw error
@@ -118,7 +120,7 @@ class CloudSyncRepository(context: Context) {
     }
 
     fun observeAdminModules(): Flow<List<AdminModuleDoc>> = flow {
-        val currentUid = auth.currentUser?.uid ?: return@flow
+        val currentUid = auth?.currentUser?.uid ?: return@flow
         val path = "adminModules"
         emitAll(
             db.collection(path)
@@ -132,7 +134,7 @@ class CloudSyncRepository(context: Context) {
                         .filterIsInstance<FirebaseFirestoreException>()
                         .firstOrNull()
                     if (fsErr == null && error is CancellationException) throw error
-                    if (auth.currentUser?.uid == currentUid) {
+                    if (auth?.currentUser?.uid == currentUid) {
                         handleFirestoreError(fsErr ?: error, OperationType.LIST, path)
                     }
                     throw error
@@ -141,7 +143,7 @@ class CloudSyncRepository(context: Context) {
     }
 
     fun observeAdminVocab(): Flow<List<AdminVocabDoc>> = flow {
-        val currentUid = auth.currentUser?.uid ?: return@flow
+        val currentUid = auth?.currentUser?.uid ?: return@flow
         val path = "adminVocab"
         emitAll(
             db.collection(path)
@@ -155,7 +157,7 @@ class CloudSyncRepository(context: Context) {
                         .filterIsInstance<FirebaseFirestoreException>()
                         .firstOrNull()
                     if (fsErr == null && error is CancellationException) throw error
-                    if (auth.currentUser?.uid == currentUid) {
+                    if (auth?.currentUser?.uid == currentUid) {
                         handleFirestoreError(fsErr ?: error, OperationType.LIST, path)
                     }
                     throw error
@@ -164,7 +166,7 @@ class CloudSyncRepository(context: Context) {
     }
 
     fun observeAdminVideos(): Flow<List<AdminVideoDoc>> = flow {
-        val currentUid = auth.currentUser?.uid ?: return@flow
+        val currentUid = auth?.currentUser?.uid ?: return@flow
         val path = "adminVideos"
         emitAll(
             db.collection(path)
@@ -178,7 +180,7 @@ class CloudSyncRepository(context: Context) {
                         .filterIsInstance<FirebaseFirestoreException>()
                         .firstOrNull()
                     if (fsErr == null && error is CancellationException) throw error
-                    if (auth.currentUser?.uid == currentUid) {
+                    if (auth?.currentUser?.uid == currentUid) {
                         handleFirestoreError(fsErr ?: error, OperationType.LIST, path)
                     }
                     throw error
@@ -196,10 +198,10 @@ class CloudSyncRepository(context: Context) {
         memoryRecords: List<MemoryRecordEntity>,
         mistakes: List<MistakeEntity>
     ): Result<CloudUserProfile?> {
-        var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}"
+        var docPath = "users/${auth?.currentUser?.uid ?: "unauthenticated"}"
         return try {
             val uid = requireUserId()
-            val user = auth.currentUser
+            val user = auth?.currentUser
                 ?: return Result.failure(IllegalStateException("User signed out during profile sync."))
             val userRef = db.collection("users").document(uid)
             docPath = userRef.path
@@ -319,18 +321,18 @@ class CloudSyncRepository(context: Context) {
     }
 
     suspend fun syncProfileOnly(prefs: LocalAppPrefs): Result<Unit> {
-        var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}"
+        var docPath = "users/${auth?.currentUser?.uid ?: "unauthenticated"}"
         return try {
             val uid = requireUserId()
             val ref = db.collection("users").document(uid)
             docPath = ref.path
             val snap = ref.get().await()
-            val safeName = prefs.displayName.take(60).ifBlank { auth.currentUser?.displayName ?: "Learner" }
+            val safeName = prefs.displayName.take(60).ifBlank { auth?.currentUser?.displayName ?: "Learner" }
             if (!snap.exists()) {
                 val created = CloudUserProfile(
                     userId = uid,
                     displayName = safeName,
-                    email = auth.currentUser?.email,
+                    email = auth?.currentUser?.email,
                     avatarThumbBase64 = prefs.avatarThumbBase64.takeIf { it.isNotBlank() },
                     uiLanguage = prefs.uiLanguage,
                     activeLearningLang = prefs.activeLearningLang,
@@ -387,7 +389,7 @@ class CloudSyncRepository(context: Context) {
     }
 
     suspend fun syncLanguageProgress(lp: LanguageProgressEntity): Result<Unit> {
-        var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/languageProgress/${lp.language}"
+        var docPath = "users/${auth?.currentUser?.uid ?: "unauthenticated"}/languageProgress/${lp.language}"
         return try {
             val uid = requireUserId()
             val ref = db.collection("users").document(uid)
@@ -439,7 +441,7 @@ class CloudSyncRepository(context: Context) {
 
     suspend fun syncMemoryRecord(rec: MemoryRecordEntity): Result<Unit> {
         val safeId = rec.id.replace(Regex("[^a-zA-Z0-9_\\-]"), "_").take(120)
-        var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/memoryRecords/$safeId"
+        var docPath = "users/${auth?.currentUser?.uid ?: "unauthenticated"}/memoryRecords/$safeId"
         return try {
             val uid = requireUserId()
             val ref = db.collection("users").document(uid).collection("memoryRecords").document(safeId)
@@ -486,7 +488,7 @@ class CloudSyncRepository(context: Context) {
 
     suspend fun syncMistake(m: MistakeEntity): Result<Unit> {
         val safeId = m.id.replace(Regex("[^a-zA-Z0-9_\\-]"), "_").take(120)
-        var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/mistakes/$safeId"
+        var docPath = "users/${auth?.currentUser?.uid ?: "unauthenticated"}/mistakes/$safeId"
         return try {
             val uid = requireUserId()
             val ref = db.collection("users").document(uid).collection("mistakes").document(safeId)
@@ -534,7 +536,7 @@ class CloudSyncRepository(context: Context) {
         streak: Int,
         rewardsClaimed: List<String>
     ): Result<Unit> {
-        var docPath = "leaderboardEntries/${auth.currentUser?.uid ?: "unauthenticated"}"
+        var docPath = "leaderboardEntries/${auth?.currentUser?.uid ?: "unauthenticated"}"
         return try {
             val uid = requireUserId()
             val ref = db.collection("leaderboardEntries").document(uid)
@@ -588,7 +590,7 @@ class CloudSyncRepository(context: Context) {
     }
 
     suspend fun flushPendingQueue(dao: BulbulDao, prefs: LocalAppPrefs): Int {
-        if (auth.currentUser == null) return 0
+        if (auth?.currentUser == null) return 0
         val events = dao.getPendingSyncOnce()
         if (events.isEmpty()) return 0
         val doneIds = mutableListOf<Long>()

@@ -62,8 +62,20 @@ data class BriefingVocabItem(
     val word: String,
     val ipa: String,
     val translationAz: String,
-    val grammarTag: String
-)
+    val grammarTag: String,
+    val translationEn: String = "",
+    val translationRu: String = "",
+    val translationDe: String = ""
+) {
+    fun translation(ui: UiLanguage): String = when (ui) {
+        UiLanguage.AZ -> translationAz
+        UiLanguage.EN -> translationEn.ifBlank { translationAz }
+        UiLanguage.RU -> translationRu.ifBlank { translationEn.ifBlank { translationAz } }
+        UiLanguage.DE -> translationDe.ifBlank { translationEn.ifBlank { translationAz } }
+        UiLanguage.TR -> translationAz.ifBlank { translationEn }
+        UiLanguage.FR, UiLanguage.ES, UiLanguage.IT -> translationEn.ifBlank { translationAz }
+    }
+}
 
 data class LessonBriefing(
     val objectiveMap: Map<UiLanguage, String>,
@@ -72,8 +84,13 @@ data class LessonBriefing(
     val readingTranslationAz: String,
     val vocabulary: List<BriefingVocabItem>
 ) {
-    fun objective(ui: UiLanguage): String =
-        objectiveMap[ui] ?: objectiveMap[UiLanguage.AZ] ?: objectiveMap.values.firstOrNull().orEmpty()
+    fun objective(ui: UiLanguage): String {
+        objectiveMap[ui]?.takeIf { it.isNotBlank() }?.let { return it }
+        if (ui != UiLanguage.AZ) {
+            objectiveMap[UiLanguage.EN]?.takeIf { it.isNotBlank() }?.let { return it }
+        }
+        return com.example.i18n.ContentLocalizer.fallbackFromMap(objectiveMap, ui)
+    }
 }
 
 data class ExerciseItem(
@@ -91,11 +108,23 @@ data class ExerciseItem(
     val mcqOptions: List<String> = emptyList(),
     val mcqPromptMap: Map<UiLanguage, String> = emptyMap()
 ) {
-    fun prompt(ui: UiLanguage): String =
-        promptMap[ui] ?: promptMap[UiLanguage.AZ] ?: promptMap.values.firstOrNull().orEmpty()
+    fun prompt(ui: UiLanguage): String {
+        promptMap[ui]?.takeIf { it.isNotBlank() }?.let { return it }
+        if (ui != UiLanguage.AZ) {
+            promptMap[UiLanguage.EN]?.takeIf { it.isNotBlank() }?.let { return it }
+        }
+        val raw = com.example.i18n.ContentLocalizer.fallbackFromMap(promptMap, ui)
+        return com.example.i18n.ContentLocalizer.localizeExercisePrompt(raw, ui)
+    }
 
-    fun explanation(ui: UiLanguage): String =
-        explanationMap[ui] ?: explanationMap[UiLanguage.AZ] ?: ""
+    fun explanation(ui: UiLanguage): String {
+        explanationMap[ui]?.takeIf { it.isNotBlank() }?.let { return it }
+        if (ui != UiLanguage.AZ) {
+            explanationMap[UiLanguage.EN]?.takeIf { it.isNotBlank() }?.let { return it }
+        }
+        val raw = com.example.i18n.ContentLocalizer.fallbackFromMap(explanationMap, ui)
+        return com.example.i18n.ContentLocalizer.localizeExplanation(raw, ui)
+    }
 
     fun skillKey(): String = when (type) {
         ExerciseType.GRAMMAR_FILL, ExerciseType.CORRECT_MISTAKE, ExerciseType.SENTENCE_ORDER -> "grammar"
@@ -124,8 +153,14 @@ data class CurriculumLesson(
     val subLessonKind: SubLessonKind = SubLessonKind.VOCABULARY,
     val briefing: LessonBriefing? = null
 ) {
-    fun title(ui: UiLanguage): String =
-        titleMap[ui] ?: titleMap[UiLanguage.AZ] ?: titleMap.values.firstOrNull().orEmpty()
+    fun title(ui: UiLanguage): String {
+        titleMap[ui]?.takeIf { it.isNotBlank() }?.let { return it }
+        if (ui != UiLanguage.AZ) {
+            titleMap[UiLanguage.EN]?.takeIf { it.isNotBlank() }?.let { return it }
+        }
+        val raw = com.example.i18n.ContentLocalizer.fallbackFromMap(titleMap, ui)
+        return com.example.i18n.ContentLocalizer.localizeLessonTitle(raw, ui)
+    }
 }
 
 data class CurriculumChapter(
@@ -140,8 +175,14 @@ data class CurriculumChapter(
     val videoLessonId: String? = null,
     val lessons: List<CurriculumLesson>
 ) {
-    fun title(ui: UiLanguage): String =
-        titleMap[ui] ?: titleMap[UiLanguage.AZ] ?: titleMap.values.firstOrNull().orEmpty()
+    fun title(ui: UiLanguage): String {
+        titleMap[ui]?.takeIf { it.isNotBlank() }?.let { return it }
+        if (ui != UiLanguage.AZ) {
+            titleMap[UiLanguage.EN]?.takeIf { it.isNotBlank() }?.let { return it }
+        }
+        val raw = com.example.i18n.ContentLocalizer.fallbackFromMap(titleMap, ui)
+        return com.example.i18n.ContentLocalizer.localizeUnitTitle(raw, ui)
+    }
 
     val chapterTestLesson: CurriculumLesson?
         get() = lessons.firstOrNull { it.subLessonKind == SubLessonKind.CHAPTER_TEST }
@@ -197,6 +238,7 @@ object CurriculumCatalog {
 
     fun init(context: Context) {
         appAssets = context.applicationContext.assets
+        JsonCourseAssetsLoader.init(context)
     }
 
     private fun multiUi(az: String, en: String, ru: String, de: String): Map<UiLanguage, String> =
@@ -272,6 +314,9 @@ object CurriculumCatalog {
     )
 
     private fun loadChaptersFromAsset(lang: LearningLanguage): List<CurriculumChapter> {
+        if (lang in JsonCourseAssetsLoader.jsonBackedLanguages) {
+            return JsonCourseAssetsLoader.loadCurriculumChapters(lang)
+        }
         val reader = openCurriculumReader(lang) ?: return emptyList()
         return parseChaptersFromReader(lang, reader)
     }
@@ -911,7 +956,12 @@ object CurriculumCatalog {
             if (w.isBlank()) return@filter false
             val scriptOk = when (lang) {
                 LearningLanguage.RU -> w.any { it in '\u0400'..'\u04FF' } && !w.any { it in 'A'..'Z' || it in 'a'..'z' }
-                LearningLanguage.EN, LearningLanguage.DE -> !w.any { it in '\u0400'..'\u04FF' }
+                LearningLanguage.EL -> w.any { it in '\u0370'..'\u03FF' || it in '\u1F00'..'\u1FFF' }
+                LearningLanguage.EN,
+                LearningLanguage.DE,
+                LearningLanguage.TR,
+                LearningLanguage.ES,
+                LearningLanguage.IT -> !w.any { it in '\u0400'..'\u04FF' }
             }
             if (!scriptOk) return@filter false
             val trans = when (uiLang) {

@@ -590,18 +590,18 @@ fun ProfileTabScreen(
             }
         }
 
-        // Natural Human Voice (Gemini Neural TTS) Settings Card
+        // Natural Human Voice (Edge TTS) Settings Card
         item {
             BulbulCard(
                 modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth().testTag("profile_voice_settings_card"),
                 borderColor = EmeraldPrimary
             ) {
-                Text("Təbii Səs Ayarları (AI Neural TTS)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text("Təbii Səs Ayarları (Edge TTS)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Təbii İnsan Səsi (Gemini Neural)", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-                        Text("Oflayn olduqda cihazın ən keyfiyyətli səsinə keçir", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Təbii İnsan Səsi (Edge TTS MP3)", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                        Text("MP3 faylları tətbiqin içindən (assets/audio/) oxunur", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Switch(
                         checked = prefs.preferNeuralVoice,
@@ -1052,7 +1052,8 @@ fun AdminPanelOverlay(
             Spacer(Modifier.height(10.dp))
             BulbulCard(modifier = Modifier.fillMaxWidth()) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("en", "ru", "de").forEach { l ->
+                    com.example.i18n.LearningLanguage.entries.forEach { le ->
+                        val l = le.code
                         FilterChip(selected = lang == l, onClick = { lang = l }, label = { Text(l.uppercase()) })
                     }
                     listOf("A1", "B1", "C1").forEach { c ->

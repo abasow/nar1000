@@ -46,6 +46,8 @@ internal object MediaCatalogData {
     )
 
     fun videosForLanguage(lang: LearningLanguage): List<VideoLessonItem> = when (lang) {
+        LearningLanguage.TR, LearningLanguage.ES, LearningLanguage.IT, LearningLanguage.EL ->
+            ExtraLanguagesMediaData.videosForLanguage(lang)
         LearningLanguage.EN -> listOf(
             VideoLessonItem(
                 id = "en_vid_a1_greet", language = lang, cefrLevel = CefrLevel.A1,
@@ -335,6 +337,8 @@ internal object MediaCatalogData {
     }
 
     fun listeningForLanguage(lang: LearningLanguage): List<ListeningLessonItem> = when (lang) {
+        LearningLanguage.TR, LearningLanguage.ES, LearningLanguage.IT, LearningLanguage.EL ->
+            ExtraLanguagesMediaData.listeningForLanguage(lang)
         LearningLanguage.EN -> listOf(
             ListeningLessonItem("en_l_a1_1", lang, CefrLevel.A1, "Morning Routine at Home",
                 "I wake up at seven o'clock, drink a warm cup of tea, and walk to the bus stop.",

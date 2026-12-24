@@ -259,9 +259,9 @@ private fun ActiveCoursesScreen(
                                     .padding(horizontal = 16.dp, vertical = 14.dp),
                                 verticalArrangement = Arrangement.spacedBy(14.dp)
                             ) {
-                                CourseRowItem(title = "Əlifba və Qaydalar", progress = 0.25f)
-                                CourseRowItem(title = "Sözlər - Səviyyə 1", progress = 0.12f)
-                                CourseRowItem(title = "Cümlələr - Səviyyə 1", progress = 0.08f)
+                                CourseRowItem(title = "${l.alphabet} & ${l.rules}", progress = 0.25f)
+                                CourseRowItem(title = "${l.words} - A1", progress = 0.12f)
+                                CourseRowItem(title = "${l.sentences} - A1", progress = 0.08f)
                             }
                         }
                     }
@@ -269,7 +269,7 @@ private fun ActiveCoursesScreen(
 
                 item {
                     Text(
-                        text = "Aktiv kursu seçmək üçün kartın üzərində bas",
+                        text = l.active,
                         style = MaterialTheme.typography.bodyMedium,
                         color = SkyAzure,
                         fontWeight = FontWeight.Medium,
@@ -280,7 +280,7 @@ private fun ActiveCoursesScreen(
                 // Other full courses quick switch
                 item {
                     Text(
-                        text = "Tam hazır kurslar (12 000 söz • 175 bölmə)",
+                        text = "${l.fullCourse} (A1–C2)",
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

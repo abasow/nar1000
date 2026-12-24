@@ -111,7 +111,8 @@ class OfflinePackManager(
 
         // Per-CEFR-level Grammar & Listening packs so downloading A1 NEVER downloads A2-C2!
         val cefrLevels = listOf("A1", "A2", "B1", "B2", "C1", "C2")
-        listOf("en", "ru", "de").forEach { lang ->
+        val allSupportedLangs = listOf("en", "ru", "de", "tr", "es", "it", "el")
+        allSupportedLangs.forEach { lang ->
             cefrLevels.forEach { cefr ->
                 val lvlKey = cefr.lowercase()
                 val gId = "${lang}_${lvlKey}_grammar"
@@ -158,32 +159,46 @@ class OfflinePackManager(
         }
         dao.upsertModules(manifestEntities)
 
+        // Ensure JSON loader has AssetManager initialized
+        com.example.data.content.JsonCourseAssetsLoader.init(context)
+
         // Populate Room dictionary rows for in-app search/exercises WITHOUT flipping offline status to DOWNLOADED
-        val orderedLangs = listOf(priorityLang, "en", "ru", "de").distinct()
+        val orderedLangs = (listOf(priorityLang) + allSupportedLangs).distinct()
         orderedLangs.forEach { lang ->
+            val langEnum = com.example.i18n.LearningLanguage.fromCode(lang)
+            val expected = com.example.data.content.JsonCourseAssetsLoader.expectedVocabCount(langEnum)
             val currentCount = dao.countVocab(lang)
-            if (currentCount < 7000) {
-                val coreModules = coreModulesByLang[lang].orEmpty()
-                val batch = ArrayList<VocabEntity>(1000)
-                coreModules.forEach { mod ->
-                    try {
-                        openPackBufferedReader(mod.assetPath).use { reader ->
-                            var line: String? = reader.readLine()
-                            while (line != null) {
-                                parseTsvLine(line, lang, mod.moduleId)?.let { batch.add(it) }
-                                if (batch.size >= 1000) {
-                                    dao.insertVocabBatch(batch)
-                                    batch.clear()
+            if (currentCount < expected) {
+                if (langEnum in com.example.data.content.JsonCourseAssetsLoader.jsonBackedLanguages) {
+                    val jsonVocab = com.example.data.content.JsonCourseAssetsLoader.loadVocabForLanguage(langEnum)
+                    if (jsonVocab.isNotEmpty()) {
+                        jsonVocab.chunked(500).forEach { chunk ->
+                            dao.insertVocabBatch(chunk)
+                        }
+                    }
+                } else {
+                    val coreModules = coreModulesByLang[lang].orEmpty()
+                    val batch = ArrayList<VocabEntity>(1000)
+                    coreModules.forEach { mod ->
+                        try {
+                            openPackBufferedReader(mod.assetPath).use { reader ->
+                                var line: String? = reader.readLine()
+                                while (line != null) {
+                                    parseTsvLine(line, lang, mod.moduleId)?.let { batch.add(it) }
+                                    if (batch.size >= 1000) {
+                                        dao.insertVocabBatch(batch)
+                                        batch.clear()
+                                    }
+                                    line = reader.readLine()
                                 }
-                                line = reader.readLine()
                             }
+                            if (batch.isNotEmpty()) {
+                                dao.insertVocabBatch(batch)
+                                batch.clear()
+                            }
+                        } catch (e: Exception) {
+                            Log.e("OfflinePackManager", "Failed seeding dictionary ${mod.moduleId}", e)
                         }
-                        if (batch.isNotEmpty()) {
-                            dao.insertVocabBatch(batch)
-                            batch.clear()
-                        }
-                    } catch (e: Exception) {
-                        Log.e("OfflinePackManager", "Failed seeding dictionary ${mod.moduleId}", e)
                     }
                 }
             }
@@ -192,7 +207,7 @@ class OfflinePackManager(
 
     /**
      * Downloads ONLY the requested CEFR level (its vocabulary packs + that level's grammar & listening).
-     * Never marks or downloads other CEFR levels.
+     * Audio MP3 files are loaded locally from APK `assets/audio/{lang}/`.
      */
     suspend fun downloadLevelBundle(lang: String, cefr: String) = withContext(Dispatchers.IO) {
         if (!NetworkAndStorageUtils.isOnline(context)) {
@@ -480,7 +495,7 @@ class OfflinePackManager(
         cancelFlags[moduleId] = true
         activeJobs[moduleId]?.cancel()
         val module = dao.getModule(moduleId) ?: return@withContext
-        if (module.category == "chapter") {
+        if (module.category == "chapter" || module.category == "audio") {
             dao.deleteModuleRow(moduleId)
             return@withContext
         }

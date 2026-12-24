@@ -285,17 +285,19 @@ private fun InteractiveGameCompleteView(
 private fun buildChoiceOptions(
     target: TopicStudyItem,
     pool: List<TopicStudyItem>,
-    pickTargetLanguage: Boolean
+    pickTargetLanguage: Boolean,
+    uiLanguage: UiLanguage = UiLanguage.AZ
 ): List<TopicStudyItem> {
+    val targetTrans = target.translation(uiLanguage)
     val others = pool.filter { item ->
         item.id != target.id && if (pickTargetLanguage) {
             !item.targetText.equals(target.targetText, ignoreCase = true)
         } else {
-            !item.translationAz.equals(target.translationAz, ignoreCase = true)
+            !item.translation(uiLanguage).equals(targetTrans, ignoreCase = true)
         }
     }.shuffled().distinctBy {
         if (pickTargetLanguage) it.targetText.lowercase(Locale.ROOT)
-        else it.translationAz.lowercase(Locale.ROOT)
+        else it.translation(uiLanguage).lowercase(Locale.ROOT)
     }.take(3)
     return (listOf(target) + others).shuffled()
 }
@@ -308,6 +310,10 @@ private fun buildLetterBank(
     val alphabet = when (learningLanguage) {
         LearningLanguage.DE -> "abcdefghijklmnopqrstuvwxyzäöüß".toList()
         LearningLanguage.RU -> "абвгдеёжзийклмнопрстуфхцчшщъыьэюя".toList()
+        LearningLanguage.TR -> "abcçdefgğhıijklmnoöprsştuüvyz".toList()
+        LearningLanguage.ES -> "abcdefghijklmnñopqrstuvwxyzáéíóú".toList()
+        LearningLanguage.IT -> "abcdefghilmnopqrstuvzàèéìòù".toList()
+        LearningLanguage.EL -> "αβγδεζηθικλμνξοπρσςτυφχψωάέήίόύώ".toList()
         LearningLanguage.EN -> "abcdefghijklmnopqrstuvwxyz".toList()
     }
     val bank = requiredChars.toMutableList()
@@ -344,8 +350,8 @@ fun InteractiveTopicGameOverlay(
     BackHandler { onClose() }
     val localizedModeTitle = remember(mode.id, uiLanguage) { mode.title(uiLanguage) }
     val localizedSessionTitle = remember(session.sessionKey, uiLanguage) { session.displayTitle(uiLanguage) }
-    val pool = remember(session.sessionKey) {
-        session.words.filter { it.targetText.isNotBlank() && it.translationAz.isNotBlank() }
+    val pool = remember(session.sessionKey, uiLanguage) {
+        session.words.filter { it.targetText.isNotBlank() && it.translation(uiLanguage).isNotBlank() }
     }
     val deck = remember(session.sessionKey, mode.id) {
         pool.shuffled().take(10)
@@ -422,6 +428,7 @@ fun InteractiveTopicGameOverlay(
                         topicMeta = session.topicMeta,
                         learningLanguage = learningLanguage,
                         audioManager = audioManager,
+                        uiLanguage = uiLanguage,
                         onAnswer = advance
                     )
 
@@ -431,6 +438,7 @@ fun InteractiveTopicGameOverlay(
                         topicMeta = session.topicMeta,
                         learningLanguage = learningLanguage,
                         audioManager = audioManager,
+                        uiLanguage = uiLanguage,
                         onAnswer = advance
                     )
 
@@ -440,6 +448,7 @@ fun InteractiveTopicGameOverlay(
                         topicMeta = session.topicMeta,
                         learningLanguage = learningLanguage,
                         audioManager = audioManager,
+                        uiLanguage = uiLanguage,
                         onAnswer = advance
                     )
 
@@ -449,6 +458,7 @@ fun InteractiveTopicGameOverlay(
                         learningLanguage = learningLanguage,
                         audioManager = audioManager,
                         isDictation = false,
+                        uiLanguage = uiLanguage,
                         onAnswer = advance
                     )
 
@@ -458,6 +468,7 @@ fun InteractiveTopicGameOverlay(
                         learningLanguage = learningLanguage,
                         audioManager = audioManager,
                         isDictation = true,
+                        uiLanguage = uiLanguage,
                         onAnswer = advance
                     )
 
@@ -467,6 +478,7 @@ fun InteractiveTopicGameOverlay(
                         topicMeta = session.topicMeta,
                         learningLanguage = learningLanguage,
                         audioManager = audioManager,
+                        uiLanguage = uiLanguage,
                         onAnswer = advance
                     )
                 }
@@ -482,10 +494,11 @@ private fun WordChoiceQuestionPane(
     topicMeta: TopicVisualMeta,
     learningLanguage: LearningLanguage,
     audioManager: AudioSpeechManager,
+    uiLanguage: UiLanguage = UiLanguage.AZ,
     onAnswer: (Boolean, String) -> Unit
 ) {
-    val options = remember(item.id) {
-        buildChoiceOptions(item, pool, pickTargetLanguage = true)
+    val options = remember(item.id, uiLanguage) {
+        buildChoiceOptions(item, pool, pickTargetLanguage = true, uiLanguage = uiLanguage)
     }
     var selectedId by remember(item.id) { mutableStateOf<String?>(null) }
     val eliminatedIds = remember(item.id) { mutableStateListOf<String>() }
@@ -539,7 +552,7 @@ private fun WordChoiceQuestionPane(
             }
 
             Text(
-                text = item.translationAz,
+                text = item.translation(uiLanguage),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.ExtraBold,
                 color = MaterialTheme.colorScheme.onBackground,
@@ -631,10 +644,11 @@ private fun ListenSelectGridPane(
     topicMeta: TopicVisualMeta,
     learningLanguage: LearningLanguage,
     audioManager: AudioSpeechManager,
+    uiLanguage: UiLanguage = UiLanguage.AZ,
     onAnswer: (Boolean, String) -> Unit
 ) {
-    val options = remember(item.id) {
-        buildChoiceOptions(item, pool, pickTargetLanguage = false)
+    val options = remember(item.id, uiLanguage) {
+        buildChoiceOptions(item, pool, pickTargetLanguage = false, uiLanguage = uiLanguage)
     }
     var selectedId by remember(item.id) { mutableStateOf<String?>(null) }
     val eliminatedIds = remember(item.id) { mutableStateListOf<String>() }
@@ -753,7 +767,7 @@ private fun ListenSelectGridPane(
                                 }
                                 Spacer(Modifier.height(10.dp))
                                 Text(
-                                    text = opt.translationAz,
+                                    text = opt.translation(uiLanguage),
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold,
                                     textAlign = TextAlign.Center,
@@ -782,10 +796,12 @@ private fun ListenSelectGridPane(
 
         if (selectedId != null) {
             val isCorrect = selectedId == item.id
-            val chosen = options.firstOrNull { it.id == selectedId }?.translationAz.orEmpty()
+            val chosen = options.firstOrNull { it.id == selectedId }?.translation(uiLanguage).orEmpty()
+            val locItemTrans = item.translation(uiLanguage)
+            val l = remember(uiLanguage) { UiLocalizer.labels(uiLanguage) }
             Spacer(Modifier.height(10.dp))
             BulbulTactileButton(
-                text = if (isCorrect) "Düzgündür! Növbəti" else "${item.targetText} = ${item.translationAz} • Növbəti",
+                text = if (isCorrect) l.continueBtn else "${item.targetText} = $locItemTrans • ${l.continueBtn}",
                 containerColor = if (isCorrect) EmeraldPrimary else BerryCoral,
                 lipColor = if (isCorrect) EmeraldDark else Color(0xFFB91C1C),
                 onClick = { onAnswer(isCorrect, chosen) },
@@ -806,10 +822,11 @@ private fun PromptCenterGridPane(
     topicMeta: TopicVisualMeta,
     learningLanguage: LearningLanguage,
     audioManager: AudioSpeechManager,
+    uiLanguage: UiLanguage = UiLanguage.AZ,
     onAnswer: (Boolean, String) -> Unit
 ) {
-    val options = remember(item.id) {
-        buildChoiceOptions(item, pool, pickTargetLanguage = true)
+    val options = remember(item.id, uiLanguage) {
+        buildChoiceOptions(item, pool, pickTargetLanguage = true, uiLanguage = uiLanguage)
     }
     var selectedId by remember(item.id) { mutableStateOf<String?>(null) }
     val eliminatedIds = remember(item.id) { mutableStateListOf<String>() }
@@ -907,7 +924,7 @@ private fun PromptCenterGridPane(
                 modifier = Modifier.padding(vertical = 18.dp)
             ) {
                 Text(
-                    text = item.translationAz,
+                    text = item.translation(uiLanguage),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.ExtraBold,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -963,6 +980,7 @@ private fun LetterTileSpellingPane(
     learningLanguage: LearningLanguage,
     audioManager: AudioSpeechManager,
     isDictation: Boolean,
+    uiLanguage: UiLanguage = UiLanguage.AZ,
     onAnswer: (Boolean, String) -> Unit
 ) {
     val cleanTarget = item.targetText.trim()
@@ -975,6 +993,7 @@ private fun LetterTileSpellingPane(
             learningLanguage = learningLanguage,
             audioManager = audioManager,
             isDictation = isDictation,
+            uiLanguage = uiLanguage,
             onAnswer = onAnswer
         )
         return
@@ -1086,7 +1105,7 @@ private fun LetterTileSpellingPane(
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            text = "Məna: ${item.translationAz}",
+                            text = item.translation(uiLanguage),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1110,7 +1129,7 @@ private fun LetterTileSpellingPane(
                         Text(topicMeta.emoji, fontSize = 44.sp)
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            text = item.translationAz,
+                            text = item.translation(uiLanguage),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.ExtraBold,
                             color = Color(0xFF0F172A),
@@ -1308,6 +1327,7 @@ private fun WordChunkAssemblyPane(
     learningLanguage: LearningLanguage,
     audioManager: AudioSpeechManager,
     isDictation: Boolean,
+    uiLanguage: UiLanguage = UiLanguage.AZ,
     onAnswer: (Boolean, String) -> Unit
 ) {
     val words = remember(item.id) {
@@ -1349,7 +1369,7 @@ private fun WordChunkAssemblyPane(
                     Text(topicMeta.emoji, fontSize = 36.sp)
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        text = if (isDictation) "Eşitdiyin ifadəni qur (${item.translationAz})" else item.translationAz,
+                        text = if (isDictation) "${UiLocalizer.promptListenWrite(item.translation(uiLanguage), uiLanguage)}" else item.translation(uiLanguage),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.ExtraBold,
                         textAlign = TextAlign.Center
@@ -1485,11 +1505,11 @@ fun StackedMatchPairsOverlay(
     BackHandler { onClose() }
     val l = remember(uiLanguage) { UiLocalizer.labels(uiLanguage) }
     val matchTitle = remember(uiLanguage) { UiLocalizer.gameModeTitle("match_pairs", uiLanguage) }
-    val pairs = remember(session.sessionKey) {
-        session.words.filter { it.targetText.isNotBlank() && it.translationAz.isNotBlank() }.shuffled().take(5)
+    val pairs = remember(session.sessionKey, uiLanguage) {
+        session.words.filter { it.targetText.isNotBlank() && it.translation(uiLanguage).isNotBlank() }.shuffled().take(5)
     }
     val topItems = remember(pairs) { pairs.map { it.id to it.targetText }.shuffled() }
-    val bottomItems = remember(pairs) { pairs.map { it.id to it.translationAz }.shuffled() }
+    val bottomItems = remember(pairs, uiLanguage) { pairs.map { it.id to it.translation(uiLanguage) }.shuffled() }
 
     val matchedIds = remember(session.sessionKey) { mutableStateListOf<String>() }
     var selectedTopId by remember { mutableStateOf<String?>(null) }

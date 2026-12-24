@@ -104,7 +104,7 @@ object CourseCatalog {
             fullLanguage = LearningLanguage.RU
         ),
 
-        // Phase 1 Structured Full Course (A1–C2 verified complete course)
+        // Full JSON-backed A1–C2 Courses (integrated from newly added assets)
         CourseCatalogEntry(
             id = "tr",
             titleAz = "Türk dili",
@@ -113,7 +113,8 @@ object CourseCatalog {
             accentEmoji = "🕌",
             topColor = Color(0xFFB83E10),
             bottomColor = Color(0xFFE0591C),
-            availability = CourseAvailability.STRUCTURED_FULL
+            availability = CourseAvailability.FULL_COURSE,
+            fullLanguage = LearningLanguage.TR
         ),
         CourseCatalogEntry(
             id = "fr",
@@ -133,7 +134,8 @@ object CourseCatalog {
             accentEmoji = "💃",
             topColor = Color(0xFF8E4DB8),
             bottomColor = Color(0xFFAB6FD3),
-            availability = CourseAvailability.STARTER_READY
+            availability = CourseAvailability.FULL_COURSE,
+            fullLanguage = LearningLanguage.ES
         ),
         CourseCatalogEntry(
             id = "it",
@@ -143,7 +145,19 @@ object CourseCatalog {
             accentEmoji = "🛶",
             topColor = Color(0xFFC23F14),
             bottomColor = Color(0xFFE55B24),
-            availability = CourseAvailability.STARTER_READY
+            availability = CourseAvailability.FULL_COURSE,
+            fullLanguage = LearningLanguage.IT
+        ),
+        CourseCatalogEntry(
+            id = "el",
+            titleAz = "Yunan dili",
+            flagEmoji = "🇬🇷",
+            bcp47 = "el-GR",
+            accentEmoji = "🏺",
+            topColor = Color(0xFF1D62A6),
+            bottomColor = Color(0xFF3A8DDE),
+            availability = CourseAvailability.FULL_COURSE,
+            fullLanguage = LearningLanguage.EL
         ),
 
         // Planned Multilingual Catalog (honestly marked as coming soon — zero fabricated data)
@@ -172,7 +186,6 @@ object CourseCatalog {
         CourseCatalogEntry("uk", "Ukrayna dili", "🇺🇦", "uk-UA", "🌻", Color(0xFF0A66C2), Color(0xFF268AE8), CourseAvailability.COMING_SOON),
         CourseCatalogEntry("hr", "Xorvat dili", "🇭🇷", "hr-HR", "🏖️", Color(0xFFBA5381), Color(0xFFD6759E), CourseAvailability.COMING_SOON),
         CourseCatalogEntry("ja", "Yapon dili", "🇯🇵", "ja-JP", "⛩️", Color(0xFFB31C1C), Color(0xFFD93E3E), CourseAvailability.COMING_SOON),
-        CourseCatalogEntry("el", "Yunan dili", "🇬🇷", "el-GR", "🏺", Color(0xFF9C5418), Color(0xFFBD702C), CourseAvailability.COMING_SOON),
         CourseCatalogEntry("ar", "Ərəb dili", "🇸🇦", "ar-SA", "🐪", Color(0xFFCF932A), Color(0xFFEAB249), CourseAvailability.COMING_SOON)
     )
 
@@ -186,5 +199,9 @@ object CourseCatalog {
         LearningLanguage.EN -> allCourses.first { it.id == "en_gb" }
         LearningLanguage.DE -> allCourses.first { it.id == "de" }
         LearningLanguage.RU -> allCourses.first { it.id == "ru" }
+        LearningLanguage.TR -> allCourses.first { it.id == "tr" }
+        LearningLanguage.ES -> allCourses.first { it.id == "es_es" }
+        LearningLanguage.IT -> allCourses.first { it.id == "it" }
+        LearningLanguage.EL -> allCourses.first { it.id == "el" }
     }
 }

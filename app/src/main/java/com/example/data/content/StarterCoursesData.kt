@@ -87,7 +87,7 @@ object StarterCoursesData {
         phrases = listOf(
             StarterPhraseItem("Nasılsınız?", "Necəsiniz?", "/nasɯɫˈsɯnɯz/", "😊", "Rəsmi və nəzakətli hal-əhval."),
             StarterPhraseItem("Benim adım Ali.", "Mənim adım Əlidir.", "/beˈnim aˈdɯm aˈli/", "🪪", "Özünü təqdim etmə."),
-            StarterPhraseItem("Günaydın!", "Sabahınız xeyir!", "/ɟynajˈdɯn/", "🌅", "Səhər salamlaşması."),
+            StarterPhraseItem("Günaydın!", "Sabahınız xeyir!", "/ɡyˈnajdɯn/", "🌅", "Səhər salamlaşması."),
             StarterPhraseItem("İyi akşamlar!", "Axşamınız xeyir!", "/iˈji akʃamˈɫaɾ/", "🌆", "Axşam salamlaşması."),
             StarterPhraseItem("Bu ne kadar?", "Bu neçəyədir?", "/bu ne kaˈdaɾ/", "💳", "Mağazada qiymət soruşmaq üçün."),
             StarterPhraseItem("Görüşürüz!", "Görüşərik!", "/ɟœɾyˈʃyɾyz/", "👋", "Səmimi vidalaşma.")

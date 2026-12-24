@@ -8,15 +8,15 @@ val EmeraldDark = Color(0xFF059669)          // Deep Emerald
 val EmeraldContainerLight = Color(0xFFD1FAE5)
 val EmeraldContainerDark = Color(0xFF0F3D2E)
 
-val AmberGold = Color(0xFFF5B638)            // Warm Golden Underline & Progress
-val AmberGoldDark = Color(0xFFD9950B)
+val AmberGold = Color(0xFFF2B705)            // Warm Golden Progress & Speech Bubble Border
+val AmberGoldDark = Color(0xFFD99A00)
 val AmberContainerLight = Color(0xFFFEF3C7)
-val AmberContainerDark = Color(0xFF3B2C10)
+val AmberContainerDark = Color(0xFF362A0D)
 
-val SkyAzure = Color(0xFF3584F7)             // Crisp Electric Blue CTA & Speaker Buttons
+val SkyAzure = Color(0xFF3B8AF7)             // Crisp Electric Blue Pill CTA & Signal Bars
 val SkyAzureDark = Color(0xFF2563EB)
 val SkyContainerLight = Color(0xFFDBEAFE)
-val SkyContainerDark = Color(0xFF142A47)
+val SkyContainerDark = Color(0xFF142B49)
 
 val FlameOrange = Color(0xFFFF8F32)          // Streak Flame Orange
 val BerryCoral = Color(0xFFF4585E)           // Error / Difficult Coral
@@ -35,13 +35,13 @@ val DeepSlateText = Color(0xFF121820)
 val MutedSlateText = Color(0xFF64748B)
 val OutlineLight = Color(0xFFDCE5EF)
 
-// Dark Theme Neutrals (Crisp Blue-Slate matching reference screenshots IMG_2986-2991)
-val DeepIndigoBg = Color(0xFF131B24)
-val ElevatedSlateSurface = Color(0xFF1D2733)
-val SlateSurfaceVariant = Color(0xFF273442)
-val CrispIvoryText = Color(0xFFF5F7FA)
-val MutedCoolText = Color(0xFF9CB0C4)
-val OutlineDark = Color(0xFF314050)
+// Dark Theme Neutrals (Deep Slate-Navy matching onboarding reference screenshots)
+val DeepIndigoBg = Color(0xFF0E1620)
+val ElevatedSlateSurface = Color(0xFF1A2533)
+val SlateSurfaceVariant = Color(0xFF223040)
+val CrispIvoryText = Color(0xFFF2F6FA)
+val MutedCoolText = Color(0xFF95A8BD)
+val OutlineDark = Color(0xFF2D3D4F)
 
 // Vibrant Soft Pastel Topic Card Palette (High contrast dark text #121820)
 val TopicGold = Color(0xFFEAB34A)

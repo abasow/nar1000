@@ -70,6 +70,10 @@ internal object GrammarCatalogData {
         LearningLanguage.EN -> englishRules(lang)
         LearningLanguage.RU -> russianRules(lang)
         LearningLanguage.DE -> germanRules(lang)
+        LearningLanguage.TR,
+        LearningLanguage.ES,
+        LearningLanguage.IT,
+        LearningLanguage.EL -> JsonCourseAssetsLoader.loadGrammarRules(lang)
     }
 
     private fun englishRules(lang: LearningLanguage): List<GrammarRuleLesson> = listOf(

@@ -303,5 +303,17 @@ data class TopicStudyItem(
     val exampleSentence: String = "",
     val exampleTranslationAz: String = "",
     val cefrLevel: String = "A1",
-    val topic: String = "Daily Life"
-)
+    val topic: String = "Daily Life",
+    val translationEn: String = "",
+    val translationRu: String = "",
+    val translationDe: String = ""
+) {
+    fun translation(ui: UiLanguage): String = when (ui) {
+        UiLanguage.AZ -> translationAz
+        UiLanguage.EN -> translationEn.ifBlank { translationAz }
+        UiLanguage.RU -> translationRu.ifBlank { translationEn.ifBlank { translationAz } }
+        UiLanguage.DE -> translationDe.ifBlank { translationEn.ifBlank { translationAz } }
+        UiLanguage.TR -> translationAz.ifBlank { translationEn }
+        UiLanguage.FR, UiLanguage.ES, UiLanguage.IT -> translationEn.ifBlank { translationAz }
+    }
+}

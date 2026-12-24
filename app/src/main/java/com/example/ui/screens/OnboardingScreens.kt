@@ -1,16 +1,13 @@
 package com.example.ui.screens
 
 import android.app.Activity
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,14 +26,22 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.Login
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.PersonOutline
 import androidx.compose.material.icons.filled.Quiz
+import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.RocketLaunch
 import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.Translate
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -46,6 +51,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -57,40 +63,115 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.data.remote.AuthManager
 import com.example.data.remote.AuthResultState
 import com.example.i18n.AppStrings
 import com.example.i18n.LearningLanguage
 import com.example.i18n.UiLanguage
-import com.example.ui.components.BulbulCard
 import com.example.ui.components.BulbulMascot
 import com.example.ui.components.BulbulSlimProgressBar
-import com.example.ui.components.BulbulTactileButton
 import com.example.ui.components.GoldSpeechBubble
 import com.example.ui.components.MascotEmotion
 import com.example.ui.theme.AmberGold
-import com.example.ui.theme.AmberGoldDark
 import com.example.ui.theme.EmeraldPrimary
+import com.example.ui.theme.FlameOrange
 import com.example.ui.theme.SkyAzure
-import com.example.ui.theme.SkyAzureDark
 import kotlinx.coroutines.launch
 
 private fun languageCardPalette(lang: LearningLanguage): Pair<Color, Color> = when (lang) {
-    LearningLanguage.EN -> Color(0xFF1D4ED8) to Color(0xFF3B82F6)
-    LearningLanguage.DE -> Color(0xFFD97706) to Color(0xFFF59E0B)
-    LearningLanguage.RU -> Color(0xFF7C3AED) to Color(0xFFA855F7)
+    LearningLanguage.EN -> Color(0xFF1A438A) to Color(0xFF3E6CB5)
+    LearningLanguage.DE -> Color(0xFFD99A00) to Color(0xFFF2B705)
+    LearningLanguage.RU -> Color(0xFF9F311B) to Color(0xFFC94426)
+    LearningLanguage.TR -> Color(0xFFB83E10) to Color(0xFFE0591C)
+    LearningLanguage.ES -> Color(0xFF7B3FA0) to Color(0xFFAB6FD3)
+    LearningLanguage.IT -> Color(0xFF0F7A4D) to Color(0xFF28A76E)
+    LearningLanguage.EL -> Color(0xFF155A9C) to Color(0xFF3B8AF7)
 }
 
 private fun languageFlagEmoji(lang: LearningLanguage): String = when (lang) {
     LearningLanguage.EN -> "🇬🇧"
     LearningLanguage.DE -> "🇩🇪"
     LearningLanguage.RU -> "🇷🇺"
+    LearningLanguage.TR -> "🇹🇷"
+    LearningLanguage.ES -> "🇪🇸"
+    LearningLanguage.IT -> "🇮🇹"
+    LearningLanguage.EL -> "🇬🇷"
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun OnboardingPillButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
+) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        shape = RoundedCornerShape(28.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = SkyAzure,
+            contentColor = Color.White
+        ),
+        modifier = modifier
+            .fillMaxWidth()
+            .height(54.dp)
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.ExtraBold
+        )
+    }
+}
+
+@Composable
+private fun MascotSpeechRow(
+    emotion: MascotEmotion,
+    bubbleText: String
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        BulbulMascot(emotion = emotion, size = 72.dp, showAura = false)
+        GoldSpeechBubble(
+            message = bubbleText,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+@Composable
+private fun SignalStrengthBars(filledBars: Int) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+        verticalAlignment = Alignment.Bottom,
+        modifier = Modifier.width(28.dp).height(22.dp)
+    ) {
+        for (bar in 1..4) {
+            val active = bar <= filledBars
+            Box(
+                modifier = Modifier
+                    .width(4.5.dp)
+                    .height((7 + bar * 3.5).dp)
+                    .clip(RoundedCornerShape(3.dp))
+                    .background(
+                        if (active) SkyAzure else MaterialTheme.colorScheme.outline
+                    )
+            )
+        }
+    }
+}
+
 @Composable
 fun WelcomeScreen(
     strings: AppStrings,
@@ -100,194 +181,104 @@ fun WelcomeScreen(
     onSelectLearningLang: (LearningLanguage) -> Unit,
     onContinue: () -> Unit
 ) {
+    val ob = remember(uiLanguage) { OnboardingCopy.forLanguage(uiLanguage) }
+    var showLangMenu by remember { mutableStateOf(false) }
+
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background,
         contentColor = MaterialTheme.colorScheme.onBackground
     ) {
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .systemBarsPadding(),
+            modifier = Modifier.fillMaxSize().systemBarsPadding(),
             contentAlignment = Alignment.Center
         ) {
-        Column(
-            modifier = Modifier
-                .widthIn(max = 520.dp)
-                .fillMaxSize()
-                .padding(horizontal = 20.dp, vertical = 14.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            // Minimal sleek top progress bar
-            BulbulSlimProgressBar(
-                progress = 0.25f,
-                color = AmberGold,
-                height = 5.dp,
-                modifier = Modifier.padding(top = 6.dp, bottom = 14.dp)
-            )
-
             Column(
                 modifier = Modifier
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState()),
+                    .widthIn(max = 520.dp)
+                    .fillMaxSize()
+                    .padding(horizontal = 24.dp, vertical = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                GoldSpeechBubble(
-                    message = strings.mascotWelcome,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp)
-                )
-                Spacer(Modifier.height(10.dp))
-                BulbulMascot(
-                    emotion = MascotEmotion.LOGO,
-                    size = 132.dp,
-                    showAura = true
-                )
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = "BÜLBÜL",
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-                Text(
-                    text = strings.welcomeTagline,
-                    style = MaterialTheme.typography.bodyMedium,
-                    textAlign = TextAlign.Center,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp)
-                )
-
-                Spacer(Modifier.height(18.dp))
-
-                // Sleek layered vibrant language cards
-                Column(
+                // Compact top-right interface language switcher
+                Row(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = strings.selectLearningLang,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        text = strings.appTitle,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Black,
+                        color = AmberGold,
+                        letterSpacing = 1.5.sp
                     )
-                    LearningLanguage.entries.forEach { lang ->
-                        val selected = lang == learningLanguage
-                        val (cStart, cEnd) = languageCardPalette(lang)
-                        Box(
+                    Box {
+                        Surface(
+                            shape = RoundedCornerShape(18.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                             modifier = Modifier
-                                .fillMaxWidth()
+                                .height(48.dp)
                                 .clip(RoundedCornerShape(18.dp))
-                                .background(
-                                    Brush.horizontalGradient(
-                                        if (selected) listOf(cStart, cEnd)
-                                        else listOf(cStart.copy(alpha = 0.72f), cEnd.copy(alpha = 0.58f))
-                                    )
-                                )
-                                .border(
-                                    width = if (selected) 2.5.dp else 1.dp,
-                                    color = if (selected) AmberGold else Color.White.copy(alpha = 0.16f),
-                                    shape = RoundedCornerShape(18.dp)
-                                )
-                                .clickable { onSelectLearningLang(lang) }
-                                .padding(horizontal = 16.dp, vertical = 14.dp)
-                                .testTag("welcome_learnlang_${lang.code}")
+                                .clickable { showLangMenu = true }
+                                .testTag("welcome_ui_lang_btn")
                         ) {
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically
+                                modifier = Modifier.padding(horizontal = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Surface(
-                                    color = Color.White.copy(alpha = 0.22f),
-                                    shape = RoundedCornerShape(10.dp),
-                                    modifier = Modifier.size(40.dp)
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Text(
-                                            text = languageFlagEmoji(lang),
-                                            style = MaterialTheme.typography.titleLarge
-                                        )
+                                Icon(Icons.Default.Translate, null, tint = SkyAzure, modifier = Modifier.size(18.dp))
+                                Text(
+                                    text = uiLanguage.code.uppercase(),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                        DropdownMenu(expanded = showLangMenu, onDismissRequest = { showLangMenu = false }) {
+                            UiLanguage.entries.forEach { lang ->
+                                DropdownMenuItem(
+                                    text = { Text("${lang.flagEmoji}  ${lang.nativeName}") },
+                                    onClick = {
+                                        onSelectUiLang(lang)
+                                        showLangMenu = false
                                     }
-                                }
-                                Spacer(Modifier.width(12.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = lang.displayName(uiLanguage),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        color = Color.White
-                                    )
-                                    Text(
-                                        text = "A1–C2 • 12 000 söz • 175 bölmə",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = Color.White.copy(alpha = 0.88f)
-                                    )
-                                }
-                                if (selected) {
-                                    Surface(
-                                        shape = CircleShape,
-                                        color = AmberGold,
-                                        modifier = Modifier.size(26.dp)
-                                    ) {
-                                        Box(contentAlignment = Alignment.Center) {
-                                            Icon(
-                                                Icons.Default.Check,
-                                                contentDescription = null,
-                                                tint = Color(0xFF14202C),
-                                                modifier = Modifier.size(16.dp)
-                                            )
-                                        }
-                                    }
-                                }
+                                )
                             }
                         }
                     }
-
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = strings.selectUiLang,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        UiLanguage.entries.forEach { lang ->
-                            FilterChip(
-                                selected = lang == uiLanguage,
-                                onClick = { onSelectUiLang(lang) },
-                                label = { Text(lang.nativeName, fontWeight = FontWeight.SemiBold) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    containerColor = MaterialTheme.colorScheme.surface,
-                                    labelColor = MaterialTheme.colorScheme.onSurface,
-                                    selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                    selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer
-                                ),
-                                border = FilterChipDefaults.filterChipBorder(
-                                    enabled = true,
-                                    selected = lang == uiLanguage,
-                                    selectedBorderColor = AmberGold,
-                                    borderColor = MaterialTheme.colorScheme.outline
-                                ),
-                                modifier = Modifier.testTag("welcome_uilang_${lang.code}")
-                            )
-                        }
-                    }
                 }
-            }
 
-            Spacer(Modifier.height(12.dp))
-            BulbulTactileButton(
-                text = strings.getStarted,
-                onClick = onContinue,
-                containerColor = SkyAzure,
-                lipColor = SkyAzureDark,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .testTag("welcome_start_button"),
-                leadingIcon = { Icon(Icons.Default.RocketLaunch, null, tint = Color.White, modifier = Modifier.size(18.dp)) }
-            )
-        }
+                Spacer(Modifier.weight(1f))
+
+                GoldSpeechBubble(
+                    message = ob.introBubble,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)
+                )
+                Spacer(Modifier.height(22.dp))
+                BulbulMascot(emotion = MascotEmotion.HAPPY_FLAP, size = 164.dp, showAura = true)
+                Spacer(Modifier.height(20.dp))
+                Text(
+                    text = strings.welcomeTagline,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.ExtraBold,
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+
+                Spacer(Modifier.weight(1.2f))
+
+                OnboardingPillButton(
+                    text = strings.continueBtn,
+                    onClick = onContinue,
+                    modifier = Modifier
+                        .navigationBarsPadding()
+                        .testTag("welcome_start_button")
+                )
+                Spacer(Modifier.height(8.dp))
+            }
         }
     }
 }
@@ -309,131 +300,97 @@ fun AuthSignInScreen(
         contentColor = MaterialTheme.colorScheme.onBackground
     ) {
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .systemBarsPadding(),
+            modifier = Modifier.fillMaxSize().systemBarsPadding(),
             contentAlignment = Alignment.Center
         ) {
-        Column(
-            modifier = Modifier
-                .widthIn(max = 500.dp)
-                .fillMaxSize()
-                .padding(horizontal = 22.dp, vertical = 18.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            BulbulSlimProgressBar(
-                progress = 0.50f,
-                color = AmberGold,
-                height = 5.dp,
-                modifier = Modifier.padding(top = 6.dp)
-            )
-
             Column(
+                modifier = Modifier
+                    .widthIn(max = 480.dp)
+                    .fillMaxSize()
+                    .padding(horizontal = 24.dp, vertical = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.Center
             ) {
-                GoldSpeechBubble(
-                    message = strings.signInSubtitle,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp)
-                )
-                Spacer(Modifier.height(12.dp))
-                BulbulMascot(emotion = MascotEmotion.HAPPY_FLAP, size = 148.dp)
-                Spacer(Modifier.height(14.dp))
+                BulbulMascot(emotion = MascotEmotion.IDLE, size = 132.dp, showAura = true)
+                Spacer(Modifier.height(18.dp))
                 Text(
                     text = strings.signInTitle,
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.ExtraBold,
-                    textAlign = TextAlign.Center,
-                    color = MaterialTheme.colorScheme.onBackground
+                    textAlign = TextAlign.Center
                 )
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(8.dp))
                 Text(
-                    text = strings.guestGateBody,
+                    text = strings.signInSubtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(Modifier.height(28.dp))
+
+                if (isLoading) {
+                    CircularProgressIndicator(color = SkyAzure)
+                } else {
+                    Button(
+                        onClick = {
+                            val act = context as? Activity ?: return@Button
+                            isLoading = true
+                            errorMsg = null
+                            scope.launch {
+                                when (val res = AuthManager.signInWithGoogleInteractive(act)) {
+                                    is AuthResultState.Success -> {
+                                        isLoading = false
+                                        onSignedIn()
+                                    }
+                                    is AuthResultState.Error -> {
+                                        isLoading = false
+                                        errorMsg = res.message
+                                    }
+                                    is AuthResultState.Cancelled -> {
+                                        isLoading = false
+                                    }
+                                }
+                            }
+                        },
+                        shape = RoundedCornerShape(28.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = SkyAzure, contentColor = Color.White),
+                        modifier = Modifier.fillMaxWidth().height(54.dp).testTag("auth_google_button")
+                    ) {
+                        Icon(Icons.AutoMirrored.Filled.Login, null, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(strings.signInWithGoogle, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleMedium)
+                    }
+
+                    Spacer(Modifier.height(12.dp))
+                    OutlinedButton(
+                        onClick = onSkipGuest,
+                        shape = RoundedCornerShape(28.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                        modifier = Modifier.fillMaxWidth().height(52.dp).testTag("auth_skip_guest_button")
+                    ) {
+                        Icon(Icons.Default.PersonOutline, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Spacer(Modifier.width(8.dp))
+                        Text(strings.skipAsGuest, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                    }
+                }
+
+                errorMsg?.let {
+                    Spacer(Modifier.height(12.dp))
+                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+                }
+
+                Spacer(Modifier.height(18.dp))
+                Text(
+                    text = strings.guestWarningNote,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
                 )
-                if (errorMsg != null) {
-                    Spacer(Modifier.height(12.dp))
-                    Surface(
-                        color = MaterialTheme.colorScheme.errorContainer,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = errorMsg.orEmpty(),
-                            color = MaterialTheme.colorScheme.onErrorContainer,
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(12.dp)
-                        )
-                    }
-                }
             }
-
-            Column(
-                modifier = Modifier.fillMaxWidth().navigationBarsPadding(),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                BulbulTactileButton(
-                    text = if (isLoading) "..." else strings.signInWithGoogle,
-                    enabled = !isLoading,
-                    containerColor = SkyAzure,
-                    lipColor = SkyAzureDark,
-                    onClick = {
-                        val activity = context as? Activity
-                        if (activity == null) {
-                            errorMsg = "Activity context required."
-                            return@BulbulTactileButton
-                        }
-                        isLoading = true
-                        errorMsg = null
-                        scope.launch {
-                            when (val res = AuthManager.signInWithGoogleInteractive(activity)) {
-                                is AuthResultState.Success -> {
-                                    isLoading = false
-                                    onSignedIn()
-                                }
-                                AuthResultState.Cancelled -> isLoading = false
-                                is AuthResultState.Error -> {
-                                    isLoading = false
-                                    errorMsg = res.message
-                                }
-                            }
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth().testTag("google_signin_button"),
-                    leadingIcon = {
-                        if (isLoading) {
-                            CircularProgressIndicator(Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp)
-                        } else {
-                            Icon(Icons.AutoMirrored.Filled.Login, null, tint = Color.White, modifier = Modifier.size(18.dp))
-                        }
-                    }
-                )
-
-                OutlinedButton(
-                    onClick = onSkipGuest,
-                    enabled = !isLoading,
-                    shape = RoundedCornerShape(26.dp),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(50.dp)
-                        .testTag("skip_guest_button")
-                ) {
-                    Icon(Icons.Default.PersonOutline, null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(strings.skipAsGuest, fontWeight = FontWeight.Bold)
-                }
-            }
-        }
         }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun GoalAndLangSetupScreen(
     strings: AppStrings,
@@ -442,23 +399,55 @@ fun GoalAndLangSetupScreen(
     onUiLangChanged: (UiLanguage) -> Unit,
     onCompleted: (LearningLanguage, String, Int) -> Unit
 ) {
-    var selectedLearning by remember(currentLearningLang) { mutableStateOf(currentLearningLang) }
-    var selectedGoal by remember { mutableStateOf("daily") }
-    var selectedMinutes by remember { mutableIntStateOf(15) }
+    val ob = remember(currentUiLang) { OnboardingCopy.forLanguage(currentUiLang) }
+    var step by remember { mutableIntStateOf(0) } // 0..7
+    var selectedLearnLang by remember(currentLearningLang) { mutableStateOf(currentLearningLang) }
+    var showAllNativeLangs by remember { mutableStateOf(false) }
+    var selectedLevelIdx by remember { mutableIntStateOf(0) }
+    var selectedMinutes by remember { mutableIntStateOf(10) }
+    val selectedReasons = remember { mutableStateListOf("travel") }
 
-    val goals = listOf(
-        Triple("travel", strings.goalTravel, "✈️"),
-        Triple("career", strings.goalCareer, "💼"),
-        Triple("study", strings.goalStudy, "🎓"),
-        Triple("daily", strings.goalDaily, "💬")
-    )
+    val totalSteps = 8
+    val progress = (step + 1).toFloat() / totalSteps.toFloat()
 
-    val minuteOptions = listOf(
-        5 to "Yüngül",
-        10 to "Normal",
-        15 to "Ciddi",
-        20 to "İntensiv"
-    )
+    if (step > 0) {
+        BackHandler { step-- }
+    }
+
+    val reasonOptions = remember(strings) {
+        listOf(
+            Triple("travel", "✈️", strings.goalTravel),
+            Triple("career", "💼", strings.goalCareer),
+            Triple("study", "🎓", strings.goalStudy),
+            Triple("daily", "💬", strings.goalDaily)
+        )
+    }
+
+    val levelOptions = remember(ob) {
+        listOf(
+            0 to ob.levelZero,
+            1 to ob.levelBasics,
+            2 to ob.levelSimple,
+            3 to ob.levelConfident,
+            4 to ob.levelFluent
+        )
+    }
+
+    val goalOptions = remember(ob) {
+        listOf(
+            5 to ob.goalRelaxed,
+            10 to ob.goalStandard,
+            15 to ob.goalSerious,
+            20 to ob.goalIntensive
+        )
+    }
+
+    val weeklyWords = when (selectedMinutes) {
+        5 -> 25
+        10 -> 50
+        15 -> 75
+        else -> 100
+    }
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -466,223 +455,443 @@ fun GoalAndLangSetupScreen(
         contentColor = MaterialTheme.colorScheme.onBackground
     ) {
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .systemBarsPadding(),
+            modifier = Modifier.fillMaxSize().systemBarsPadding(),
             contentAlignment = Alignment.Center
         ) {
-        Column(
-            modifier = Modifier
-                .widthIn(max = 520.dp)
-                .fillMaxSize()
-                .padding(horizontal = 20.dp, vertical = 14.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            BulbulSlimProgressBar(
-                progress = 0.75f,
-                color = AmberGold,
-                height = 5.dp,
-                modifier = Modifier.padding(top = 6.dp, bottom = 14.dp)
-            )
-
             Column(
                 modifier = Modifier
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                    .widthIn(max = 540.dp)
+                    .fillMaxSize()
+                    .padding(horizontal = 20.dp, vertical = 10.dp)
             ) {
+                // Top back + warm amber progress bar
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    BulbulMascot(emotion = MascotEmotion.TEACHING, size = 68.dp, showAura = false)
-                    Surface(
-                        color = MaterialTheme.colorScheme.surface,
-                        contentColor = MaterialTheme.colorScheme.onSurface,
-                        shape = RoundedCornerShape(16.dp),
-                        border = BorderStroke(1.2.dp, AmberGold.copy(alpha = 0.78f)),
-                        modifier = Modifier.weight(1f)
+                    IconButton(
+                        onClick = { if (step > 0) step-- },
+                        enabled = step > 0,
+                        modifier = Modifier.testTag("onboarding_back_button")
                     ) {
-                        Text(
-                            text = strings.onboardingTitle,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
+                        Icon(
+                            Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                            contentDescription = strings.backBtn,
+                            tint = if (step > 0) MaterialTheme.colorScheme.onBackground else Color.Transparent,
+                            modifier = Modifier.size(30.dp)
                         )
                     }
+                    BulbulSlimProgressBar(
+                        progress = progress,
+                        color = AmberGold,
+                        height = 8.dp,
+                        modifier = Modifier.weight(1f).padding(end = 12.dp)
+                    )
                 }
 
-                // Compact learning language picker
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(strings.selectLearningLang, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        LearningLanguage.entries.forEach { lang ->
-                            val selected = lang == selectedLearning
-                            Surface(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .clickable { selectedLearning = lang }
-                                    .testTag("setup_learn_${lang.code}"),
-                                shape = RoundedCornerShape(14.dp),
-                                color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-                                contentColor = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-                                border = BorderStroke(
-                                    width = if (selected) 2.dp else 1.dp,
-                                    color = if (selected) AmberGold else MaterialTheme.colorScheme.outline
-                                )
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(vertical = 10.dp, horizontal = 6.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
-                                    Text(languageFlagEmoji(lang), style = MaterialTheme.typography.titleLarge)
-                                    Spacer(Modifier.height(2.dp))
-                                    Text(
-                                        lang.displayName(currentUiLang),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-                                        textAlign = TextAlign.Center,
-                                        maxLines = 1
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
+                Spacer(Modifier.height(10.dp))
 
-                // Compact goal radio rows
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(strings.selectGoal, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    goals.forEach { (id, title, emoji) ->
-                        val isSel = selectedGoal == id
-                        BulbulCard(
-                            modifier = Modifier.fillMaxWidth(),
-                            borderColor = if (isSel) AmberGold else MaterialTheme.colorScheme.outline,
-                            containerColor = if (isSel) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface,
-                            contentColor = if (isSel) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
-                            onClick = { selectedGoal = id }
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(emoji, style = MaterialTheme.typography.titleMedium)
-                                Spacer(Modifier.width(12.dp))
-                                Text(
-                                    title,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = if (isSel) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Box(
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    when (step) {
+                        // Step 0: Which language do you want to learn?
+                        0 -> {
+                            MascotSpeechRow(MascotEmotion.IDLE, ob.whichLangBubble)
+                            Spacer(Modifier.height(4.dp))
+                            LearningLanguage.entries.forEach { lang ->
+                                val (c1, c2) = languageCardPalette(lang)
+                                val isSel = lang == selectedLearnLang
+                                Surface(
+                                    shape = RoundedCornerShape(18.dp),
+                                    border = BorderStroke(
+                                        width = if (isSel) 2.5.dp else 1.dp,
+                                        color = if (isSel) AmberGold else MaterialTheme.colorScheme.outline
+                                    ),
+                                    color = Color.Transparent,
                                     modifier = Modifier
-                                        .size(22.dp)
-                                        .clip(CircleShape)
-                                        .border(
-                                            width = 2.dp,
-                                            color = if (isSel) AmberGold else MaterialTheme.colorScheme.outline,
-                                            shape = CircleShape
-                                        )
-                                        .background(if (isSel) AmberGold else Color.Transparent),
-                                    contentAlignment = Alignment.Center
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(18.dp))
+                                        .clickable { selectedLearnLang = lang }
+                                        .testTag("onboarding_learn_lang_${lang.code}")
                                 ) {
-                                    if (isSel) Icon(Icons.Default.Check, null, tint = Color(0xFF14202C), modifier = Modifier.size(14.dp))
+                                    Row(
+                                        modifier = Modifier
+                                            .background(Brush.horizontalGradient(listOf(c1, c2)))
+                                            .padding(horizontal = 18.dp, vertical = 14.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(languageFlagEmoji(lang), fontSize = 30.sp)
+                                        Spacer(Modifier.width(14.dp))
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = lang.displayName(currentUiLang),
+                                                style = MaterialTheme.typography.titleMedium,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                color = Color.White
+                                            )
+                                            Text(
+                                                text = ob.courseMeta(lang),
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = Color.White.copy(alpha = 0.88f)
+                                            )
+                                        }
+                                        if (isSel) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(28.dp)
+                                                    .clip(CircleShape)
+                                                    .background(AmberGold),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Icon(Icons.Default.Check, null, tint = Color(0xFF1A1400), modifier = Modifier.size(18.dp))
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
-                    }
-                }
 
-                // Compact daily minutes rows
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(strings.dailyMinutesTitle, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        minuteOptions.forEach { (min, label) ->
-                            val sel = selectedMinutes == min
+                        // Step 1: What is your native / interface language?
+                        1 -> {
+                            MascotSpeechRow(MascotEmotion.IDLE, ob.nativeLangBubble)
+                            Spacer(Modifier.height(6.dp))
                             Surface(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .clickable { selectedMinutes = min },
-                                shape = RoundedCornerShape(14.dp),
-                                color = if (sel) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-                                contentColor = if (sel) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-                                border = BorderStroke(
-                                    width = if (sel) 2.dp else 1.dp,
-                                    color = if (sel) AmberGold else MaterialTheme.colorScheme.outline
-                                )
+                                shape = RoundedCornerShape(18.dp),
+                                color = MaterialTheme.colorScheme.surface,
+                                border = BorderStroke(2.dp, AmberGold),
+                                modifier = Modifier.fillMaxWidth()
                             ) {
-                                Column(
-                                    modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(
-                                        Icons.Default.Timer,
-                                        contentDescription = null,
-                                        tint = if (sel) AmberGold else MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Spacer(Modifier.height(2.dp))
+                                    Text(currentUiLang.flagEmoji, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = AmberGold)
+                                    Spacer(Modifier.width(14.dp))
                                     Text(
-                                        "$min dəq",
-                                        style = MaterialTheme.typography.labelLarge,
+                                        text = currentUiLang.nativeName,
+                                        style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.ExtraBold,
-                                        color = if (sel) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                                        modifier = Modifier.weight(1f)
                                     )
+                                    Icon(Icons.Default.Check, null, tint = AmberGold)
+                                }
+                            }
+
+                            OutlinedButton(
+                                onClick = { showAllNativeLangs = !showAllNativeLangs },
+                                shape = RoundedCornerShape(24.dp),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                                modifier = Modifier.fillMaxWidth().height(50.dp)
+                            ) {
+                                Text(
+                                    text = if (showAllNativeLangs) ob.hideNativeLangs else ob.seeAllNativeLangs,
+                                    fontWeight = FontWeight.Bold,
+                                    color = SkyAzure
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Icon(
+                                    if (showAllNativeLangs) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                    contentDescription = null,
+                                    tint = SkyAzure
+                                )
+                            }
+
+                            if (showAllNativeLangs) {
+                                UiLanguage.entries.forEach { lang ->
+                                    val isSel = lang == currentUiLang
+                                    Surface(
+                                        shape = RoundedCornerShape(16.dp),
+                                        color = if (isSel) SkyAzure.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surface,
+                                        border = BorderStroke(
+                                            if (isSel) 2.dp else 1.dp,
+                                            if (isSel) SkyAzure else MaterialTheme.colorScheme.outline
+                                        ),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(16.dp))
+                                            .clickable { onUiLangChanged(lang) }
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(lang.code.uppercase(), fontWeight = FontWeight.ExtraBold, color = AmberGold)
+                                            Spacer(Modifier.width(12.dp))
+                                            Text(lang.nativeName, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                                            if (isSel) Icon(Icons.Default.Check, null, tint = SkyAzure)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Step 2: How well do you know [Language]? (signal bars)
+                        2 -> {
+                            MascotSpeechRow(
+                                MascotEmotion.THINKING,
+                                ob.levelQuestionBubble(selectedLearnLang.displayName(currentUiLang))
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            levelOptions.forEach { (bars, label) ->
+                                val isSel = selectedLevelIdx == bars
+                                Surface(
+                                    shape = RoundedCornerShape(16.dp),
+                                    color = if (isSel) SkyAzure.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surface,
+                                    border = BorderStroke(
+                                        if (isSel) 2.dp else 1.dp,
+                                        if (isSel) SkyAzure else MaterialTheme.colorScheme.outline
+                                    ),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .clickable { selectedLevelIdx = bars }
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        SignalStrengthBars(filledBars = bars)
+                                        Spacer(Modifier.width(16.dp))
+                                        Text(
+                                            text = label,
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            fontWeight = if (isSel) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        // Step 3: Daily goal (5/10/15/20 min/day)
+                        3 -> {
+                            MascotSpeechRow(MascotEmotion.IDLE, ob.dailyGoalBubble)
+                            Spacer(Modifier.height(4.dp))
+                            goalOptions.forEach { (mins, label) ->
+                                val isSel = selectedMinutes == mins
+                                Surface(
+                                    shape = RoundedCornerShape(16.dp),
+                                    color = if (isSel) SkyAzure.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surface,
+                                    border = BorderStroke(
+                                        if (isSel) 2.dp else 1.dp,
+                                        if (isSel) SkyAzure else MaterialTheme.colorScheme.outline
+                                    ),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .clickable { selectedMinutes = mins }
+                                        .testTag("onboarding_minutes_$mins")
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(
+                                            Icons.Default.Timer,
+                                            null,
+                                            tint = if (isSel) SkyAzure else AmberGold,
+                                            modifier = Modifier.size(22.dp)
+                                        )
+                                        Spacer(Modifier.width(14.dp))
+                                        Text(
+                                            text = label,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        Text(
+                                            text = ob.minutesShort(mins),
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = if (isSel) SkyAzure else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        // Step 4: Why are you learning [Language]? (multi-select)
+                        4 -> {
+                            MascotSpeechRow(
+                                MascotEmotion.HAPPY_FLAP,
+                                ob.reasonBubble(selectedLearnLang.displayName(currentUiLang))
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            reasonOptions.forEach { (key, emoji, title) ->
+                                val isSel = key in selectedReasons
+                                Surface(
+                                    shape = RoundedCornerShape(16.dp),
+                                    color = if (isSel) SkyAzure.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surface,
+                                    border = BorderStroke(
+                                        if (isSel) 2.dp else 1.dp,
+                                        if (isSel) SkyAzure else MaterialTheme.colorScheme.outline
+                                    ),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .clickable {
+                                            if (isSel && selectedReasons.size > 1) selectedReasons.remove(key)
+                                            else if (!isSel) selectedReasons.add(key)
+                                        }
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 15.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(emoji, fontSize = 24.sp)
+                                        Spacer(Modifier.width(14.dp))
+                                        Text(
+                                            text = title,
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        Box(
+                                            modifier = Modifier
+                                                .size(26.dp)
+                                                .clip(CircleShape)
+                                                .background(
+                                                    if (isSel) SkyAzure else MaterialTheme.colorScheme.surfaceVariant
+                                                ),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            if (isSel) {
+                                                Icon(Icons.Default.Check, null, tint = Color.White, modifier = Modifier.size(16.dp))
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Step 5: Level-adaptive confirmation bubble
+                        5 -> {
+                            Spacer(Modifier.height(48.dp))
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                GoldSpeechBubble(
+                                    message = ob.planReadyBubble(selectedLevelIdx),
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)
+                                )
+                                Spacer(Modifier.height(26.dp))
+                                BulbulMascot(emotion = MascotEmotion.HAPPY_FLAP, size = 156.dp, showAura = true)
+                            }
+                        }
+
+                        // Step 6: Dynamic words-per-week milestone bubble
+                        6 -> {
+                            Spacer(Modifier.height(48.dp))
+                            val raw = ob.weekWordsBubble(weeklyWords)
+                            val highlight = ob.weekWordsHighlight(weeklyWords)
+                            val annotated = buildAnnotatedString {
+                                val start = raw.indexOf(highlight)
+                                if (start >= 0) {
+                                    append(raw.substring(0, start))
+                                    withStyle(SpanStyle(color = AmberGold, fontWeight = FontWeight.ExtraBold)) {
+                                        append(highlight)
+                                    }
+                                    append(raw.substring(start + highlight.length))
+                                } else {
+                                    append(raw)
+                                }
+                            }
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(22.dp),
+                                    color = MaterialTheme.colorScheme.surface,
+                                    border = BorderStroke(2.dp, AmberGold),
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)
+                                ) {
                                     Text(
-                                        label,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = if (sel) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1
+                                        text = annotated,
+                                        style = MaterialTheme.typography.titleLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp)
                                     )
+                                }
+                                Spacer(Modifier.height(26.dp))
+                                BulbulMascot(emotion = MascotEmotion.CELEBRATE, size = 156.dp, showAura = true)
+                            }
+                        }
+
+                        // Step 7: 3-month milestones
+                        else -> {
+                            MascotSpeechRow(MascotEmotion.CELEBRATE, ob.threeMonthsBubble)
+                            Spacer(Modifier.height(8.dp))
+                            val milestones = listOf(
+                                Triple(Icons.Default.RecordVoiceOver, ob.milestone1Title, ob.milestone1Sub),
+                                Triple(Icons.Default.AutoAwesome, ob.milestone2Title, ob.milestone2Sub),
+                                Triple(Icons.Default.LocalFireDepartment, ob.milestone3Title, ob.milestone3Sub)
+                            )
+                            milestones.forEachIndexed { idx, (icon, title, sub) ->
+                                val tint = when (idx) {
+                                    0 -> SkyAzure
+                                    1 -> EmeraldPrimary
+                                    else -> FlameOrange
+                                }
+                                Surface(
+                                    shape = RoundedCornerShape(18.dp),
+                                    color = MaterialTheme.colorScheme.surface,
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(44.dp)
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .background(tint.copy(alpha = 0.16f)),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(icon, null, tint = tint, modifier = Modifier.size(24.dp))
+                                        }
+                                        Spacer(Modifier.width(14.dp))
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold)
+                                            Spacer(Modifier.height(2.dp))
+                                            Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
                 }
 
-                // Compact UI Language strip
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    UiLanguage.entries.forEach { lang ->
-                        FilterChip(
-                            selected = lang == currentUiLang,
-                            onClick = { onUiLangChanged(lang) },
-                            label = { Text(lang.nativeName, fontWeight = FontWeight.SemiBold) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                containerColor = MaterialTheme.colorScheme.surface,
-                                labelColor = MaterialTheme.colorScheme.onSurface,
-                                selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer
-                            ),
-                            border = FilterChipDefaults.filterChipBorder(
-                                enabled = true,
-                                selected = lang == currentUiLang,
-                                selectedBorderColor = AmberGold,
-                                borderColor = MaterialTheme.colorScheme.outline
+                Spacer(Modifier.height(10.dp))
+                OnboardingPillButton(
+                    text = strings.continueBtn,
+                    onClick = {
+                        if (step < totalSteps - 1) {
+                            step++
+                        } else {
+                            onCompleted(
+                                selectedLearnLang,
+                                selectedReasons.firstOrNull() ?: "travel",
+                                selectedMinutes
                             )
-                        )
-                    }
-                }
+                        }
+                    },
+                    modifier = Modifier
+                        .navigationBarsPadding()
+                        .testTag("onboarding_continue_button")
+                )
+                Spacer(Modifier.height(6.dp))
             }
-
-            Spacer(Modifier.height(12.dp))
-            BulbulTactileButton(
-                text = strings.continueBtn,
-                containerColor = SkyAzure,
-                lipColor = SkyAzureDark,
-                onClick = { onCompleted(selectedLearning, selectedGoal, selectedMinutes) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .testTag("onboarding_continue_button")
-            )
-        }
         }
     }
 }
@@ -696,127 +905,125 @@ fun PlacementOrZeroScreen(
     onStartPlacementTest: () -> Unit,
     onStartFromZero: () -> Unit
 ) {
+    val ob = remember(uiLanguage) { OnboardingCopy.forLanguage(uiLanguage) }
+
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background,
         contentColor = MaterialTheme.colorScheme.onBackground
     ) {
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .systemBarsPadding(),
+            modifier = Modifier.fillMaxSize().systemBarsPadding(),
             contentAlignment = Alignment.Center
         ) {
-        Column(
-            modifier = Modifier
-                .widthIn(max = 500.dp)
-                .fillMaxSize()
-                .padding(horizontal = 20.dp, vertical = 14.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = onStartFromZero) {
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = strings.backBtn)
-                }
-                BulbulSlimProgressBar(
-                    progress = 0.95f,
-                    color = AmberGold,
-                    height = 5.dp,
-                    modifier = Modifier.weight(1f).padding(end = 16.dp)
-                )
-            }
-
             Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.Center
+                modifier = Modifier
+                    .widthIn(max = 520.dp)
+                    .fillMaxSize()
+                    .padding(horizontal = 20.dp, vertical = 14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                GoldSpeechBubble(
-                    message = strings.placementChoiceTitle,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp)
+                BulbulSlimProgressBar(
+                    progress = 1f,
+                    color = AmberGold,
+                    height = 8.dp,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)
                 )
-                Spacer(Modifier.height(12.dp))
-                BulbulMascot(emotion = MascotEmotion.EXPLORER, size = 144.dp)
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    text = "${languageFlagEmoji(learningLanguage)} ${learningLanguage.displayName(uiLanguage)}",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = EmeraldPrimary
-                )
-                Spacer(Modifier.height(22.dp))
 
-                BulbulCard(
+                Spacer(Modifier.weight(0.6f))
+                GoldSpeechBubble(
+                    message = ob.startPlaceBubble,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)
+                )
+                Spacer(Modifier.height(20.dp))
+                BulbulMascot(emotion = MascotEmotion.HAPPY_FLAP, size = 140.dp, showAura = true)
+                Spacer(Modifier.height(28.dp))
+
+                // Recommended: Start from Zero (A1)
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = SkyAzure.copy(alpha = 0.14f),
+                    border = BorderStroke(2.dp, SkyAzure),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .testTag("placement_start_button"),
-                    borderColor = AmberGold,
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    contentPadding = PaddingValues(16.dp),
-                    onClick = onStartPlacementTest
+                        .clip(RoundedCornerShape(20.dp))
+                        .clickable { onStartFromZero() }
+                        .testTag("start_zero_a1_button")
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = SkyAzure.copy(alpha = 0.18f),
-                            modifier = Modifier.size(44.dp)
+                    Column(modifier = Modifier.padding(18.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.Quiz, null, tint = SkyAzure)
-                            }
-                        }
-                        Spacer(Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Surface(
-                                color = AmberGold,
-                                shape = RoundedCornerShape(6.dp)
-                            ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.RocketLaunch, null, tint = SkyAzure, modifier = Modifier.size(24.dp))
+                                Spacer(Modifier.width(10.dp))
                                 Text(
-                                    text = "Tövsiyə olunur",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = Color(0xFF14202C),
-                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                    text = strings.startFromZero,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.ExtraBold
                                 )
                             }
-                            Spacer(Modifier.height(4.dp))
-                            Text(strings.takePlacementTest, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
-
-                Spacer(Modifier.height(12.dp))
-
-                BulbulCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("start_zero_a1_button"),
-                    borderColor = MaterialTheme.colorScheme.outline,
-                    contentPadding = PaddingValues(16.dp),
-                    onClick = onStartFromZero
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = EmeraldPrimary.copy(alpha = 0.18f),
-                            modifier = Modifier.size(44.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.RocketLaunch, null, tint = EmeraldPrimary)
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = SkyAzure
+                            ) {
+                                Text(
+                                    text = ob.recommendedBadge,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Color.White,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
                             }
                         }
-                        Spacer(Modifier.width(12.dp))
-                        Text(strings.startFromZero, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = ob.startFromZeroSub,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
-            }
 
-            Spacer(Modifier.height(8.dp))
-        }
+                Spacer(Modifier.height(14.dp))
+
+                // Placement test option
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(20.dp))
+                        .clickable { onStartPlacementTest() }
+                        .testTag("placement_start_button")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(18.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Default.Quiz, null, tint = AmberGold, modifier = Modifier.size(24.dp))
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = strings.takePlacementTest,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                text = ob.placementSub,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+
+                Spacer(Modifier.weight(1f))
+            }
         }
     }
 }

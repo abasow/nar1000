@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.core.configureAppCheck
+import com.example.core.isFirebaseConfigured
 import com.example.data.content.CheckpointInfo
 import com.example.data.content.CurriculumCatalog
 import com.example.data.content.CurriculumChapter
@@ -134,18 +135,26 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun BulbulRootApp() {
     val context = LocalContext.current
-    var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
+    val firebaseReady = remember { isFirebaseConfigured(context) }
+    var currentUser by remember {
+        mutableStateOf(
+            if (firebaseReady) runCatching { Firebase.auth.currentUser }.getOrNull() else null
+        )
+    }
 
-    DisposableEffect(Unit) {
+    DisposableEffect(firebaseReady) {
+        if (!firebaseReady) return@DisposableEffect onDispose {}
         val listener = FirebaseAuth.AuthStateListener { auth ->
             currentUser = auth.currentUser
         }
-        Firebase.auth.addAuthStateListener(listener)
-        onDispose { Firebase.auth.removeAuthStateListener(listener) }
+        val authInstance = runCatching { Firebase.auth }.getOrNull()
+            ?: return@DisposableEffect onDispose {}
+        authInstance.addAuthStateListener(listener)
+        onDispose { authInstance.removeAuthStateListener(listener) }
     }
 
-    LaunchedEffect(Unit) {
-        if (Firebase.auth.currentUser == null) {
+    LaunchedEffect(firebaseReady) {
+        if (firebaseReady && runCatching { Firebase.auth.currentUser }.getOrNull() == null) {
             AuthManager.attemptSilentSignIn(context)
         }
     }
@@ -208,6 +217,7 @@ private fun BulbulAppShell(
     val topicLevelCounts by vm.topicLevelCounts.collectAsStateWithLifecycle()
     val levelWordCounts by vm.levelWordCounts.collectAsStateWithLifecycle()
     val topicGameProgress by vm.topicGameProgress.collectAsStateWithLifecycle()
+    val audioStatus by vm.audioManager.audioStatus.collectAsStateWithLifecycle()
 
     val uiLanguage = UiLanguage.fromCode(prefs.uiLanguage)
     val learningLanguage = LearningLanguage.fromCode(prefs.activeLearningLang)
@@ -244,16 +254,22 @@ private fun BulbulAppShell(
         aiVm.resetForLanguageChange()
     }
 
-    LaunchedEffect(statusMessage, downloadError) {
+    LaunchedEffect(statusMessage, downloadError, audioStatus.errorMessage) {
+        val audioErr = audioStatus.errorMessage
         val msg = when {
             downloadError == "NO_INTERNET" -> strings.internetRequiredMsg
             !downloadError.isNullOrBlank() -> downloadError
+            !audioErr.isNullOrBlank() -> audioErr
             !statusMessage.isNullOrBlank() -> statusMessage
             else -> null
         }
         if (msg != null) {
             snackbarHostState.showSnackbar(msg)
-            vm.clearStatusMessage()
+            if (!audioErr.isNullOrBlank() && msg == audioErr) {
+                vm.audioManager.clearAudioError()
+            } else {
+                vm.clearStatusMessage()
+            }
         }
     }
 
@@ -608,7 +624,7 @@ private fun BulbulAppShell(
                         val drill = CurriculumCatalog.buildWeakTopicsDrill(learningLanguage, lvl, topics, uiLanguage)
                         if (drill.isNotEmpty()) {
                             activeSession = ActiveExerciseSession(
-                                title = "Zəif Mövzuların Təkrarı (${lvl.code})",
+                                title = com.example.i18n.UiLocalizer.weakTopicsTitle(lvl.code, uiLanguage),
                                 exercises = drill,
                                 cefrLevel = lvl
                             )
@@ -625,7 +641,9 @@ private fun BulbulAppShell(
                         } else if (sess.topicSessionKey != null && sess.topicModeId != null) {
                             val ratio = if (total == 0) 0f else (correct.toFloat() / total.toFloat()).coerceIn(0.25f, 1f)
                             vm.recordTopicGameModeProgress(sess.topicSessionKey, sess.topicModeId, ratio, xp.coerceAtLeast(15))
-                            vm.postMessage("Oyun tamamlandı! $correct/$total (+${xp.coerceAtLeast(15)} XP)")
+                            vm.postMessage(
+                                com.example.i18n.UiLocalizer.gameCompletedToast(correct, total, xp.coerceAtLeast(15), uiLanguage)
+                            )
                         } else {
                             vm.completeLessonOrExam(
                                 lessonId = sess.lessonId,
@@ -676,8 +694,7 @@ private fun BulbulAppShell(
                                 }
                                 cp != null -> {
                                     vm.postMessage(
-                                        if (pct >= 70) "Yoxlama məntəqəsi keçildi! ($pct%)"
-                                        else "Yoxlama məntəqəsi: $pct% — 70%+ hədəfləyin"
+                                        com.example.i18n.UiLocalizer.checkpointResultToast(pct >= 70, pct, uiLanguage)
                                     )
                                 }
                             }
@@ -885,7 +902,10 @@ private fun BulbulAppShell(
                                                                             exampleSentence = sl.briefing.readingText,
                                                                             exampleTranslationAz = sl.briefing.readingTranslationAz,
                                                                             cefrLevel = chapter.cefrLevel.code,
-                                                                            topic = chapter.topic
+                                                                            topic = chapter.topic,
+                                                                            translationEn = bv.translationEn,
+                                                                            translationRu = bv.translationRu,
+                                                                            translationDe = bv.translationDe
                                                                         )
                                                                     )
                                                                 }
@@ -926,7 +946,10 @@ private fun BulbulAppShell(
                                                             exampleSentence = v.exampleSentence,
                                                             exampleTranslationAz = v.exampleTranslationAz,
                                                             cefrLevel = v.cefrLevel,
-                                                            topic = v.topic
+                                                            topic = v.topic,
+                                                            translationEn = v.translationEn,
+                                                            translationRu = v.translationRu,
+                                                            translationDe = v.translationDe
                                                         )
                                                     }).take(28)
 
@@ -949,7 +972,7 @@ private fun BulbulAppShell(
                                                             chapterTestLesson = testSub
                                                         )
                                                     } else {
-                                                        vm.postMessage("Bu bölmə üçün sözlər hələ yüklənməyib.")
+                                                        vm.postMessage(com.example.i18n.UiLocalizer.wordsNotLoadedMsg(uiLanguage))
                                                     }
                                                 }
                                             },
@@ -968,21 +991,24 @@ private fun BulbulAppShell(
                                                             exampleSentence = v.exampleSentence,
                                                             exampleTranslationAz = v.exampleTranslationAz,
                                                             cefrLevel = v.cefrLevel,
-                                                            topic = v.topic
+                                                            topic = v.topic,
+                                                            translationEn = v.translationEn,
+                                                            translationRu = v.translationRu,
+                                                            translationDe = v.translationDe
                                                         )
                                                     }
                                                     if (studyItems.isNotEmpty()) {
                                                         val meta = TopicCatalogMeta.forTopic(studyItems.first().topic)
                                                         activeTopicPicker = TopicGameSession(
                                                             sessionKey = "${learningLanguage.code}_letter_${userLvl}_$letter",
-                                                            titleAz = "\"$letter\" hərfi ilə sözlər",
-                                                            subtitleAz = "$userLvl • ${studyItems.size} söz",
+                                                            titleAz = com.example.i18n.UiLocalizer.wordsStartingWithTitle(letter, uiLanguage),
+                                                            subtitleAz = "$userLvl • ${studyItems.size} ${com.example.i18n.UiLocalizer.labels(uiLanguage).wordSingular}",
                                                             topicMeta = meta,
                                                             cefrLevel = userLvl,
                                                             words = studyItems
                                                         )
                                                     } else {
-                                                        vm.postMessage("\"$letter\" hərfi üçün söz tapılmadı.")
+                                                        vm.postMessage(com.example.i18n.UiLocalizer.noWordsForLetterMsg(letter, uiLanguage))
                                                     }
                                                 }
                                             },
@@ -1068,7 +1094,10 @@ private fun BulbulAppShell(
                                                             exampleSentence = v.exampleSentence,
                                                             exampleTranslationAz = v.exampleTranslationAz,
                                                             cefrLevel = v.cefrLevel,
-                                                            topic = v.topic
+                                                            topic = v.topic,
+                                                            translationEn = v.translationEn,
+                                                            translationRu = v.translationRu,
+                                                            translationDe = v.translationDe
                                                         )
                                                     }
                                                     if (studyItems.isNotEmpty()) {
@@ -1081,7 +1110,7 @@ private fun BulbulAppShell(
                                                             words = studyItems
                                                         )
                                                     } else {
-                                                        vm.postMessage("Bu mövzu üçün sözlər hələ yüklənməyib.")
+                                                        vm.postMessage(com.example.i18n.UiLocalizer.wordsNotLoadedMsg(uiLanguage))
                                                     }
                                                 }
                                             },
@@ -1098,21 +1127,24 @@ private fun BulbulAppShell(
                                                             exampleSentence = v.exampleSentence,
                                                             exampleTranslationAz = v.exampleTranslationAz,
                                                             cefrLevel = v.cefrLevel,
-                                                            topic = v.topic
+                                                            topic = v.topic,
+                                                            translationEn = v.translationEn,
+                                                            translationRu = v.translationRu,
+                                                            translationDe = v.translationDe
                                                         )
                                                     }
                                                     if (studyItems.isNotEmpty()) {
                                                         val meta = TopicCatalogMeta.forTopic(studyItems.first().topic)
                                                         activeTopicPicker = TopicGameSession(
                                                             sessionKey = "${learningLanguage.code}_letter_$letter",
-                                                            titleAz = "\"$letter\" hərfi ilə sözlər",
-                                                            subtitleAz = "${studyItems.size} söz",
+                                                            titleAz = com.example.i18n.UiLocalizer.wordsStartingWithTitle(letter, uiLanguage),
+                                                            subtitleAz = "${studyItems.size} ${com.example.i18n.UiLocalizer.labels(uiLanguage).wordSingular}",
                                                             topicMeta = meta,
                                                             cefrLevel = studyItems.first().cefrLevel,
                                                             words = studyItems
                                                         )
                                                     } else {
-                                                        vm.postMessage("\"$letter\" hərfi üçün söz tapılmadı.")
+                                                        vm.postMessage(com.example.i18n.UiLocalizer.noWordsForLetterMsg(letter, uiLanguage))
                                                     }
                                                 }
                                             },
@@ -1192,12 +1224,12 @@ private fun BulbulAppShell(
                                                 val drill = CurriculumCatalog.buildWeakTopicsDrill(learningLanguage, lvl, topics, uiLanguage)
                                                 if (drill.isNotEmpty()) {
                                                     activeSession = ActiveExerciseSession(
-                                                        title = "Zəif Mövzuların Təkrarı (${lvl.code})",
+                                                        title = com.example.i18n.UiLocalizer.weakTopicsTitle(lvl.code, uiLanguage),
                                                         exercises = drill,
                                                         cefrLevel = lvl
                                                     )
                                                 } else {
-                                                    vm.postMessage("Bu mövzular üçün təkrar tapşırığı tapılmadı.")
+                                                    vm.postMessage(com.example.i18n.UiLocalizer.noExercisesYetMsg(uiLanguage))
                                                 }
                                             },
                                             onToggleReminder = { enabled ->

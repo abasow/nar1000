@@ -43,12 +43,30 @@ object AlphabetAndPhoneticsCatalog {
         LearningLanguage.EN -> englishLetters
         LearningLanguage.DE -> germanLetters
         LearningLanguage.RU -> russianLetters
+        LearningLanguage.TR -> StarterCoursesData.packs["tr"]?.letters.orEmpty()
+        LearningLanguage.ES -> StarterCoursesData.packs["es_es"]?.letters.orEmpty()
+        LearningLanguage.IT -> StarterCoursesData.packs["it"]?.letters.orEmpty()
+        LearningLanguage.EL -> GreekAlphabetData.letters
     }
 
     fun ruleGroupsFor(language: LearningLanguage): List<PhoneticRuleGroup> = when (language) {
         LearningLanguage.EN -> englishRuleGroups
         LearningLanguage.DE -> germanRuleGroups
         LearningLanguage.RU -> russianRuleGroups
+        LearningLanguage.TR -> {
+            val rules = TurkishFullCourseData.forCourseId("tr")?.rules
+                ?: StarterCoursesData.packs["tr"]?.rules.orEmpty()
+            buildGroups(rules, rules.map { it.groupKey }.distinct())
+        }
+        LearningLanguage.ES -> {
+            val rules = StarterCoursesData.packs["es_es"]?.rules.orEmpty()
+            buildGroups(rules, rules.map { it.groupKey }.distinct())
+        }
+        LearningLanguage.IT -> {
+            val rules = StarterCoursesData.packs["it"]?.rules.orEmpty()
+            buildGroups(rules, rules.map { it.groupKey }.distinct())
+        }
+        LearningLanguage.EL -> GreekAlphabetData.ruleGroups
     }
 
     fun totalRulesCount(language: LearningLanguage): Int =

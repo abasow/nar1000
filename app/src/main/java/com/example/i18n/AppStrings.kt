@@ -29,7 +29,11 @@ enum class LearningLanguage(
 ) {
     EN("en", "İngilis dili", "English", "Английский", "Englisch", "İngilizce", "Anglais", "Inglés", "Inglese", "en-US"),
     RU("ru", "Rus dili", "Russian", "Русский", "Russisch", "Rusça", "Russe", "Ruso", "Russo", "ru-RU"),
-    DE("de", "Alman dili", "German", "Немецкий", "Deutsch", "Almanca", "Allemand", "Alemán", "Tedesco", "de-DE");
+    DE("de", "Alman dili", "German", "Немецкий", "Deutsch", "Almanca", "Allemand", "Alemán", "Tedesco", "de-DE"),
+    TR("tr", "Türk dili", "Turkish", "Турецкий", "Türkisch", "Türkçe", "Turc", "Turco", "Turco", "tr-TR"),
+    ES("es", "İspan dili", "Spanish", "Испанский", "Spanisch", "İspanyolca", "Espagnol", "Español", "Spagnolo", "es-ES"),
+    IT("it", "İtalyan dili", "Italian", "Итальянский", "Italienisch", "İtalyanca", "Italien", "Italiano", "Italiano", "it-IT"),
+    EL("el", "Yunan dili", "Greek", "Греческий", "Griechisch", "Yunanca", "Grec", "Griego", "Greco", "el-GR");
 
     fun displayName(ui: UiLanguage): String = when (ui) {
         UiLanguage.AZ -> titleAz

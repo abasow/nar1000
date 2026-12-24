@@ -279,6 +279,17 @@ private fun alphabetForLanguage(lang: LearningLanguage): List<String> = when (la
         "К", "Л", "М", "Н", "О", "П", "Р", "С", "Т", "У", "Ф",
         "Х", "Ц", "Ч", "Ш", "Щ", "Э", "Ю", "Я"
     )
+    LearningLanguage.TR -> listOf(
+        "A", "B", "C", "Ç", "D", "E", "F", "G", "H", "I", "İ",
+        "J", "K", "L", "M", "N", "O", "Ö", "P", "R", "S", "Ş",
+        "T", "U", "Ü", "V", "Y", "Z"
+    )
+    LearningLanguage.ES -> ('A'..'Z').map { it.toString() } + listOf("Ñ")
+    LearningLanguage.IT -> listOf("A", "B", "C", "D", "E", "F", "G", "H", "I", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "Z")
+    LearningLanguage.EL -> listOf(
+        "Α", "Β", "Γ", "Δ", "Ε", "Ζ", "Η", "Θ", "Ι", "Κ", "Λ", "Μ",
+        "Ν", "Ξ", "Ο", "Π", "Ρ", "Σ", "Τ", "Υ", "Φ", "Χ", "Ψ", "Ω"
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -706,7 +717,7 @@ private fun WordDetailModal(
             }
             Spacer(Modifier.height(10.dp))
 
-            // Natural Human Voice Audio Bar (Gemini Neural TTS + Slow + Word-by-Word)
+            // Natural Human Voice Audio Bar (Edge TTS + Slow + Word-by-Word)
             NaturalAudioControlBar(
                 textToSpeak = word.word,
                 learningLanguage = learningLanguage,

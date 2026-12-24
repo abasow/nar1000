@@ -10,6 +10,7 @@ import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.NoCredentialException
 import com.example.R
+import com.example.core.isFirebaseConfigured
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
@@ -35,13 +36,20 @@ object AuthManager {
     private const val TAG = "Auth"
     private const val PRIMARY_ADMIN_EMAIL = "vorisstv@gmail.com"
 
-    suspend fun attemptSilentSignIn(context: Context): FirebaseUser? {
-        Firebase.auth.currentUser?.let { return it }
-        val clientId = try {
-            context.getString(R.string.default_web_client_id)
+    private fun getWebClientId(context: Context): String? {
+        val resId = context.resources.getIdentifier("default_web_client_id", "string", context.packageName)
+        if (resId == 0) return null
+        return try {
+            context.getString(resId).takeIf { it.isNotBlank() }
         } catch (_: Exception) {
-            return null
+            null
         }
+    }
+
+    suspend fun attemptSilentSignIn(context: Context): FirebaseUser? {
+        if (!isFirebaseConfigured(context)) return null
+        Firebase.auth.currentUser?.let { return it }
+        val clientId = getWebClientId(context) ?: return null
         val credentialManager = CredentialManager.create(context)
         val googleIdOption = GetGoogleIdOption.Builder()
             .setFilterByAuthorizedAccounts(true)
@@ -72,11 +80,11 @@ object AuthManager {
     }
 
     suspend fun signInWithGoogleInteractive(activity: Activity): AuthResultState {
-        val clientId = try {
-            activity.getString(R.string.default_web_client_id)
-        } catch (_: Exception) {
-            return AuthResultState.Error("Google Sign-In configuration missing: default_web_client_id not found")
+        if (!isFirebaseConfigured(activity)) {
+            return AuthResultState.Error("Firebase configuration missing (google-services.json). Continue in Guest Mode.")
         }
+        val clientId = getWebClientId(activity)
+            ?: return AuthResultState.Error("Google Sign-In configuration missing: default_web_client_id not found")
         val credentialManager = CredentialManager.create(activity)
         val signInOption = GetSignInWithGoogleOption.Builder(serverClientId = clientId).build()
         val request = GetCredentialRequest.Builder()
@@ -121,7 +129,9 @@ object AuthManager {
             } catch (e: Exception) {
                 Log.w(TAG, "Failed to clear credential state: ${e.message}")
             } finally {
-                Firebase.auth.signOut()
+                if (isFirebaseConfigured(context)) {
+                    runCatching { Firebase.auth.signOut() }
+                }
             }
         }
     }
@@ -130,7 +140,7 @@ object AuthManager {
         activity: Activity?,
         cloudCleanup: suspend (uid: String) -> Unit
     ): Result<Unit> {
-        val user = Firebase.auth.currentUser
+        val user = runCatching { Firebase.auth.currentUser }.getOrNull()
             ?: return Result.failure(IllegalStateException("No signed-in user."))
 
         return try {
@@ -139,11 +149,7 @@ object AuthManager {
             val isStaleSession = (System.currentTimeMillis() - lastSignIn) > 4 * 60_000L
 
             if (isStaleSession && activity != null) {
-                val clientId = try {
-                    activity.getString(R.string.default_web_client_id)
-                } catch (_: Exception) {
-                    null
-                }
+                val clientId = getWebClientId(activity)
                 if (clientId != null) {
                     val credentialManager = CredentialManager.create(activity)
                     val option = GetSignInWithGoogleOption.Builder(serverClientId = clientId).build()
@@ -190,6 +196,7 @@ object AuthManager {
         if (user.email.equals(PRIMARY_ADMIN_EMAIL, ignoreCase = true) && user.isEmailVerified) {
             return true
         }
+        if (!isFirebaseConfigured(context)) return false
         return try {
             val db = FirebaseFirestore.getInstance(context.applicationContext.getString(R.string.firestore_database_id))
             val doc = db.collection("admins").document(user.uid).get().await()

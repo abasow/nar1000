@@ -55,6 +55,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.LocalFireDepartment
@@ -166,6 +167,10 @@ fun LearnTopHeaderHud(
         LearningLanguage.EN -> "🇬🇧"
         LearningLanguage.DE -> "🇩🇪"
         LearningLanguage.RU -> "🇷🇺"
+        LearningLanguage.TR -> "🇹🇷"
+        LearningLanguage.ES -> "🇪🇸"
+        LearningLanguage.IT -> "🇮🇹"
+        LearningLanguage.EL -> "🇬🇷"
     }
 
     Surface(
@@ -988,7 +993,54 @@ fun VideoPlayerOverlay(
             }
             Spacer(Modifier.height(8.dp))
 
-            if (!isOnline) {
+            if (video.youtubeId.isBlank()) {
+                BulbulCard(modifier = Modifier.fillMaxWidth(), borderColor = SkyAzure.copy(alpha = 0.6f)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.GraphicEq, contentDescription = null, tint = SkyAzure)
+                            Spacer(Modifier.width(10.dp))
+                            Text(
+                                text = when (uiLanguage) {
+                                    UiLanguage.AZ -> "İnteraktiv audio dərs (Edge TTS)"
+                                    UiLanguage.EN -> "Interactive audio lesson (Edge TTS)"
+                                    UiLanguage.RU -> "Интерактивный аудиоурок (Edge TTS)"
+                                    UiLanguage.DE -> "Interaktive Audiolektion (Edge TTS)"
+                                    UiLanguage.TR -> "Etkileşimli sesli ders (Edge TTS)"
+                                    UiLanguage.FR -> "Leçon audio interactive (Edge TTS)"
+                                    UiLanguage.ES -> "Lección de audio interactiva (Edge TTS)"
+                                    UiLanguage.IT -> "Lezione audio interattiva (Edge TTS)"
+                                },
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        Text(
+                            text = when (uiLanguage) {
+                                UiLanguage.AZ -> "Cümlələri normal və ya yavaş sürətlə dinləyin, sonra aşağıdakı tapşırığı tamamlayın."
+                                UiLanguage.EN -> "Listen at normal or slow speed, then complete the exercise below."
+                                UiLanguage.RU -> "Слушайте фразы в обычном или медленном темпе, затем выполните задание ниже."
+                                UiLanguage.DE -> "Höre die Sätze normal oder langsam an und löse anschließend die Aufgabe unten."
+                                UiLanguage.TR -> "Cümleleri normal veya yavaş hızda dinleyin, ardından aşağıdaki alıştırmayı tamamlayın."
+                                UiLanguage.FR -> "Écoutez les phrases à vitesse normale ou lente, puis faites l'exercice ci-dessous."
+                                UiLanguage.ES -> "Escucha las frases a velocidad normal o lenta y luego completa el ejercicio de abajo."
+                                UiLanguage.IT -> "Ascolta le frasi a velocità normale o lenta, poi completa l'esercizio qui sotto."
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            AssistChip(
+                                onClick = {
+                                    val combined = video.cues.joinToString(". ") { it.text }
+                                    audioManager.speak(combined, learningLanguage, 0.72f)
+                                },
+                                label = { Text("0.7x") },
+                                leadingIcon = { Icon(Icons.Default.SlowMotionVideo, null, Modifier.size(16.dp)) }
+                            )
+                        }
+                    }
+                }
+            } else if (!isOnline) {
                 BulbulCard(modifier = Modifier.fillMaxWidth(), borderColor = BerryCoral) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.CloudOff, null, tint = BerryCoral)

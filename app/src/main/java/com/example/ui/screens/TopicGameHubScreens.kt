@@ -705,7 +705,7 @@ fun SleekVocabFlashcardOverlay(
                 // Centered Azerbaijani Translation + floating blue play circle on right
                 Box(modifier = Modifier.fillMaxWidth()) {
                     Text(
-                        text = item.translationAz.ifBlank { item.targetText },
+                        text = item.translation(uiLanguage).ifBlank { item.targetText },
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
@@ -723,7 +723,7 @@ fun SleekVocabFlashcardOverlay(
                             .testTag("flashcard_play_btn")
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Icon(Icons.Default.PlayArrow, contentDescription = "Dinlə", tint = Color.White, modifier = Modifier.size(28.dp))
+                            Icon(Icons.Default.PlayArrow, contentDescription = l.listen, tint = Color.White, modifier = Modifier.size(28.dp))
                         }
                     }
                 }
@@ -742,7 +742,7 @@ fun SleekVocabFlashcardOverlay(
                     ) {
                         if (item.partOfSpeech.isNotBlank()) {
                             Text(
-                                text = item.partOfSpeech,
+                                text = UiLocalizer.localizePartOfSpeech(item.partOfSpeech, uiLanguage),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontStyle = FontStyle.Italic,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -925,7 +925,7 @@ fun TopicMatchPairsOverlay(
     val l = remember(uiLanguage) { UiLocalizer.labels(uiLanguage) }
     val pairs = remember(session.sessionKey) { session.words.shuffled().take(6) }
     val leftItems = remember(pairs) { pairs.map { it.id to it.targetText }.shuffled() }
-    val rightItems = remember(pairs) { pairs.map { it.id to it.translationAz.ifBlank { it.targetText } }.shuffled() }
+    val rightItems = remember(pairs, uiLanguage) { pairs.map { it.id to it.translation(uiLanguage).ifBlank { it.targetText } }.shuffled() }
 
     val matchedIds = remember(session.sessionKey) { mutableStateListOf<String>() }
     var selectedLeftId by remember { mutableStateOf<String?>(null) }
@@ -1109,7 +1109,7 @@ object TopicExerciseBuilder {
         maxQuestions: Int = 10,
         uiLanguage: UiLanguage = UiLanguage.AZ
     ): List<ExerciseItem> {
-        val pool = session.words.filter { it.targetText.isNotBlank() && it.translationAz.isNotBlank() }
+        val pool = session.words.filter { it.targetText.isNotBlank() && it.translation(uiLanguage).isNotBlank() }
         if (pool.isEmpty()) return emptyList()
         val chosen = pool.shuffled().take(maxQuestions)
 
@@ -1124,10 +1124,11 @@ object TopicExerciseBuilder {
                 )[idx % 5]
             } else mode
 
+            val locTrans = item.translation(uiLanguage)
             val azDistractors = pool
-                .filter { it.id != item.id && !it.translationAz.equals(item.translationAz, ignoreCase = true) }
+                .filter { it.id != item.id && !it.translation(uiLanguage).equals(locTrans, ignoreCase = true) }
                 .shuffled()
-                .map { it.translationAz }
+                .map { it.translation(uiLanguage) }
                 .distinct()
                 .take(3)
             val targetDistractors = pool
@@ -1144,19 +1145,19 @@ object TopicExerciseBuilder {
                         id = "${session.sessionKey}_cw_$idx",
                         type = ExerciseType.MULTIPLE_CHOICE,
                         itemId = item.id,
-                        promptMap = UiLanguage.entries.associateWith { UiLocalizer.promptChooseWord(item.translationAz, it) },
-                        targetText = item.translationAz,
+                        promptMap = UiLanguage.entries.associateWith { UiLocalizer.promptChooseWord(item.translation(it), it) },
+                        targetText = locTrans,
                         audioText = item.targetText,
                         options = opts,
                         correctAnswer = item.targetText,
-                        explanationMap = UiLocalizer.allUiMap("${item.targetText} — ${item.translationAz}"),
+                        explanationMap = UiLanguage.entries.associateWith { "${item.targetText} — ${item.translation(it)}" },
                         topic = item.topic,
                         cefrLevel = item.cefrLevel
                     )
                 }
 
                 TopicGameMode.LISTEN_SELECT -> {
-                    val opts = (listOf(item.translationAz) + azDistractors).distinct().shuffled()
+                    val opts = (listOf(locTrans) + azDistractors).distinct().shuffled()
                     ExerciseItem(
                         id = "${session.sessionKey}_ls_$idx",
                         type = ExerciseType.LISTENING_SELECT,
@@ -1165,15 +1166,15 @@ object TopicExerciseBuilder {
                         targetText = item.targetText,
                         audioText = item.targetText,
                         options = opts,
-                        correctAnswer = item.translationAz,
-                        explanationMap = UiLocalizer.allUiMap("${item.targetText} — ${item.translationAz}"),
+                        correctAnswer = locTrans,
+                        explanationMap = UiLanguage.entries.associateWith { "${item.targetText} — ${item.translation(it)}" },
                         topic = item.topic,
                         cefrLevel = item.cefrLevel
                     )
                 }
 
                 TopicGameMode.FIND_VISUAL -> {
-                    val opts = (listOf(item.translationAz) + azDistractors).distinct().shuffled()
+                    val opts = (listOf(locTrans) + azDistractors).distinct().shuffled()
                     ExerciseItem(
                         id = "${session.sessionKey}_fv_$idx",
                         type = ExerciseType.MULTIPLE_CHOICE,
@@ -1184,8 +1185,8 @@ object TopicExerciseBuilder {
                         targetText = "${session.topicMeta.emoji}  ${item.targetText}",
                         audioText = item.targetText,
                         options = opts,
-                        correctAnswer = item.translationAz,
-                        explanationMap = UiLocalizer.allUiMap("${item.targetText} — ${item.translationAz}"),
+                        correctAnswer = locTrans,
+                        explanationMap = UiLanguage.entries.associateWith { "${item.targetText} — ${item.translation(it)}" },
                         topic = item.topic,
                         cefrLevel = item.cefrLevel
                     )
@@ -1199,13 +1200,13 @@ object TopicExerciseBuilder {
                         type = ExerciseType.SPELLING_INPUT,
                         itemId = item.id,
                         promptMap = UiLanguage.entries.associateWith {
-                            UiLocalizer.promptCompleteWord(masked, item.translationAz, it)
+                            UiLocalizer.promptCompleteWord(masked, item.translation(it), it)
                         },
                         targetText = masked,
                         audioText = item.targetText,
                         options = opts,
                         correctAnswer = item.targetText,
-                        explanationMap = UiLocalizer.allUiMap("${item.targetText} — ${item.translationAz}"),
+                        explanationMap = UiLanguage.entries.associateWith { "${item.targetText} — ${item.translation(it)}" },
                         topic = item.topic,
                         cefrLevel = item.cefrLevel,
                         mcqOptions = opts,
@@ -1220,13 +1221,13 @@ object TopicExerciseBuilder {
                         type = ExerciseType.DICTATION,
                         itemId = item.id,
                         promptMap = UiLanguage.entries.associateWith {
-                            UiLocalizer.promptListenWrite(item.translationAz, it)
+                            UiLocalizer.promptListenWrite(item.translation(it), it)
                         },
-                        targetText = item.translationAz,
+                        targetText = locTrans,
                         audioText = item.targetText,
                         options = opts,
                         correctAnswer = item.targetText,
-                        explanationMap = UiLocalizer.allUiMap("${item.targetText} — ${item.translationAz}"),
+                        explanationMap = UiLanguage.entries.associateWith { "${item.targetText} — ${item.translation(it)}" },
                         topic = item.topic,
                         cefrLevel = item.cefrLevel,
                         mcqOptions = opts
@@ -1234,7 +1235,7 @@ object TopicExerciseBuilder {
                 }
 
                 else -> {
-                    val opts = (listOf(item.translationAz) + azDistractors).distinct().shuffled()
+                    val opts = (listOf(locTrans) + azDistractors).distinct().shuffled()
                     ExerciseItem(
                         id = "${session.sessionKey}_def_$idx",
                         type = ExerciseType.MULTIPLE_CHOICE,
@@ -1243,8 +1244,8 @@ object TopicExerciseBuilder {
                         targetText = "${session.topicMeta.title(uiLanguage)} • ${item.targetText}",
                         audioText = item.targetText,
                         options = opts,
-                        correctAnswer = item.translationAz,
-                        explanationMap = UiLocalizer.allUiMap("${item.targetText} — ${item.translationAz}"),
+                        correctAnswer = locTrans,
+                        explanationMap = UiLanguage.entries.associateWith { "${item.targetText} — ${item.translation(it)}" },
                         topic = item.topic,
                         cefrLevel = item.cefrLevel
                     )

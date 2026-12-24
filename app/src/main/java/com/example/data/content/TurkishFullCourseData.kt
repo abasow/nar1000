@@ -131,7 +131,7 @@ object TurkishFullCourseData {
     val turkishVocabulary: List<StructuredVocabEntry> = listOf(
         // A1 — Core Everyday (36 verified words)
         StructuredVocabEntry("Merhaba", "Salam", "/meɾhaˈba/", "👋", "A1", "Salamlaşma", "Merhaba, nasılsın?", "Salam, necəsən?"),
-        StructuredVocabEntry("Günaydın", "Sabahınız xeyir", "/ɟynajˈdɯn/", "🌅", "A1", "Salamlaşma", "Günaydın, iyi sabahlar!", "Sabahınız xeyir, xoş səhərlər!"),
+        StructuredVocabEntry("Günaydın", "Sabahınız xeyir", "/ɡyˈnajdɯn/", "🌅", "A1", "Salamlaşma", "Günaydın, iyi sabahlar!", "Sabahınız xeyir, xoş səhərlər!"),
         StructuredVocabEntry("İyi akşamlar", "Axşamınız xeyir", "/iˈji akʃamˈɫaɾ/", "🌆", "A1", "Salamlaşma", "İyi akşamlar, hoş geldiniz.", "Axşamınız xeyir, xoş gəlmisiniz."),
         StructuredVocabEntry("Hoşça kal", "Sağ ol (qalan şəxsə)", "/ˈhoʃtʃa kaɫ/", "👋", "A1", "Salamlaşma", "Hoşça kal, yarın görüşürüz!", "Sağ ol, sabah görüşərik!"),
         StructuredVocabEntry("Teşekkür ederim", "Təşəkkür edirəm", "/teʃecˈcyɾ edeˈɾim/", "🙏", "A1", "Nəzakət", "Yardımınız için teşekkür ederim.", "Köməyiniz üçün təşəkkür edirəm."),

@@ -103,7 +103,7 @@ fun NaturalAudioControlBar(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                if (audioStatus.activeSource == AudioSourceKind.NEURAL_AI) {
+                if (audioStatus.activeSource == AudioSourceKind.LOCAL_ASSET) {
                     Surface(
                         color = EmeraldPrimary.copy(alpha = 0.14f),
                         shape = RoundedCornerShape(8.dp)
@@ -115,7 +115,7 @@ fun NaturalAudioControlBar(
                             Icon(Icons.Default.AutoAwesome, null, Modifier.size(14.dp), tint = EmeraldPrimary)
                             Spacer(Modifier.width(4.dp))
                             Text(
-                                text = if (audioStatus.isSynthesizing) "AI Səs hazırlanır..." else "Neural AI Səs",
+                                text = "MP3 Audio",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = EmeraldPrimary,
                                 fontWeight = FontWeight.Bold
@@ -144,6 +144,15 @@ fun NaturalAudioControlBar(
                     )
                 }
             }
+        }
+
+        audioStatus.errorMessage?.let { errMsg ->
+            Text(
+                text = errMsg,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.testTag("audio_error_text")
+            )
         }
     }
 }

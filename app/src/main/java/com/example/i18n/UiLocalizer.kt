@@ -1635,4 +1635,278 @@ object UiLocalizer {
 
     fun allUiMap(value: String): Map<UiLanguage, String> =
         UiLanguage.entries.associateWith { value }
+
+    fun localizePartOfSpeech(raw: String, ui: UiLanguage): String {
+        val key = raw.trim().lowercase()
+        return when (key) {
+            "isim", "noun" -> when (ui) {
+                UiLanguage.AZ -> "isim"
+                UiLanguage.EN -> "noun"
+                UiLanguage.RU -> "сущ."
+                UiLanguage.DE -> "Nomen"
+                UiLanguage.TR -> "isim"
+                UiLanguage.FR -> "nom"
+                UiLanguage.ES -> "sust."
+                UiLanguage.IT -> "sost."
+            }
+            "fel", "verb" -> when (ui) {
+                UiLanguage.AZ -> "fel"
+                UiLanguage.EN -> "verb"
+                UiLanguage.RU -> "глаг."
+                UiLanguage.DE -> "Verb"
+                UiLanguage.TR -> "fiil"
+                UiLanguage.FR -> "verbe"
+                UiLanguage.ES -> "verbo"
+                UiLanguage.IT -> "verbo"
+            }
+            "sifət", "adj", "adjective" -> when (ui) {
+                UiLanguage.AZ -> "sifət"
+                UiLanguage.EN -> "adj."
+                UiLanguage.RU -> "прил."
+                UiLanguage.DE -> "Adj."
+                UiLanguage.TR -> "sıfat"
+                UiLanguage.FR -> "adj."
+                UiLanguage.ES -> "adj."
+                UiLanguage.IT -> "agg."
+            }
+            "zərf", "adv", "adverb" -> when (ui) {
+                UiLanguage.AZ -> "zərf"
+                UiLanguage.EN -> "adverb"
+                UiLanguage.RU -> "нареч."
+                UiLanguage.DE -> "Adverb"
+                UiLanguage.TR -> "zarf"
+                UiLanguage.FR -> "adv."
+                UiLanguage.ES -> "adv."
+                UiLanguage.IT -> "avv."
+            }
+            "ifadə", "phrase", "expression" -> when (ui) {
+                UiLanguage.AZ -> "ifadə"
+                UiLanguage.EN -> "phrase"
+                UiLanguage.RU -> "фраза"
+                UiLanguage.DE -> "Ausdruck"
+                UiLanguage.TR -> "ifade"
+                UiLanguage.FR -> "expression"
+                UiLanguage.ES -> "frase"
+                UiLanguage.IT -> "frase"
+            }
+            "sual", "question" -> when (ui) {
+                UiLanguage.AZ -> "sual"
+                UiLanguage.EN -> "question"
+                UiLanguage.RU -> "вопрос"
+                UiLanguage.DE -> "Frage"
+                UiLanguage.TR -> "soru"
+                UiLanguage.FR -> "question"
+                UiLanguage.ES -> "pregunta"
+                UiLanguage.IT -> "domanda"
+            }
+            "əvəzlik", "pronoun" -> when (ui) {
+                UiLanguage.AZ -> "əvəzlik"
+                UiLanguage.EN -> "pronoun"
+                UiLanguage.RU -> "мест."
+                UiLanguage.DE -> "Pronomen"
+                UiLanguage.TR -> "zamir"
+                UiLanguage.FR -> "pronom"
+                UiLanguage.ES -> "pronombre"
+                UiLanguage.IT -> "pronome"
+            }
+            "say", "number", "numeral" -> when (ui) {
+                UiLanguage.AZ -> "say"
+                UiLanguage.EN -> "number"
+                UiLanguage.RU -> "числ."
+                UiLanguage.DE -> "Zahl"
+                UiLanguage.TR -> "sayı"
+                UiLanguage.FR -> "nombre"
+                UiLanguage.ES -> "número"
+                UiLanguage.IT -> "numero"
+            }
+            "bağlayıcı", "conjunction" -> when (ui) {
+                UiLanguage.AZ -> "bağlayıcı"
+                UiLanguage.EN -> "conjunction"
+                UiLanguage.RU -> "союз"
+                UiLanguage.DE -> "Konj."
+                UiLanguage.TR -> "bağlaç"
+                UiLanguage.FR -> "conj."
+                UiLanguage.ES -> "conj."
+                UiLanguage.IT -> "cong."
+            }
+            "qoşma", "preposition", "prep" -> when (ui) {
+                UiLanguage.AZ -> "qoşma"
+                UiLanguage.EN -> "prep."
+                UiLanguage.RU -> "предлог"
+                UiLanguage.DE -> "Präp."
+                UiLanguage.TR -> "edat"
+                UiLanguage.FR -> "prép."
+                UiLanguage.ES -> "prep."
+                UiLanguage.IT -> "prep."
+            }
+            else -> raw
+        }
+    }
+
+    fun weakTopicsTitle(cefrCode: String, ui: UiLanguage): String = when (ui) {
+        UiLanguage.AZ -> "Zəif Mövzuların Təkrarı ($cefrCode)"
+        UiLanguage.EN -> "Weak Topics Review ($cefrCode)"
+        UiLanguage.RU -> "Повторение слабых тем ($cefrCode)"
+        UiLanguage.DE -> "Schwache Themen üben ($cefrCode)"
+        UiLanguage.TR -> "Zayıf Konuları Tekrarla ($cefrCode)"
+        UiLanguage.FR -> "Révision des points faibles ($cefrCode)"
+        UiLanguage.ES -> "Repaso de temas débiles ($cefrCode)"
+        UiLanguage.IT -> "Ripasso argomenti deboli ($cefrCode)"
+    }
+
+    fun gameCompletedToast(correct: Int, total: Int, xp: Int, ui: UiLanguage): String = when (ui) {
+        UiLanguage.AZ -> "Oyun tamamlandı! $correct/$total (+$xp XP)"
+        UiLanguage.EN -> "Game completed! $correct/$total (+$xp XP)"
+        UiLanguage.RU -> "Игра завершена! $correct/$total (+$xp XP)"
+        UiLanguage.DE -> "Spiel abgeschlossen! $correct/$total (+$xp XP)"
+        UiLanguage.TR -> "Oyun tamamlandı! $correct/$total (+$xp XP)"
+        UiLanguage.FR -> "Jeu terminé ! $correct/$total (+$xp XP)"
+        UiLanguage.ES -> "¡Juego completado! $correct/$total (+$xp XP)"
+        UiLanguage.IT -> "Gioco completato! $correct/$total (+$xp XP)"
+    }
+
+    fun checkpointResultToast(passed: Boolean, pct: Int, ui: UiLanguage): String = if (passed) {
+        when (ui) {
+            UiLanguage.AZ -> "Yoxlama məntəqəsi keçildi! ($pct%)"
+            UiLanguage.EN -> "Checkpoint passed! ($pct%)"
+            UiLanguage.RU -> "Контрольная точка пройдена! ($pct%)"
+            UiLanguage.DE -> "Checkpunkt bestanden! ($pct%)"
+            UiLanguage.TR -> "Kontrol noktası geçildi! ($pct%)"
+            UiLanguage.FR -> "Étape validée ! ($pct%)"
+            UiLanguage.ES -> "¡Punto de control superado! ($pct%)"
+            UiLanguage.IT -> "Checkpoint superato! ($pct%)"
+        }
+    } else {
+        when (ui) {
+            UiLanguage.AZ -> "Yoxlama məntəqəsi: $pct% — 70%+ hədəfləyin"
+            UiLanguage.EN -> "Checkpoint: $pct% — aim for 70%+"
+            UiLanguage.RU -> "Контрольная точка: $pct% — цель 70%+"
+            UiLanguage.DE -> "Checkpunkt: $pct% — Ziel 70%+"
+            UiLanguage.TR -> "Kontrol noktası: $pct% — hedef %70+"
+            UiLanguage.FR -> "Étape : $pct% — visez 70%+"
+            UiLanguage.ES -> "Control: $pct% — objetivo 70%+"
+            UiLanguage.IT -> "Checkpoint: $pct% — obiettivo 70%+"
+        }
+    }
+
+    fun wordsNotLoadedMsg(ui: UiLanguage): String = when (ui) {
+        UiLanguage.AZ -> "Bu mövzu üçün sözlər hələ yüklənməyib."
+        UiLanguage.EN -> "Words for this topic are not loaded yet."
+        UiLanguage.RU -> "Слова для этой темы ещё не загружены."
+        UiLanguage.DE -> "Wörter für dieses Thema sind noch nicht geladen."
+        UiLanguage.TR -> "Bu konu için kelimeler henüz yüklenmedi."
+        UiLanguage.FR -> "Les mots de ce thème ne sont pas encore chargés."
+        UiLanguage.ES -> "Las palabras de este tema aún no están cargadas."
+        UiLanguage.IT -> "Le parole di questo tema non sono ancora caricate."
+    }
+
+    fun wordsStartingWithTitle(letter: String, ui: UiLanguage): String = when (ui) {
+        UiLanguage.AZ -> "\"$letter\" hərfi ilə sözlər"
+        UiLanguage.EN -> "Words starting with \"$letter\""
+        UiLanguage.RU -> "Слова на букву «$letter»"
+        UiLanguage.DE -> "Wörter mit „$letter“"
+        UiLanguage.TR -> "\"$letter\" harfiyle kelimeler"
+        UiLanguage.FR -> "Mots commençant par « $letter »"
+        UiLanguage.ES -> "Palabras con \"$letter\""
+        UiLanguage.IT -> "Parole con \"$letter\""
+    }
+
+    fun noWordsForLetterMsg(letter: String, ui: UiLanguage): String = when (ui) {
+        UiLanguage.AZ -> "\"$letter\" hərfi üçün söz tapılmadı."
+        UiLanguage.EN -> "No words found for \"$letter\"."
+        UiLanguage.RU -> "Слова на букву «$letter» не найдены."
+        UiLanguage.DE -> "Keine Wörter für „$letter“ gefunden."
+        UiLanguage.TR -> "\"$letter\" harfi için kelime bulunamadı."
+        UiLanguage.FR -> "Aucun mot trouvé pour « $letter »."
+        UiLanguage.ES -> "No se encontraron palabras con \"$letter\"."
+        UiLanguage.IT -> "Nessuna parola trovata per \"$letter\"."
+    }
+
+    fun noExercisesYetMsg(ui: UiLanguage): String = when (ui) {
+        UiLanguage.AZ -> "Hazırda tapşırıq yoxdur."
+        UiLanguage.EN -> "No exercises available right now."
+        UiLanguage.RU -> "Сейчас нет доступных упражнений."
+        UiLanguage.DE -> "Derzeit keine Übungen verfügbar."
+        UiLanguage.TR -> "Şu anda alıştırma bulunmuyor."
+        UiLanguage.FR -> "Aucun exercice disponible pour le moment."
+        UiLanguage.ES -> "No hay ejercicios disponibles ahora."
+        UiLanguage.IT -> "Nessun esercizio disponibile al momento."
+    }
+
+    fun weakTopicsHint(ui: UiLanguage): String = when (ui) {
+        UiLanguage.AZ -> "Zəif mövzular (Təkrar tövsiyə olunur):"
+        UiLanguage.EN -> "Weak topics (Review recommended):"
+        UiLanguage.RU -> "Слабые темы (Рекомендуем повторить):"
+        UiLanguage.DE -> "Schwache Themen (Wiederholung empfohlen):"
+        UiLanguage.TR -> "Zayıf konular (Tekrar önerilir):"
+        UiLanguage.FR -> "Points faibles (Révision conseillée) :"
+        UiLanguage.ES -> "Temas débiles (Se recomienda repasar):"
+        UiLanguage.IT -> "Argomenti deboli (Ripasso consigliato):"
+    }
+
+    fun reviewWeakTopicsBtn(ui: UiLanguage): String = when (ui) {
+        UiLanguage.AZ -> "Zəif mövzuları təkrarla"
+        UiLanguage.EN -> "Review Weak Topics"
+        UiLanguage.RU -> "Повторить слабые темы"
+        UiLanguage.DE -> "Schwache Themen üben"
+        UiLanguage.TR -> "Zayıf konuları tekrarla"
+        UiLanguage.FR -> "Réviser les points faibles"
+        UiLanguage.ES -> "Repasar temas débiles"
+        UiLanguage.IT -> "Ripassa argomenti deboli"
+    }
+
+    fun lessonObjectiveLabel(ui: UiLanguage): String = when (ui) {
+        UiLanguage.AZ -> "Dərsin Məqsədi"
+        UiLanguage.EN -> "Lesson Objective"
+        UiLanguage.RU -> "Цель урока"
+        UiLanguage.DE -> "Lernziel"
+        UiLanguage.TR -> "Dersin Amacı"
+        UiLanguage.FR -> "Objectif de la leçon"
+        UiLanguage.ES -> "Objetivo de la lección"
+        UiLanguage.IT -> "Obiettivo della lezione"
+    }
+
+    fun keyWordsPronunciationLabel(ui: UiLanguage): String = when (ui) {
+        UiLanguage.AZ -> "Əsas Sözlər və Tələffüz"
+        UiLanguage.EN -> "Key Words & Pronunciation"
+        UiLanguage.RU -> "Ключевые слова и произношение"
+        UiLanguage.DE -> "Schlüsselwörter & Aussprache"
+        UiLanguage.TR -> "Temel Kelimeler ve Telaffuz"
+        UiLanguage.FR -> "Mots clés et prononciation"
+        UiLanguage.ES -> "Palabras clave y pronunciación"
+        UiLanguage.IT -> "Parole chiave e pronuncia"
+    }
+
+    fun startExercisesBtn(ui: UiLanguage): String = when (ui) {
+        UiLanguage.AZ -> "Tapşırıqlara Başla"
+        UiLanguage.EN -> "Start Exercises"
+        UiLanguage.RU -> "Начать упражнения"
+        UiLanguage.DE -> "Übungen starten"
+        UiLanguage.TR -> "Alıştırmalara Başla"
+        UiLanguage.FR -> "Commencer les exercices"
+        UiLanguage.ES -> "Comenzar ejercicios"
+        UiLanguage.IT -> "Inizia gli esercizi"
+    }
+
+    fun dictationPlaceholder(ui: UiLanguage): String = when (ui) {
+        UiLanguage.AZ -> "Eşitdiyini yaz..."
+        UiLanguage.EN -> "Type what you hear..."
+        UiLanguage.RU -> "Напишите услышанное..."
+        UiLanguage.DE -> "Schreib, was du hörst..."
+        UiLanguage.TR -> "Duyduğunu yaz..."
+        UiLanguage.FR -> "Écrivez ce que vous entendez..."
+        UiLanguage.ES -> "Escribe lo que escuchas..."
+        UiLanguage.IT -> "Scrivi ciò che senti..."
+    }
+
+    fun shortWritingPlaceholder(ui: UiLanguage): String = when (ui) {
+        UiLanguage.AZ -> "Qısa cümlə yaz..."
+        UiLanguage.EN -> "Write a short sentence..."
+        UiLanguage.RU -> "Напишите короткое предложение..."
+        UiLanguage.DE -> "Schreib einen kurzen Satz..."
+        UiLanguage.TR -> "Kısa bir cümle yaz..."
+        UiLanguage.FR -> "Écrivez une phrase courte..."
+        UiLanguage.ES -> "Escribe una frase corta..."
+        UiLanguage.IT -> "Scrivi una breve frase..."
+    }
 }

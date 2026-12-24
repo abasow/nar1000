@@ -199,6 +199,10 @@ fun AlphabetAndRulesTabView(
             LearningLanguage.EN -> "A"
             LearningLanguage.DE -> "Ä"
             LearningLanguage.RU -> "А"
+            LearningLanguage.TR -> "Ğ"
+            LearningLanguage.ES -> "Ñ"
+            LearningLanguage.IT -> "C"
+            LearningLanguage.EL -> "Ω"
         }
     }
 
