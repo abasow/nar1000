@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,33 +24,41 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.HistoryEdu
+import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Translate
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -60,13 +69,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.core.AudioSourceKind
 import com.example.core.AudioSpeechManager
 import com.example.core.PronunciationResult
 import com.example.data.content.CurriculumCatalog
@@ -81,17 +95,35 @@ import com.example.ui.components.BulbulCard
 import com.example.ui.components.BulbulMascot
 import com.example.ui.components.BulbulTactileButton
 import com.example.ui.components.MascotEmotion
+import com.example.ui.components.NaturalAudioControlBar
 import com.example.ui.theme.AmberGoldDark
 import com.example.ui.theme.BerryCoral
 import com.example.ui.theme.EmeraldContainerLight
+import com.example.ui.theme.EmeraldDark
 import com.example.ui.theme.EmeraldPrimary
 import com.example.ui.theme.FlameOrange
 import com.example.ui.theme.RoyalPurple
+import com.example.ui.theme.RoyalPurpleDark
 import com.example.ui.theme.SkyAzure
 import com.example.ui.theme.SkyAzureDark
 import com.example.viewmodel.PracticeAiViewModel
 import com.example.viewmodel.RoleplayUiState
 import com.example.viewmodel.SpeechCoachUiState
+
+private data class PracticeTabSpec(
+    val label: String,
+    val icon: ImageVector,
+    val tint: Color
+)
+
+private data class QuizModeCardSpec(
+    val mode: String,
+    val title: String,
+    val subtitle: String,
+    val badgeText: String?,
+    val icon: ImageVector,
+    val tint: Color
+)
 
 @Composable
 fun PracticeTabScreen(
@@ -108,18 +140,35 @@ fun PracticeTabScreen(
     var subTab by remember { mutableIntStateOf(0) }
 
     val tabs = listOf(
-        strings.quizzesTitle,
-        strings.speakingSection,
-        strings.aiDialogueSection
+        PracticeTabSpec(strings.quizzesTitle, Icons.Default.Quiz, FlameOrange),
+        PracticeTabSpec(strings.speakingSection, Icons.Default.Mic, SkyAzure),
+        PracticeTabSpec(strings.aiDialogueSection, Icons.Default.Forum, RoyalPurple)
     )
 
     Column(modifier = Modifier.fillMaxSize()) {
-        ScrollableTabRow(selectedTabIndex = subTab, edgePadding = 12.dp) {
-            tabs.forEachIndexed { idx, label ->
+        TabRow(selectedTabIndex = subTab) {
+            tabs.forEachIndexed { idx, spec ->
+                val selected = subTab == idx
                 Tab(
-                    selected = subTab == idx,
+                    selected = selected,
                     onClick = { subTab = idx },
-                    text = { Text(label, fontWeight = FontWeight.Bold) },
+                    icon = {
+                        Icon(
+                            imageVector = spec.icon,
+                            contentDescription = spec.label,
+                            tint = if (selected) spec.tint else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    },
+                    text = {
+                        Text(
+                            text = spec.label,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            color = if (selected) spec.tint else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    },
                     modifier = Modifier.testTag("practice_subtab_$idx")
                 )
             }
@@ -160,12 +209,54 @@ private fun QuizzesHubView(
     }
 
     val quizModes = listOf(
-        Triple("quick", strings.quickQuiz, Icons.Default.Bolt to FlameOrange),
-        Triple("daily", strings.dailyQuiz, Icons.Default.CalendarToday to EmeraldPrimary),
-        Triple("vocab", strings.vocabularyQuiz, Icons.Default.Translate to SkyAzure),
-        Triple("mistakes", "${strings.mistakeReview} ($mistakeCount)", Icons.Default.HistoryEdu to BerryCoral),
-        Triple("adaptive", strings.adaptiveQuiz, Icons.Default.Psychology to RoyalPurple),
-        Triple("exam", "${strings.cefrExam} (${scopeInfo.effectiveCefr.code} • 50)", Icons.Default.School to AmberGoldDark)
+        QuizModeCardSpec(
+            mode = "quick",
+            title = strings.quickQuiz,
+            subtitle = "$scopeRangeText • 10s",
+            badgeText = "10s",
+            icon = Icons.Default.Bolt,
+            tint = FlameOrange
+        ),
+        QuizModeCardSpec(
+            mode = "daily",
+            title = strings.dailyQuiz,
+            subtitle = scopeRangeText,
+            badgeText = null,
+            icon = Icons.Default.CalendarToday,
+            tint = EmeraldPrimary
+        ),
+        QuizModeCardSpec(
+            mode = "vocab",
+            title = strings.vocabularyQuiz,
+            subtitle = scopeRangeText,
+            badgeText = null,
+            icon = Icons.Default.Translate,
+            tint = SkyAzure
+        ),
+        QuizModeCardSpec(
+            mode = "mistakes",
+            title = strings.mistakeReview,
+            subtitle = "$mistakeCount • $scopeRangeText",
+            badgeText = if (mistakeCount > 0) mistakeCount.toString() else null,
+            icon = Icons.Default.HistoryEdu,
+            tint = BerryCoral
+        ),
+        QuizModeCardSpec(
+            mode = "adaptive",
+            title = strings.adaptiveQuiz,
+            subtitle = scopeRangeText,
+            badgeText = "AI",
+            icon = Icons.Default.Psychology,
+            tint = RoyalPurple
+        ),
+        QuizModeCardSpec(
+            mode = "exam",
+            title = "${strings.cefrExam} (${scopeInfo.effectiveCefr.code})",
+            subtitle = "${strings.unitWord} 1–${scopeInfo.frontierUnitNumber} — ${strings.examPassNote}",
+            badgeText = "50",
+            icon = Icons.Default.School,
+            tint = AmberGoldDark
+        )
     )
 
     LazyColumn(
@@ -175,47 +266,79 @@ private fun QuizzesHubView(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         item {
-            Column(modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth()) {
+            Column(
+                modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 Surface(
-                    color = FlameOrange.copy(alpha = 0.12f),
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(Icons.Default.Timer, null, tint = FlameOrange)
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = "${strings.levelQuizLabel} • 10 ${strings.secondsLeftLabel}",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = FlameOrange
-                        )
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-                Surface(
-                    color = EmeraldPrimary.copy(alpha = 0.11f),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(20.dp),
+                    color = Color.Transparent,
                     modifier = Modifier.fillMaxWidth().testTag("quiz_scope_banner")
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                Brush.linearGradient(
+                                    colors = listOf(FlameOrange, AmberGoldDark)
+                                )
+                            )
+                            .padding(16.dp)
                     ) {
-                        Icon(Icons.Default.School, null, tint = EmeraldPrimary, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = "${strings.quizScopeLabel}: $scopeRangeText",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = EmeraldPrimary
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier
+                                    .size(52.dp)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(Color.White.copy(alpha = 0.2f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Timer,
+                                    contentDescription = strings.levelQuizLabel,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(28.dp)
+                                )
+                            }
+                            Spacer(Modifier.width(14.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "${strings.levelQuizLabel} • 10 ${strings.secondsLeftLabel}",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = Color.White
+                                )
+                                Spacer(Modifier.height(4.dp))
+                                Surface(
+                                    color = Color.White.copy(alpha = 0.2f),
+                                    shape = RoundedCornerShape(10.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.School,
+                                            contentDescription = null,
+                                            tint = Color.White,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(
+                                            text = "${strings.quizScopeLabel}: $scopeRangeText",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color.White,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
-                Spacer(Modifier.height(10.dp))
+
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(CefrLevel.entries, key = { it.code }) { lvl ->
                         val isUnlocked = lvl.index <= progress.highestUnlockedIndex
@@ -247,39 +370,103 @@ private fun QuizzesHubView(
                         )
                     }
                 }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Quiz,
+                        contentDescription = null,
+                        tint = EmeraldPrimary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = strings.quizzesTitle,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.ExtraBold,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Surface(
+                        color = EmeraldPrimary.copy(alpha = 0.12f),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Text(
+                            text = "${quizModes.size}",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = EmeraldPrimary,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
+                }
             }
         }
 
-        items(quizModes, key = { it.first }) { (mode, title, iconAndTint) ->
+        items(quizModes, key = { it.mode }) { spec ->
             BulbulCard(
-                modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth().testTag("quiz_card_$mode"),
-                borderColor = iconAndTint.second.copy(alpha = 0.5f),
-                onClick = { onLaunchQuiz(mode, scopeInfo.effectiveCefr, "$title • $scopeRangeText") }
+                modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth().testTag("quiz_card_${spec.mode}"),
+                borderColor = spec.tint.copy(alpha = 0.35f),
+                onClick = { onLaunchQuiz(spec.mode, scopeInfo.effectiveCefr, "${spec.title} • $scopeRangeText") }
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = iconAndTint.second.copy(alpha = 0.15f),
-                        modifier = Modifier.size(48.dp)
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(spec.tint.copy(alpha = 0.15f)),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(iconAndTint.first, null, tint = iconAndTint.second)
-                        }
+                        Icon(
+                            imageVector = spec.icon,
+                            contentDescription = spec.title,
+                            tint = spec.tint,
+                            modifier = Modifier.size(24.dp)
+                        )
                     }
                     Spacer(Modifier.width(14.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(title, style = MaterialTheme.typography.titleMedium)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = spec.title,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
+                            if (spec.badgeText != null) {
+                                Spacer(Modifier.width(8.dp))
+                                Surface(
+                                    color = spec.tint.copy(alpha = 0.14f),
+                                    shape = RoundedCornerShape(8.dp)
+                                ) {
+                                    Text(
+                                        text = spec.badgeText,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = spec.tint,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(2.dp))
                         Text(
-                            when (mode) {
-                                "exam" -> "${scopeInfo.effectiveCefr.code} (${strings.unitWord} 1–${scopeInfo.frontierUnitNumber}) — ${strings.examPassNote}"
-                                "mistakes" -> "$mistakeCount items • $scopeRangeText"
-                                else -> "$scopeRangeText • ⚡ 10s"
-                            },
+                            text = spec.subtitle,
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
-                    Icon(Icons.Default.Quiz, null, tint = iconAndTint.second)
+                    Spacer(Modifier.width(6.dp))
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = spec.tint
+                    )
                 }
             }
         }
@@ -297,6 +484,7 @@ private fun SpeakingPracticeView(
 ) {
     val context = LocalContext.current
     val speechState by audioManager.speechState.collectAsStateWithLifecycle()
+    val audioStatus by audioManager.audioStatus.collectAsStateWithLifecycle()
     val aiCoachState by aiViewModel.speechCoachState.collectAsStateWithLifecycle()
 
     val phrases = remember(learningLanguage) {
@@ -339,7 +527,8 @@ private fun SpeakingPracticeView(
         }
     }
     var phraseIdx by remember(learningLanguage) { mutableIntStateOf(0) }
-    val targetPhrase = phrases[phraseIdx % phrases.size]
+    val displayIdx = phraseIdx % phrases.size
+    val targetPhrase = phrases[displayIdx]
     var pronunciationResult by remember(learningLanguage) { mutableStateOf<PronunciationResult?>(null) }
     LaunchedEffect(learningLanguage) {
         aiViewModel.resetSpeechCoach()
@@ -362,40 +551,110 @@ private fun SpeakingPracticeView(
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Column(modifier = Modifier.widthIn(max = 620.dp)) {
-            BulbulCard(modifier = Modifier.fillMaxWidth()) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    BulbulMascot(
-                        emotion = if (speechState.isListening) MascotEmotion.LISTENING else MascotEmotion.SPEAKING,
-                        size = 76.dp
-                    )
-                    Spacer(Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(targetPhrase, style = MaterialTheme.typography.titleMedium)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            AssistChip(
-                                onClick = { audioManager.speak(targetPhrase, learningLanguage, 0.9f) },
-                                label = { Text(strings.listenNormal) },
-                                leadingIcon = { Icon(Icons.AutoMirrored.Filled.VolumeUp, null, Modifier.size(16.dp)) }
+        Column(
+            modifier = Modifier.widthIn(max = 620.dp).fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = Color.Transparent,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Brush.linearGradient(listOf(SkyAzure, SkyAzureDark)))
+                        .padding(16.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        BulbulMascot(
+                            emotion = if (speechState.isListening) MascotEmotion.LISTENING else MascotEmotion.SPEAKING,
+                            size = 64.dp
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = strings.speakingSection,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = Color.White
                             )
-                            AssistChip(
-                                onClick = {
-                                    phraseIdx++
-                                    pronunciationResult = null
-                                    aiViewModel.resetSpeechCoach()
-                                },
-                                label = { Text(strings.nextQuestion) }
+                            val langFlag = when (learningLanguage) {
+                                LearningLanguage.EN -> "🇬🇧"
+                                LearningLanguage.RU -> "🇷🇺"
+                                LearningLanguage.DE -> "🇩🇪"
+                                LearningLanguage.TR -> "🇹🇷"
+                                LearningLanguage.ES -> "🇪🇸"
+                                LearningLanguage.IT -> "🇮🇹"
+                                LearningLanguage.EL -> "🇬🇷"
+                            }
+                            Text(
+                                text = "$langFlag ${learningLanguage.displayName(uiLanguage)} • ${displayIdx + 1}/${phrases.size}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color.White.copy(alpha = 0.9f)
                             )
+                            if (audioStatus.activeVoice.isNotBlank()) {
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    text = "Edge TTS: ${audioStatus.activeVoice}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Color.White.copy(alpha = 0.85f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
                     }
                 }
             }
 
-            Spacer(Modifier.height(14.dp))
+            BulbulCard(modifier = Modifier.fillMaxWidth(), borderColor = SkyAzure.copy(alpha = 0.35f)) {
+                Text(
+                    text = targetPhrase,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.height(10.dp))
+                NaturalAudioControlBar(
+                    textToSpeak = targetPhrase,
+                    learningLanguage = learningLanguage,
+                    audioManager = audioManager,
+                    strings = strings,
+                    showVoiceToggles = false
+                )
+                Spacer(Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = when (audioStatus.activeSource) {
+                            AudioSourceKind.EDGE_TTS_LIVE, AudioSourceKind.EDGE_TTS_CACHE -> "Neural Edge TTS"
+                            AudioSourceKind.DEVICE_TTS -> "Cihaz TTS"
+                            AudioSourceKind.LOCAL_ASSET -> "MP3 Audio"
+                            else -> "Edge Neural TTS"
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    AssistChip(
+                        onClick = {
+                            phraseIdx++
+                            pronunciationResult = null
+                            aiViewModel.resetSpeechCoach()
+                        },
+                        label = { Text(strings.nextQuestion, fontWeight = FontWeight.Bold) },
+                        leadingIcon = { Icon(Icons.Default.SkipNext, null, Modifier.size(18.dp)) }
+                    )
+                }
+            }
+
             BulbulTactileButton(
                 text = if (speechState.isListening) strings.listeningInProgress else strings.tapToSpeak,
-                containerColor = SkyAzure,
-                lipColor = SkyAzureDark,
+                containerColor = if (speechState.isListening) FlameOrange else SkyAzure,
+                lipColor = if (speechState.isListening) BerryCoral else SkyAzureDark,
                 onClick = {
                     val granted = ContextCompat.checkSelfPermission(
                         context, Manifest.permission.RECORD_AUDIO
@@ -413,35 +672,80 @@ private fun SpeakingPracticeView(
             )
 
             if (!speechState.error.isNullOrBlank()) {
-                Spacer(Modifier.height(8.dp))
-                Text(speechState.error.orEmpty(), color = BerryCoral, style = MaterialTheme.typography.bodySmall)
+                Surface(
+                    color = MaterialTheme.colorScheme.errorContainer,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Default.ErrorOutline, null, tint = BerryCoral, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = speechState.error.orEmpty(),
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
             }
 
             pronunciationResult?.let { res ->
-                Spacer(Modifier.height(14.dp))
-                BulbulCard(modifier = Modifier.fillMaxWidth(), borderColor = EmeraldPrimary) {
-                    Text("${strings.pronunciationScore}: ${res.scorePercent}%", style = MaterialTheme.typography.headlineSmall, color = EmeraldPrimary)
-                    Spacer(Modifier.height(6.dp))
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                BulbulCard(modifier = Modifier.fillMaxWidth(), borderColor = EmeraldPrimary.copy(alpha = 0.5f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(EmeraldPrimary.copy(alpha = 0.14f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Default.CheckCircle, null, tint = EmeraldPrimary)
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "${strings.pronunciationScore}: ${res.scorePercent}%",
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = EmeraldPrimary
+                            )
+                            Text(
+                                text = res.spokenPhrase,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
                         res.matchedWords.forEach { (word, ok) ->
                             Surface(
                                 color = if (ok) EmeraldContainerLight else MaterialTheme.colorScheme.errorContainer,
-                                shape = RoundedCornerShape(8.dp)
+                                shape = RoundedCornerShape(10.dp)
                             ) {
                                 Text(
-                                    word,
-                                    color = if (ok) EmeraldPrimary else MaterialTheme.colorScheme.onErrorContainer,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                    fontWeight = FontWeight.Bold
+                                    text = if (ok) "✓ $word" else "✕ $word",
+                                    color = if (ok) EmeraldDark else MaterialTheme.colorScheme.onErrorContainer,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.labelMedium
                                 )
                             }
                         }
                     }
-                    Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.height(12.dp))
                     BulbulTactileButton(
                         text = "AI Coach Feedback",
                         containerColor = RoyalPurple,
-                        lipColor = Color(0xFF6D28D9),
+                        lipColor = RoyalPurpleDark,
                         onClick = { aiViewModel.analyzeSpeechWithAi(targetPhrase, res.spokenPhrase, learningLanguage, uiLanguage) },
                         modifier = Modifier.fillMaxWidth(),
                         leadingIcon = { Icon(Icons.Default.AutoAwesome, null, tint = Color.White) }
@@ -451,14 +755,60 @@ private fun SpeakingPracticeView(
 
             when (val cs = aiCoachState) {
                 SpeechCoachUiState.Idle -> Unit
-                SpeechCoachUiState.Loading -> CircularProgressIndicator(Modifier.padding(16.dp))
-                is SpeechCoachUiState.Error -> Text(cs.message, color = BerryCoral, modifier = Modifier.padding(8.dp))
+                SpeechCoachUiState.Loading -> Box(
+                    modifier = Modifier.fillMaxWidth().padding(12.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(color = RoyalPurple)
+                }
+                is SpeechCoachUiState.Error -> Surface(
+                    color = MaterialTheme.colorScheme.errorContainer,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = cs.message,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(12.dp)
+                    )
+                }
                 is SpeechCoachUiState.Success -> {
-                    Spacer(Modifier.height(10.dp))
-                    BulbulCard(modifier = Modifier.fillMaxWidth(), borderColor = RoyalPurple) {
-                        Text("AI Coach: ${cs.data.naturalnessScore}%", style = MaterialTheme.typography.titleMedium, color = RoyalPurple)
+                    BulbulCard(modifier = Modifier.fillMaxWidth(), borderColor = RoyalPurple.copy(alpha = 0.55f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(RoyalPurple.copy(alpha = 0.14f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(Icons.Default.AutoAwesome, null, tint = RoyalPurple)
+                            }
+                            Spacer(Modifier.width(10.dp))
+                            Text(
+                                text = "AI Coach: ${cs.data.naturalnessScore}%",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = RoyalPurple
+                            )
+                        }
+                        Spacer(Modifier.height(8.dp))
                         Text(cs.data.feedbackInUiLang, style = MaterialTheme.typography.bodyMedium)
-                        Text("→ ${cs.data.nativeSuggestion}", style = MaterialTheme.typography.bodySmall, color = EmeraldPrimary)
+                        Spacer(Modifier.height(6.dp))
+                        Surface(
+                            color = EmeraldPrimary.copy(alpha = 0.1f),
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = "→ ${cs.data.nativeSuggestion}",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.Bold,
+                                color = EmeraldDark,
+                                modifier = Modifier.padding(10.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -485,33 +835,58 @@ private fun AiRoleplayChatView(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Column(modifier = Modifier.widthIn(max = 640.dp).fillMaxSize()) {
-            // Scenario Selector
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                GrammarAndMediaCatalog.roleplayScenarios.forEach { sc ->
+            LazyRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(horizontal = 2.dp)
+            ) {
+                items(GrammarAndMediaCatalog.roleplayScenarios, key = { it.id }) { sc ->
                     val active = (state as? RoleplayUiState.Active)?.scenario?.id == sc.id
-                    AssistChip(
+                    FilterChip(
+                        selected = active,
                         onClick = { aiViewModel.startScenario(sc, learningLanguage) },
-                        label = { Text(sc.title(uiLanguage)) },
-                        leadingIcon = if (active) { { Icon(Icons.Default.Forum, null, Modifier.size(16.dp)) } } else null
+                        label = { Text(sc.title(uiLanguage), fontWeight = FontWeight.Bold) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.Forum,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
                     )
                 }
             }
 
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(10.dp))
             when (val st = state) {
                 RoleplayUiState.Idle -> {
-                    BulbulCard(modifier = Modifier.fillMaxWidth()) {
+                    BulbulCard(modifier = Modifier.fillMaxWidth(), borderColor = RoyalPurple.copy(alpha = 0.35f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            BulbulMascot(emotion = MascotEmotion.TYPING, size = 84.dp)
+                            BulbulMascot(emotion = MascotEmotion.TYPING, size = 80.dp)
                             Spacer(Modifier.width(12.dp))
-                            Text(
-                                "Select a roleplay scenario above to chat live with BÜLBÜL AI Tutor!",
-                                style = MaterialTheme.typography.bodyLarge
-                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = strings.aiDialogueSection,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = RoyalPurple
+                                )
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    text = "Yuxarıdakı ssenarilərdən birini seçib BÜLBÜL AI ilə canlı söhbətə başla!",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
                     }
                 }
-                RoleplayUiState.Loading -> CircularProgressIndicator()
+                RoleplayUiState.Loading -> Box(
+                    modifier = Modifier.fillMaxWidth().padding(24.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(color = RoyalPurple)
+                }
                 is RoleplayUiState.Active -> {
                     LazyColumn(
                         modifier = Modifier.weight(1f),
@@ -522,29 +897,74 @@ private fun AiRoleplayChatView(
                                 modifier = Modifier.fillMaxWidth(),
                                 containerColor = if (msg.isUser) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
                                 else MaterialTheme.colorScheme.surface,
-                                borderColor = if (msg.isUser) EmeraldPrimary else RoyalPurple.copy(alpha = 0.5f)
+                                borderColor = if (msg.isUser) EmeraldPrimary.copy(alpha = 0.55f) else RoyalPurple.copy(alpha = 0.45f)
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(msg.text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                                    IconButton(onClick = { audioManager.speak(msg.text, learningLanguage, 0.95f) }) {
-                                        Icon(Icons.AutoMirrored.Filled.VolumeUp, null, tint = EmeraldPrimary)
+                                    Text(
+                                        text = msg.text,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        fontWeight = if (msg.isUser) FontWeight.SemiBold else FontWeight.Normal,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    IconButton(
+                                        onClick = { audioManager.speak(msg.text, learningLanguage, 0.95f) }
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                                            contentDescription = strings.listenNormal,
+                                            tint = if (msg.isUser) EmeraldPrimary else RoyalPurple
+                                        )
                                     }
                                 }
                                 if (msg.translation.isNotBlank()) {
-                                    Text(msg.translation, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(
+                                        text = msg.translation,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
                                 }
                                 if (msg.correction.isNotBlank()) {
-                                    Text("✓ ${msg.correction}", style = MaterialTheme.typography.labelLarge, color = SkyAzure)
+                                    Spacer(Modifier.height(4.dp))
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(Icons.Default.CheckCircle, null, tint = SkyAzure, modifier = Modifier.size(14.dp))
+                                        Spacer(Modifier.width(4.dp))
+                                        Text(
+                                            text = msg.correction,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            color = SkyAzureDark
+                                        )
+                                    }
                                 }
                                 if (msg.feedback.isNotBlank()) {
-                                    Text("💡 ${msg.feedback}", style = MaterialTheme.typography.bodySmall, color = AmberGoldDark)
+                                    Spacer(Modifier.height(4.dp))
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(Icons.Default.Lightbulb, null, tint = AmberGoldDark, modifier = Modifier.size(14.dp))
+                                        Spacer(Modifier.width(4.dp))
+                                        Text(
+                                            text = msg.feedback,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = AmberGoldDark
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
 
                     st.error?.let { err ->
-                        Text(err, color = BerryCoral, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 4.dp))
+                        Surface(
+                            color = MaterialTheme.colorScheme.errorContainer,
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                        ) {
+                            Text(
+                                text = err,
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.padding(10.dp)
+                            )
+                        }
                     }
 
                     Spacer(Modifier.height(8.dp))
@@ -558,15 +978,27 @@ private fun AiRoleplayChatView(
                             modifier = Modifier.weight(1f).testTag("roleplay_chat_input")
                         )
                         Spacer(Modifier.width(8.dp))
-                        IconButton(
+                        FilledIconButton(
                             onClick = {
                                 val txt = messageInput
-                                messageInput = ""
-                                aiViewModel.sendRoleplayMessage(txt, learningLanguage, uiLanguage)
+                                if (txt.isNotBlank()) {
+                                    messageInput = ""
+                                    aiViewModel.sendRoleplayMessage(txt, learningLanguage, uiLanguage)
+                                }
                             },
-                            modifier = Modifier.size(52.dp).testTag("roleplay_send_button")
+                            colors = IconButtonDefaults.filledIconButtonColors(
+                                containerColor = EmeraldPrimary,
+                                contentColor = Color.White
+                            ),
+                            modifier = Modifier
+                                .size(52.dp)
+                                .clip(CircleShape)
+                                .testTag("roleplay_send_button")
                         ) {
-                            Icon(Icons.AutoMirrored.Filled.Send, null, tint = EmeraldPrimary)
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.Send,
+                                contentDescription = strings.sendMessageHint
+                            )
                         }
                     }
                 }

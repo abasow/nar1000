@@ -1215,6 +1215,7 @@ private fun BulbulAppShell(
                                             trackedWordsCount = memoryRecords.size,
                                             pendingSyncCount = pendingSyncCount,
                                             isDeletingAccount = isDeletingAccount,
+                                            audioManager = vm.audioManager,
                                             onUiLangChanged = { vm.setUiLanguage(it) },
                                             onDarkModeChanged = { vm.setDarkMode(it) },
                                             onUpdateVoiceSettings = { accent, gender, neural ->

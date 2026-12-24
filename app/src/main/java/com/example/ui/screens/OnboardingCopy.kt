@@ -358,41 +358,41 @@ object OnboardingCopy {
 
     private fun courseSummaryAz(lang: LearningLanguage): String = when (lang) {
         LearningLanguage.EN, LearningLanguage.RU, LearningLanguage.DE -> "A1–C2 • 7 000 söz • 175 bölmə"
-        LearningLanguage.EL -> "A1–C2 • 583 söz • 60 bölmə"
-        LearningLanguage.ES -> "A1–C2 • 608 söz • 60 bölmə"
-        LearningLanguage.IT -> "A1–C2 • 505 söz • 60 bölmə"
-        LearningLanguage.TR -> "A1–C2 • 560 söz • 60 bölmə"
+        LearningLanguage.EL -> "A1–C2 • 8 510 söz • 175 bölmə"
+        LearningLanguage.ES -> "A1–C2 • 12 000 söz • 175 bölmə"
+        LearningLanguage.IT -> "A1–C2 • 12 000 söz • 175 bölmə"
+        LearningLanguage.TR -> "A1–C2 • 11 109 söz • 175 bölmə"
     }
 
     private fun courseSummaryEn(lang: LearningLanguage): String = when (lang) {
         LearningLanguage.EN, LearningLanguage.RU, LearningLanguage.DE -> "A1–C2 • 7,000 words • 175 units"
-        LearningLanguage.EL -> "A1–C2 • 583 words • 60 units"
-        LearningLanguage.ES -> "A1–C2 • 608 words • 60 units"
-        LearningLanguage.IT -> "A1–C2 • 505 words • 60 units"
-        LearningLanguage.TR -> "A1–C2 • 560 words • 60 units"
+        LearningLanguage.EL -> "A1–C2 • 8,510 words • 175 units"
+        LearningLanguage.ES -> "A1–C2 • 12,000 words • 175 units"
+        LearningLanguage.IT -> "A1–C2 • 12,000 words • 175 units"
+        LearningLanguage.TR -> "A1–C2 • 11,109 words • 175 units"
     }
 
     private fun courseSummaryRu(lang: LearningLanguage): String = when (lang) {
         LearningLanguage.EN, LearningLanguage.RU, LearningLanguage.DE -> "A1–C2 • 7 000 слов • 175 глав"
-        LearningLanguage.EL -> "A1–C2 • 583 слова • 60 глав"
-        LearningLanguage.ES -> "A1–C2 • 608 слов • 60 глав"
-        LearningLanguage.IT -> "A1–C2 • 505 слов • 60 глав"
-        LearningLanguage.TR -> "A1–C2 • 560 слов • 60 глав"
+        LearningLanguage.EL -> "A1–C2 • 8 510 слов • 175 глав"
+        LearningLanguage.ES -> "A1–C2 • 12 000 слов • 175 глав"
+        LearningLanguage.IT -> "A1–C2 • 12 000 слов • 175 глав"
+        LearningLanguage.TR -> "A1–C2 • 11 109 слов • 175 глав"
     }
 
     private fun courseSummaryDe(lang: LearningLanguage): String = when (lang) {
         LearningLanguage.EN, LearningLanguage.RU, LearningLanguage.DE -> "A1–C2 • 7.000 Wörter • 175 Kapitel"
-        LearningLanguage.EL -> "A1–C2 • 583 Wörter • 60 Kapitel"
-        LearningLanguage.ES -> "A1–C2 • 608 Wörter • 60 Kapitel"
-        LearningLanguage.IT -> "A1–C2 • 505 Wörter • 60 Kapitel"
-        LearningLanguage.TR -> "A1–C2 • 560 Wörter • 60 Kapitel"
+        LearningLanguage.EL -> "A1–C2 • 8.510 Wörter • 175 Kapitel"
+        LearningLanguage.ES -> "A1–C2 • 12.000 Wörter • 175 Kapitel"
+        LearningLanguage.IT -> "A1–C2 • 12.000 Wörter • 175 Kapitel"
+        LearningLanguage.TR -> "A1–C2 • 11.109 Wörter • 175 Kapitel"
     }
 
     private fun courseSummaryTr(lang: LearningLanguage): String = when (lang) {
         LearningLanguage.EN, LearningLanguage.RU, LearningLanguage.DE -> "A1–C2 • 7.000 kelime • 175 bölüm"
-        LearningLanguage.EL -> "A1–C2 • 583 kelime • 60 bölüm"
-        LearningLanguage.ES -> "A1–C2 • 608 kelime • 60 bölüm"
-        LearningLanguage.IT -> "A1–C2 • 505 kelime • 60 bölüm"
-        LearningLanguage.TR -> "A1–C2 • 560 kelime • 60 bölüm"
+        LearningLanguage.EL -> "A1–C2 • 8.510 kelime • 175 bölüm"
+        LearningLanguage.ES -> "A1–C2 • 12.000 kelime • 175 bölüm"
+        LearningLanguage.IT -> "A1–C2 • 12.000 kelime • 175 bölüm"
+        LearningLanguage.TR -> "A1–C2 • 11.109 kelime • 175 bölüm"
     }
 }

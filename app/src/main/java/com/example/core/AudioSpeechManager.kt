@@ -9,6 +9,8 @@ import android.os.Bundle
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import android.util.Log
 import com.example.data.local.AudioPlaybackMode
 import com.example.data.local.EnglishAccent
@@ -27,10 +29,13 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import java.io.File
 import java.io.FileNotFoundException
+import java.security.MessageDigest
 import java.util.Locale
+import java.util.UUID
 import kotlin.coroutines.resume
 import kotlin.math.max
 import kotlin.math.min
@@ -52,6 +57,9 @@ data class PronunciationResult(
 enum class AudioSourceKind {
     IDLE,
     LOCAL_ASSET,
+    EDGE_TTS_CACHE,
+    EDGE_TTS_LIVE,
+    DEVICE_TTS,
     ERROR
 }
 
@@ -59,31 +67,32 @@ data class AudioEngineStatus(
     val isSynthesizing: Boolean = false,
     val isPlaying: Boolean = false,
     val activeSource: AudioSourceKind = AudioSourceKind.IDLE,
+    val activeVoice: String = "",
     val lastText: String = "",
     val errorMessage: String? = null
 )
 
 /**
- * Plays pre-generated natural Edge TTS MP3 files bundled directly inside the APK
- * under `assets/audio/{lang}/...`, indexed by `assets/audio/manifest.json` where
- * `manifest[lang][text]` maps to a path like `"/audio/en/abc.mp3"`.
- *
- * Strictly NO external TTS server, NO Gemini TTS, NO Web Speech API, and
- * NO robotic Android TextToSpeech fallback. If an MP3 is missing, an explicit
- * error message is surfaced instead.
+ * Multi-tier natural speech engine for BÜLBÜL:
+ * 1. Bundled MP3 inside `assets/audio/{lang}/...` via `assets/audio/manifest.json` (if present).
+ * 2. Persistent disk cache of previously synthesized Microsoft Edge Neural TTS MP3 files.
+ * 3. Live Microsoft Edge Neural TTS WebSocket synthesis ([EdgeTtsClient]) — natural human voices,
+ *    zero API keys, supports male/female voices and US/UK English accents, saved to cache.
+ * 4. Offline Android [TextToSpeech] fallback when offline or if Edge TTS cannot be reached,
+ *    so playback NEVER dead-ends on "audio file not found".
  */
 class AudioSpeechManager(context: Context) {
     companion object {
         private const val TAG = "BulbulAudio"
         private const val MANIFEST_ASSET_PATH = "audio/manifest.json"
+        private const val EDGE_TTS_TIMEOUT_MS = 14_000L
         private val WHITESPACE_REGEX = Regex("\\s+")
 
         /**
-         * Edge TTS voice mapping for every language present in the app
+         * Primary Edge TTS voice mapping for every language present in the app
          * (7 LearningLanguage courses + 2 UI-only languages: az, fr).
          */
         val EDGE_VOICE_MAP: Map<String, String> = mapOf(
-            // Learning languages
             "en" to "en-US-JennyNeural",
             "tr" to "tr-TR-EmelNeural",
             "de" to "de-DE-KatjaNeural",
@@ -91,7 +100,6 @@ class AudioSpeechManager(context: Context) {
             "es" to "es-ES-ElviraNeural",
             "el" to "el-GR-AthinaNeural",
             "it" to "it-IT-ElsaNeural",
-            // UI-only languages
             "az" to "az-AZ-BanuNeural",
             "fr" to "fr-FR-DeniseNeural"
         )
@@ -100,6 +108,7 @@ class AudioSpeechManager(context: Context) {
     private val appContext = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val tempAudioDir = File(appContext.cacheDir, "bulbul_asset_mp3_tmp").apply { mkdirs() }
+    private val edgeCacheDir = File(appContext.cacheDir, "bulbul_edge_tts_mp3").apply { mkdirs() }
 
     @Volatile
     private var manifestCache: Map<String, Map<String, String>>? = null
@@ -110,6 +119,12 @@ class AudioSpeechManager(context: Context) {
     private var speechRecognizer: SpeechRecognizer? = null
     private var mediaPlayer: MediaPlayer? = null
     private var activePlayJob: Job? = null
+
+    @Volatile
+    private var deviceTts: TextToSpeech? = null
+
+    @Volatile
+    private var deviceTtsReady: Boolean = false
 
     @Volatile
     var englishAccent: EnglishAccent = EnglishAccent.US
@@ -128,6 +143,20 @@ class AudioSpeechManager(context: Context) {
 
     private val _audioStatus = MutableStateFlow(AudioEngineStatus())
     val audioStatus: StateFlow<AudioEngineStatus> = _audioStatus.asStateFlow()
+
+    init {
+        initDeviceTts()
+    }
+
+    private fun initDeviceTts() {
+        runCatching {
+            deviceTts = TextToSpeech(appContext) { status ->
+                deviceTtsReady = status == TextToSpeech.SUCCESS
+            }
+        }.onFailure {
+            Log.w(TAG, "Device TTS init unavailable: ${it.message}")
+        }
+    }
 
     fun updateVoicePreferences(
         accent: EnglishAccent,
@@ -149,7 +178,8 @@ class AudioSpeechManager(context: Context) {
         }
     }
 
-    fun voiceForLang(langCode: String): String? = EDGE_VOICE_MAP[normalizeLangCode(langCode)]
+    fun voiceForLang(langCode: String): String =
+        EdgeTtsClient.resolveVoice(langCode, englishAccent, voiceGender)
 
     fun speak(
         text: String,
@@ -161,8 +191,10 @@ class AudioSpeechManager(context: Context) {
         if (cleaned.isBlank()) return
         stopSpeaking()
         val safeRate = rate.coerceIn(0.60f, 1.40f)
+        val langCode = resolveLangCode(language)
+        val effectiveGender = genderOverride ?: voiceGender
         activePlayJob = scope.launch {
-            playSingleSegment(cleaned, resolveLangCode(language), safeRate)
+            playSingleSegment(cleaned, langCode, safeRate, effectiveGender)
         }
     }
 
@@ -176,8 +208,10 @@ class AudioSpeechManager(context: Context) {
         if (cleaned.isBlank()) return
         stopSpeaking()
         val safeRate = rate.coerceIn(0.60f, 1.40f)
+        val langCode = normalizeLangCode(bcp47)
+        val effectiveGender = genderOverride ?: voiceGender
         activePlayJob = scope.launch {
-            playSingleSegment(cleaned, normalizeLangCode(bcp47), safeRate)
+            playSingleSegment(cleaned, langCode, safeRate, effectiveGender)
         }
     }
 
@@ -190,39 +224,37 @@ class AudioSpeechManager(context: Context) {
         if (cleaned.isBlank()) return
         stopSpeaking()
         val langCode = resolveLangCode(language)
+        val effectiveGender = voiceGender
         activePlayJob = scope.launch {
             when (mode) {
                 AudioPlaybackMode.NORMAL -> {
-                    playSingleSegment(cleaned, langCode, 1.0f)
+                    playSingleSegment(cleaned, langCode, 1.0f, effectiveGender)
                 }
                 AudioPlaybackMode.SLOW -> {
-                    playSingleSegment(cleaned, langCode, 0.74f)
+                    playSingleSegment(cleaned, langCode, 0.74f, effectiveGender)
                 }
                 AudioPlaybackMode.WORD_BY_WORD -> {
-                    // Play the full sentence if bundled, otherwise try word-by-word
                     val words = cleaned.split(WHITESPACE_REGEX).filter { it.isNotBlank() }.take(18)
-                    val anyWordInManifest = words.any { lookupAssetPathSync(it, langCode) != null }
-                    if (anyWordInManifest) {
+                    if (words.size > 1) {
                         for (w in words) {
-                            val ok = playSingleSegment(w, langCode, 0.85f)
+                            val ok = playSingleSegment(w, langCode, 0.85f, effectiveGender)
                             if (!ok) break
-                            delay(280L)
+                            delay(240L)
                         }
                     } else {
-                        playSingleSegment(cleaned, langCode, 0.82f)
+                        playSingleSegment(cleaned, langCode, 0.82f, effectiveGender)
                     }
                 }
                 AudioPlaybackMode.CHUNKED -> {
                     val chunks = splitIntoNaturalChunks(cleaned)
-                    val allChunksBundled = chunks.all { lookupAssetPathSync(it, langCode) != null }
-                    if (allChunksBundled) {
+                    if (chunks.size > 1) {
                         for (chunk in chunks) {
-                            val ok = playSingleSegment(chunk, langCode, 0.90f)
+                            val ok = playSingleSegment(chunk, langCode, 0.90f, effectiveGender)
                             if (!ok) break
-                            delay(360L)
+                            delay(320L)
                         }
                     } else {
-                        playSingleSegment(cleaned, langCode, 0.88f)
+                        playSingleSegment(cleaned, langCode, 0.88f, effectiveGender)
                     }
                 }
             }
@@ -239,14 +271,24 @@ class AudioSpeechManager(context: Context) {
         val langCode = resolveLangCode(language)
         val safeRate = rate.coerceIn(0.60f, 1.40f)
         activePlayJob = scope.launch {
-            for ((line, _) in turns) {
+            for ((line, turnGender) in turns) {
                 val clean = line.trim()
                 if (clean.isNotBlank()) {
-                    val ok = playSingleSegment(clean, langCode, safeRate)
+                    val ok = playSingleSegment(clean, langCode, safeRate, turnGender)
                     if (!ok) break
-                    delay(320L)
+                    delay(300L)
                 }
             }
+        }
+    }
+
+    fun edgeCacheSizeBytes(): Long = runCatching {
+        edgeCacheDir.listFiles()?.sumOf { it.length() } ?: 0L
+    }.getOrDefault(0L)
+
+    fun clearEdgeCache() {
+        runCatching {
+            edgeCacheDir.listFiles()?.forEach { it.delete() }
         }
     }
 
@@ -259,8 +301,11 @@ class AudioSpeechManager(context: Context) {
     }
 
     suspend fun hasLocalAudio(text: String, langCode: String): Boolean = withContext(Dispatchers.IO) {
+        val norm = normalizeLangCode(langCode)
         ensureManifestLoaded()
-        lookupAssetPathSync(text, normalizeLangCode(langCode)) != null
+        if (lookupAssetPathSync(text, norm) != null) return@withContext true
+        val voice = EdgeTtsClient.resolveVoice(norm, englishAccent, voiceGender)
+        edgeCacheFile(voice, text).let { it.exists() && it.length() >= 128L }
     }
 
     suspend fun manifestEntryCount(langCode: String): Int = withContext(Dispatchers.IO) {
@@ -294,7 +339,7 @@ class AudioSpeechManager(context: Context) {
                         normLang[normalizeKey(phrase)] = safeAssetPath
                     }
                 }
-            } catch (e: FileNotFoundException) {
+            } catch (_: FileNotFoundException) {
                 Log.w(TAG, "Audio manifest missing at assets/$MANIFEST_ASSET_PATH")
             } catch (t: Throwable) {
                 Log.e(TAG, "Failed parsing $MANIFEST_ASSET_PATH: ${t.message}")
@@ -304,10 +349,6 @@ class AudioSpeechManager(context: Context) {
         }
     }
 
-    /**
-     * Converts a manifest path like `"/audio/en/abc.mp3"` to an APK asset path `"audio/en/abc.mp3"`.
-     * Rejects path traversal (`..`), backslashes, and paths outside `audio/`.
-     */
     private fun sanitizeAudioAssetPath(rawPath: String): String? {
         if (rawPath.isBlank()) return null
         if (rawPath.contains('\\') || rawPath.contains('\u0000')) return null
@@ -328,62 +369,194 @@ class AudioSpeechManager(context: Context) {
         return normalizedManifestCache?.get(langCode)?.get(normalizeKey(trimmed))
     }
 
+    private fun edgeCacheFile(voiceName: String, text: String): File {
+        val key = "${voiceName}|${normalizeKey(text)}"
+        val digest = MessageDigest.getInstance("SHA-256").digest(key.toByteArray(Charsets.UTF_8))
+        val hex = StringBuilder(digest.size * 2)
+        for (b in digest) hex.append(String.format(Locale.US, "%02x", b))
+        return File(edgeCacheDir, "$hex.mp3")
+    }
+
     private suspend fun playSingleSegment(
         text: String,
         langCode: String,
-        rate: Float
+        rate: Float,
+        gender: VoiceGender
     ): Boolean {
         if (!EDGE_VOICE_MAP.containsKey(langCode)) {
             setErrorState(text, "Bu dil üçün səs dəstəklənmir: $langCode")
             return false
         }
 
+        val voiceName = EdgeTtsClient.resolveVoice(langCode, englishAccent, gender)
+
+        // 1. Try bundled APK MP3 asset first (instant, offline)
         val assetPath = withContext(Dispatchers.IO) {
             ensureManifestLoaded()
             lookupAssetPathSync(text, langCode)
         }
-
-        if (assetPath == null) {
-            setErrorState(
-                text,
-                "Bu mətn üçün audio faylı tapılmadı (assets/audio/manifest.json → \"$langCode\")."
+        if (assetPath != null) {
+            _audioStatus.value = AudioEngineStatus(
+                isSynthesizing = false,
+                isPlaying = true,
+                activeSource = AudioSourceKind.LOCAL_ASSET,
+                activeVoice = voiceName,
+                lastText = text
             )
-            return false
+            val playedAsset = runCatching { playBundledMp3(assetPath, rate) }.getOrDefault(false)
+            if (playedAsset) {
+                _audioStatus.value = AudioEngineStatus(activeSource = AudioSourceKind.IDLE)
+                return true
+            }
         }
 
+        // 2. If user prefers natural neural voice (default: ON), try Edge TTS cache then live WebSocket
+        if (preferNeuralVoice) {
+            val cacheFile = withContext(Dispatchers.IO) { edgeCacheFile(voiceName, text) }
+            if (cacheFile.exists() && cacheFile.length() >= 128L) {
+                _audioStatus.value = AudioEngineStatus(
+                    isSynthesizing = false,
+                    isPlaying = true,
+                    activeSource = AudioSourceKind.EDGE_TTS_CACHE,
+                    activeVoice = voiceName,
+                    lastText = text
+                )
+                val playedCached = runCatching { playAudioFile(cacheFile, rate) }.getOrDefault(false)
+                if (playedCached) {
+                    _audioStatus.value = AudioEngineStatus(activeSource = AudioSourceKind.IDLE)
+                    return true
+                } else {
+                    // Corrupted cache entry; delete and re-synthesize
+                    runCatching { cacheFile.delete() }
+                }
+            }
+
+            // Synthesize live at neutral speed (0%) so one cached MP3 supports Normal & Slow playback
+            _audioStatus.value = AudioEngineStatus(
+                isSynthesizing = true,
+                isPlaying = false,
+                activeSource = AudioSourceKind.EDGE_TTS_LIVE,
+                activeVoice = voiceName,
+                lastText = text
+            )
+            val synthResult = withTimeoutOrNull(EDGE_TTS_TIMEOUT_MS) {
+                EdgeTtsClient.synthesizeMp3(text = text, voiceName = voiceName, ratePercent = 0)
+            }
+            val mp3Bytes = synthResult?.getOrNull()
+            if (mp3Bytes != null && mp3Bytes.size >= 128) {
+                val savedFile = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val tmp = File(edgeCacheDir, "${cacheFile.name}.tmp")
+                        tmp.writeBytes(mp3Bytes)
+                        if (cacheFile.exists()) cacheFile.delete()
+                        if (tmp.renameTo(cacheFile)) cacheFile else tmp
+                    }.getOrNull()
+                }
+                if (savedFile != null) {
+                    _audioStatus.value = AudioEngineStatus(
+                        isSynthesizing = false,
+                        isPlaying = true,
+                        activeSource = AudioSourceKind.EDGE_TTS_LIVE,
+                        activeVoice = voiceName,
+                        lastText = text
+                    )
+                    val ok = runCatching { playAudioFile(savedFile, rate) }.getOrDefault(false)
+                    if (ok) {
+                        _audioStatus.value = AudioEngineStatus(activeSource = AudioSourceKind.IDLE)
+                        return true
+                    }
+                }
+            } else {
+                val reason = synthResult?.exceptionOrNull()?.message ?: "timeout"
+                Log.w(TAG, "Edge TTS unavailable for '$voiceName' ($reason); falling back to device TTS")
+            }
+        }
+
+        // 3. Offline / graceful fallback to Android TextToSpeech so audio always plays
         _audioStatus.value = AudioEngineStatus(
             isSynthesizing = false,
             isPlaying = true,
-            activeSource = AudioSourceKind.LOCAL_ASSET,
+            activeSource = AudioSourceKind.DEVICE_TTS,
+            activeVoice = voiceName,
             lastText = text
         )
+        val spokeLocal = speakWithDeviceTts(text, langCode, rate)
+        if (spokeLocal) {
+            _audioStatus.value = AudioEngineStatus(activeSource = AudioSourceKind.IDLE)
+            return true
+        }
 
-        return try {
-            val played = playBundledMp3(assetPath, rate)
-            if (played) {
-                _audioStatus.value = AudioEngineStatus(activeSource = AudioSourceKind.IDLE)
-                true
-            } else {
-                setErrorState(text, "Audio faylı oxudula bilmədi: /$assetPath")
-                false
+        setErrorState(
+            text,
+            "Audio səsləndirilə bilmədi. İnternet bağlantısını və ya cihaz TTS ayarlarını yoxlayın."
+        )
+        return false
+    }
+
+    private suspend fun speakWithDeviceTts(text: String, langCode: String, rate: Float): Boolean {
+        val tts = deviceTts ?: return false
+        if (!deviceTtsReady) {
+            // Brief wait in case TTS engine is finishing async initialization
+            repeat(8) {
+                delay(120L)
+                if (deviceTtsReady) return@repeat
             }
-        } catch (ce: CancellationException) {
-            throw ce
-        } catch (e: FileNotFoundException) {
-            setErrorState(text, "Audio faylı APK-da tapılmadı: assets/$assetPath")
-            false
-        } catch (t: Throwable) {
-            setErrorState(text, "Audio xətası: ${t.message ?: t::class.simpleName}")
-            false
+            if (!deviceTtsReady) return false
+        }
+
+        val locale = localeForCode(langCode)
+        val langResult = runCatching { tts.setLanguage(locale) }.getOrDefault(TextToSpeech.LANG_NOT_SUPPORTED)
+        if (langResult == TextToSpeech.LANG_MISSING_DATA || langResult == TextToSpeech.LANG_NOT_SUPPORTED) {
+            Log.w(TAG, "Device TTS missing voice data for $locale")
+            return false
+        }
+
+        return suspendCancellableCoroutine { cont ->
+            val utteranceId = UUID.randomUUID().toString()
+            tts.setSpeechRate(rate.coerceIn(0.55f, 1.45f))
+            tts.setPitch(if (voiceGender == VoiceGender.MALE) 0.92f else 1.04f)
+            tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                override fun onStart(id: String?) {}
+                override fun onDone(id: String?) {
+                    if (id == utteranceId && cont.isActive) cont.resume(true)
+                }
+                @Deprecated("Deprecated in Java")
+                override fun onError(id: String?) {
+                    if (id == utteranceId && cont.isActive) cont.resume(false)
+                }
+                override fun onError(id: String?, errorCode: Int) {
+                    if (id == utteranceId && cont.isActive) cont.resume(false)
+                }
+            })
+            val rc = runCatching {
+                tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
+            }.getOrDefault(TextToSpeech.ERROR)
+            if (rc != TextToSpeech.SUCCESS && cont.isActive) {
+                cont.resume(false)
+            }
+            cont.invokeOnCancellation {
+                runCatching { tts.stop() }
+            }
         }
     }
 
+    private fun localeForCode(langCode: String): Locale = when (langCode) {
+        "en" -> if (englishAccent == EnglishAccent.UK) Locale.UK else Locale.US
+        "de" -> Locale.GERMANY
+        "ru" -> Locale("ru", "RU")
+        "tr" -> Locale("tr", "TR")
+        "es" -> Locale("es", "ES")
+        "it" -> Locale.ITALY
+        "el" -> Locale("el", "GR")
+        "fr" -> Locale.FRANCE
+        "az" -> Locale("az", "AZ")
+        else -> Locale.US
+    }
+
     private suspend fun playBundledMp3(assetPath: String, rate: Float): Boolean {
-        // First try zero-copy AssetFileDescriptor (works when MP3 is stored uncompressed in APK)
         val afdPlayed = tryPlayWithAssetFd(assetPath, rate)
         if (afdPlayed != null) return afdPlayed
 
-        // Fallback if AAPT compressed the asset: extract to temp cache file and play
         val extracted = withContext(Dispatchers.IO) {
             val safeName = assetPath.replace('/', '_')
             val outFile = File(tempAudioDir, safeName)
@@ -402,11 +575,9 @@ class AudioSpeechManager(context: Context) {
             val afd = try {
                 appContext.assets.openFd(assetPath)
             } catch (fnf: FileNotFoundException) {
-                // Asset truly missing — propagate explicitly
                 cont.resumeWith(Result.failure(fnf))
                 return@suspendCancellableCoroutine
             } catch (_: Throwable) {
-                // Asset is compressed inside APK — return null so caller copies to temp file
                 cont.resume(null)
                 return@suspendCancellableCoroutine
             }
@@ -494,7 +665,7 @@ class AudioSpeechManager(context: Context) {
         }
 
     private fun setErrorState(text: String, message: String) {
-        Log.w(TAG, "Local asset audio error: $message")
+        Log.w(TAG, "Audio error: $message")
         _audioStatus.value = AudioEngineStatus(
             isSynthesizing = false,
             isPlaying = false,
@@ -537,6 +708,7 @@ class AudioSpeechManager(context: Context) {
         activePlayJob?.cancel()
         activePlayJob = null
         releaseMediaPlayer()
+        runCatching { deviceTts?.stop() }
         _audioStatus.value = AudioEngineStatus(activeSource = AudioSourceKind.IDLE)
     }
 
@@ -668,6 +840,8 @@ class AudioSpeechManager(context: Context) {
     fun release() {
         stopSpeaking()
         stopListening()
+        runCatching { deviceTts?.shutdown() }
+        deviceTts = null
         scope.cancel()
     }
 }

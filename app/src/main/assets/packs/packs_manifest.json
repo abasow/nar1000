@@ -7,9 +7,9 @@
     "title": "A1: Core Foundations I",
     "assetPath": "packs/en/en_a1_u1.tsv.gz",
     "wordCount": 347,
-    "compressedBytes": 26203,
-    "installedBytes": 72928,
-    "version": 4
+    "compressedBytes": 25959,
+    "installedBytes": 71960,
+    "version": 7
   },
   {
     "moduleId": "en_a1_u2",
@@ -19,8 +19,8 @@
     "title": "A1: Core Foundations II",
     "assetPath": "packs/en/en_a1_u2.tsv.gz",
     "wordCount": 347,
-    "compressedBytes": 28354,
-    "installedBytes": 78551,
+    "compressedBytes": 28190,
+    "installedBytes": 77903,
     "version": 4
   },
   {
@@ -31,8 +31,8 @@
     "title": "A1: Core Foundations III",
     "assetPath": "packs/en/en_a1_u3.tsv.gz",
     "wordCount": 348,
-    "compressedBytes": 28828,
-    "installedBytes": 80702,
+    "compressedBytes": 28767,
+    "installedBytes": 79934,
     "version": 4
   },
   {
@@ -43,8 +43,8 @@
     "title": "A2: Elementary Expansion I",
     "assetPath": "packs/en/en_a2_u1.tsv.gz",
     "wordCount": 547,
-    "compressedBytes": 45673,
-    "installedBytes": 127803,
+    "compressedBytes": 45401,
+    "installedBytes": 126645,
     "version": 4
   },
   {
@@ -55,8 +55,8 @@
     "title": "A2: Elementary Expansion II",
     "assetPath": "packs/en/en_a2_u2.tsv.gz",
     "wordCount": 546,
-    "compressedBytes": 47042,
-    "installedBytes": 132150,
+    "compressedBytes": 46749,
+    "installedBytes": 130770,
     "version": 4
   },
   {
@@ -67,8 +67,8 @@
     "title": "B1: Intermediate Fluency I",
     "assetPath": "packs/en/en_b1_u1.tsv.gz",
     "wordCount": 559,
-    "compressedBytes": 47306,
-    "installedBytes": 134413,
+    "compressedBytes": 46934,
+    "installedBytes": 132957,
     "version": 4
   },
   {
@@ -79,8 +79,8 @@
     "title": "B1: Intermediate Fluency II",
     "assetPath": "packs/en/en_b1_u2.tsv.gz",
     "wordCount": 559,
-    "compressedBytes": 48366,
-    "installedBytes": 138526,
+    "compressedBytes": 47818,
+    "installedBytes": 136119,
     "version": 4
   },
   {
@@ -91,8 +91,8 @@
     "title": "B2: Upper Intermediate Mastery",
     "assetPath": "packs/en/en_b2_u1.tsv.gz",
     "wordCount": 1338,
-    "compressedBytes": 112524,
-    "installedBytes": 328238,
+    "compressedBytes": 111495,
+    "installedBytes": 323577,
     "version": 4
   },
   {
@@ -103,9 +103,9 @@
     "title": "B2: Thematic Real-World Topics",
     "assetPath": "packs/en/en_topics.tsv.gz",
     "wordCount": 5000,
-    "compressedBytes": 411049,
-    "installedBytes": 1363291,
-    "version": 4
+    "compressedBytes": 406943,
+    "installedBytes": 1342549,
+    "version": 7
   },
   {
     "moduleId": "en_c1_u1",
@@ -115,8 +115,8 @@
     "title": "C1: Advanced Discourse & Academic",
     "assetPath": "packs/en/en_c1_u1.tsv.gz",
     "wordCount": 1409,
-    "compressedBytes": 119443,
-    "installedBytes": 352042,
+    "compressedBytes": 118045,
+    "installedBytes": 346334,
     "version": 4
   },
   {
@@ -127,8 +127,8 @@
     "title": "C2: Proficiency & Literary Lexicon",
     "assetPath": "packs/en/en_c2_u1.tsv.gz",
     "wordCount": 1000,
-    "compressedBytes": 75897,
-    "installedBytes": 235203,
+    "compressedBytes": 74839,
+    "installedBytes": 230813,
     "version": 4
   },
   {
@@ -139,8 +139,8 @@
     "title": "A1: Core Foundations I",
     "assetPath": "packs/ru/ru_a1_u1.tsv.gz",
     "wordCount": 366,
-    "compressedBytes": 25943,
-    "installedBytes": 108935,
+    "compressedBytes": 25558,
+    "installedBytes": 107259,
     "version": 4
   },
   {
@@ -151,8 +151,8 @@
     "title": "A1: Core Foundations II",
     "assetPath": "packs/ru/ru_a1_u2.tsv.gz",
     "wordCount": 367,
-    "compressedBytes": 30534,
-    "installedBytes": 124554,
+    "compressedBytes": 30250,
+    "installedBytes": 123115,
     "version": 4
   },
   {
@@ -163,8 +163,8 @@
     "title": "A1: Core Foundations III",
     "assetPath": "packs/ru/ru_a1_u3.tsv.gz",
     "wordCount": 367,
-    "compressedBytes": 30731,
-    "installedBytes": 124685,
+    "compressedBytes": 30403,
+    "installedBytes": 123631,
     "version": 4
   },
   {
@@ -175,9 +175,9 @@
     "title": "A2: Elementary Expansion I",
     "assetPath": "packs/ru/ru_a2_u1.tsv.gz",
     "wordCount": 550,
-    "compressedBytes": 47282,
-    "installedBytes": 200641,
-    "version": 4
+    "compressedBytes": 46880,
+    "installedBytes": 198953,
+    "version": 7
   },
   {
     "moduleId": "ru_a2_u2",
@@ -187,9 +187,9 @@
     "title": "A2: Elementary Expansion II",
     "assetPath": "packs/ru/ru_a2_u2.tsv.gz",
     "wordCount": 550,
-    "compressedBytes": 48384,
-    "installedBytes": 199881,
-    "version": 4
+    "compressedBytes": 48013,
+    "installedBytes": 198323,
+    "version": 7
   },
   {
     "moduleId": "ru_b1_u1",
@@ -199,8 +199,8 @@
     "title": "B1: Intermediate Fluency I",
     "assetPath": "packs/ru/ru_b1_u1.tsv.gz",
     "wordCount": 600,
-    "compressedBytes": 53700,
-    "installedBytes": 229174,
+    "compressedBytes": 53300,
+    "installedBytes": 227316,
     "version": 4
   },
   {
@@ -211,9 +211,9 @@
     "title": "B1: Intermediate Fluency II",
     "assetPath": "packs/ru/ru_b1_u2.tsv.gz",
     "wordCount": 600,
-    "compressedBytes": 53383,
-    "installedBytes": 227209,
-    "version": 4
+    "compressedBytes": 53063,
+    "installedBytes": 225263,
+    "version": 7
   },
   {
     "moduleId": "ru_b2_u1",
@@ -223,8 +223,8 @@
     "title": "B2: Upper Intermediate Mastery",
     "assetPath": "packs/ru/ru_b2_u1.tsv.gz",
     "wordCount": 1200,
-    "compressedBytes": 105308,
-    "installedBytes": 461225,
+    "compressedBytes": 104343,
+    "installedBytes": 457274,
     "version": 4
   },
   {
@@ -235,9 +235,9 @@
     "title": "B2: Thematic Real-World Topics",
     "assetPath": "packs/ru/ru_topics.tsv.gz",
     "wordCount": 5000,
-    "compressedBytes": 407140,
-    "installedBytes": 1782025,
-    "version": 4
+    "compressedBytes": 404072,
+    "installedBytes": 1767066,
+    "version": 7
   },
   {
     "moduleId": "ru_c1_u1",
@@ -247,9 +247,9 @@
     "title": "C1: Advanced Discourse & Academic",
     "assetPath": "packs/ru/ru_c1_u1.tsv.gz",
     "wordCount": 1200,
-    "compressedBytes": 100781,
-    "installedBytes": 452975,
-    "version": 4
+    "compressedBytes": 100043,
+    "installedBytes": 449220,
+    "version": 7
   },
   {
     "moduleId": "ru_c2_u1",
@@ -259,8 +259,8 @@
     "title": "C2: Proficiency & Literary Lexicon",
     "assetPath": "packs/ru/ru_c2_u1.tsv.gz",
     "wordCount": 1200,
-    "compressedBytes": 97467,
-    "installedBytes": 448230,
+    "compressedBytes": 96599,
+    "installedBytes": 444078,
     "version": 4
   },
   {
@@ -271,9 +271,9 @@
     "title": "A1: Core Foundations I",
     "assetPath": "packs/de/de_a1_u1.tsv.gz",
     "wordCount": 366,
-    "compressedBytes": 19448,
-    "installedBytes": 68959,
-    "version": 4
+    "compressedBytes": 19820,
+    "installedBytes": 69393,
+    "version": 7
   },
   {
     "moduleId": "de_a1_u2",
@@ -283,9 +283,9 @@
     "title": "A1: Core Foundations II",
     "assetPath": "packs/de/de_a1_u2.tsv.gz",
     "wordCount": 367,
-    "compressedBytes": 21242,
-    "installedBytes": 74844,
-    "version": 4
+    "compressedBytes": 21001,
+    "installedBytes": 73822,
+    "version": 7
   },
   {
     "moduleId": "de_a1_u3",
@@ -295,9 +295,9 @@
     "title": "A1: Core Foundations III",
     "assetPath": "packs/de/de_a1_u3.tsv.gz",
     "wordCount": 367,
-    "compressedBytes": 21914,
-    "installedBytes": 76722,
-    "version": 4
+    "compressedBytes": 21656,
+    "installedBytes": 75680,
+    "version": 7
   },
   {
     "moduleId": "de_a2_u1",
@@ -307,8 +307,8 @@
     "title": "A2: Elementary Expansion I",
     "assetPath": "packs/de/de_a2_u1.tsv.gz",
     "wordCount": 550,
-    "compressedBytes": 32805,
-    "installedBytes": 117522,
+    "compressedBytes": 32339,
+    "installedBytes": 115826,
     "version": 4
   },
   {
@@ -319,8 +319,8 @@
     "title": "A2: Elementary Expansion II",
     "assetPath": "packs/de/de_a2_u2.tsv.gz",
     "wordCount": 550,
-    "compressedBytes": 33944,
-    "installedBytes": 120331,
+    "compressedBytes": 33567,
+    "installedBytes": 118770,
     "version": 4
   },
   {
@@ -331,9 +331,9 @@
     "title": "B1: Intermediate Fluency I",
     "assetPath": "packs/de/de_b1_u1.tsv.gz",
     "wordCount": 600,
-    "compressedBytes": 36732,
-    "installedBytes": 131044,
-    "version": 4
+    "compressedBytes": 36271,
+    "installedBytes": 129319,
+    "version": 7
   },
   {
     "moduleId": "de_b1_u2",
@@ -343,8 +343,8 @@
     "title": "B1: Intermediate Fluency II",
     "assetPath": "packs/de/de_b1_u2.tsv.gz",
     "wordCount": 600,
-    "compressedBytes": 38131,
-    "installedBytes": 135737,
+    "compressedBytes": 37673,
+    "installedBytes": 133974,
     "version": 4
   },
   {
@@ -355,8 +355,8 @@
     "title": "B2: Upper Intermediate Mastery",
     "assetPath": "packs/de/de_b2_u1.tsv.gz",
     "wordCount": 1200,
-    "compressedBytes": 76647,
-    "installedBytes": 278341,
+    "compressedBytes": 75697,
+    "installedBytes": 274630,
     "version": 4
   },
   {
@@ -367,9 +367,9 @@
     "title": "B2: Thematic Real-World Topics",
     "assetPath": "packs/de/de_topics.tsv.gz",
     "wordCount": 5000,
-    "compressedBytes": 312136,
-    "installedBytes": 1164142,
-    "version": 4
+    "compressedBytes": 308980,
+    "installedBytes": 1150503,
+    "version": 7
   },
   {
     "moduleId": "de_c1_u1",
@@ -379,8 +379,8 @@
     "title": "C1: Advanced Discourse & Academic",
     "assetPath": "packs/de/de_c1_u1.tsv.gz",
     "wordCount": 1200,
-    "compressedBytes": 62775,
-    "installedBytes": 299498,
+    "compressedBytes": 62232,
+    "installedBytes": 297219,
     "version": 4
   },
   {
@@ -391,8 +391,8 @@
     "title": "C2: Proficiency & Literary Lexicon",
     "assetPath": "packs/de/de_c2_u1.tsv.gz",
     "wordCount": 1200,
-    "compressedBytes": 63715,
-    "installedBytes": 308827,
+    "compressedBytes": 63149,
+    "installedBytes": 306211,
     "version": 4
   },
   {
@@ -400,36 +400,84 @@
     "language": "tr",
     "cefrLevel": "A1",
     "category": "vocabulary",
-    "title": "A1: Core Foundations",
+    "title": "A1: Core Foundations 1",
     "assetPath": "packs/tr/tr_a1_u1.tsv.gz",
-    "wordCount": 286,
-    "compressedBytes": 15963,
-    "installedBytes": 44457,
-    "version": 5
+    "wordCount": 367,
+    "compressedBytes": 27372,
+    "installedBytes": 67504,
+    "version": 7
+  },
+  {
+    "moduleId": "tr_a1_u2",
+    "language": "tr",
+    "cefrLevel": "A1",
+    "category": "vocabulary",
+    "title": "A1: Core Foundations 2",
+    "assetPath": "packs/tr/tr_a1_u2.tsv.gz",
+    "wordCount": 367,
+    "compressedBytes": 34439,
+    "installedBytes": 82910,
+    "version": 7
+  },
+  {
+    "moduleId": "tr_a1_u3",
+    "language": "tr",
+    "cefrLevel": "A1",
+    "category": "vocabulary",
+    "title": "A1: Core Foundations 3",
+    "assetPath": "packs/tr/tr_a1_u3.tsv.gz",
+    "wordCount": 365,
+    "compressedBytes": 30060,
+    "installedBytes": 73510,
+    "version": 7
   },
   {
     "moduleId": "tr_a2_u1",
     "language": "tr",
     "cefrLevel": "A2",
     "category": "vocabulary",
-    "title": "A2: Elementary Expansion",
+    "title": "A2: Elementary Expansion 1",
     "assetPath": "packs/tr/tr_a2_u1.tsv.gz",
-    "wordCount": 93,
-    "compressedBytes": 6252,
-    "installedBytes": 14987,
-    "version": 5
+    "wordCount": 550,
+    "compressedBytes": 50842,
+    "installedBytes": 123474,
+    "version": 7
+  },
+  {
+    "moduleId": "tr_a2_u2",
+    "language": "tr",
+    "cefrLevel": "A2",
+    "category": "vocabulary",
+    "title": "A2: Elementary Expansion 2",
+    "assetPath": "packs/tr/tr_a2_u2.tsv.gz",
+    "wordCount": 550,
+    "compressedBytes": 47652,
+    "installedBytes": 117291,
+    "version": 7
   },
   {
     "moduleId": "tr_b1_u1",
     "language": "tr",
     "cefrLevel": "B1",
     "category": "vocabulary",
-    "title": "B1: Intermediate Fluency",
+    "title": "B1: Intermediate Fluency 1",
     "assetPath": "packs/tr/tr_b1_u1.tsv.gz",
-    "wordCount": 68,
-    "compressedBytes": 5070,
-    "installedBytes": 12056,
-    "version": 5
+    "wordCount": 600,
+    "compressedBytes": 55252,
+    "installedBytes": 134204,
+    "version": 7
+  },
+  {
+    "moduleId": "tr_b1_u2",
+    "language": "tr",
+    "cefrLevel": "B1",
+    "category": "vocabulary",
+    "title": "B1: Intermediate Fluency 2",
+    "assetPath": "packs/tr/tr_b1_u2.tsv.gz",
+    "wordCount": 600,
+    "compressedBytes": 48473,
+    "installedBytes": 121530,
+    "version": 7
   },
   {
     "moduleId": "tr_b2_u1",
@@ -438,10 +486,10 @@
     "category": "vocabulary",
     "title": "B2: Upper Intermediate Mastery",
     "assetPath": "packs/tr/tr_b2_u1.tsv.gz",
-    "wordCount": 61,
-    "compressedBytes": 4896,
-    "installedBytes": 11669,
-    "version": 5
+    "wordCount": 1200,
+    "compressedBytes": 104294,
+    "installedBytes": 261533,
+    "version": 7
   },
   {
     "moduleId": "tr_c1_u1",
@@ -450,10 +498,10 @@
     "category": "vocabulary",
     "title": "C1: Advanced Expression",
     "assetPath": "packs/tr/tr_c1_u1.tsv.gz",
-    "wordCount": 38,
-    "compressedBytes": 3379,
-    "installedBytes": 7417,
-    "version": 5
+    "wordCount": 1195,
+    "compressedBytes": 94701,
+    "installedBytes": 242990,
+    "version": 7
   },
   {
     "moduleId": "tr_c2_u1",
@@ -462,46 +510,106 @@
     "category": "vocabulary",
     "title": "C2: Mastery & Nuance",
     "assetPath": "packs/tr/tr_c2_u1.tsv.gz",
-    "wordCount": 14,
-    "compressedBytes": 1426,
-    "installedBytes": 2810,
-    "version": 5
+    "wordCount": 1200,
+    "compressedBytes": 91363,
+    "installedBytes": 237516,
+    "version": 7
+  },
+  {
+    "moduleId": "tr_topics",
+    "language": "tr",
+    "cefrLevel": "B2",
+    "category": "vocabulary",
+    "title": "Topics: Specialized Vocabulary",
+    "assetPath": "packs/tr/tr_topics.tsv.gz",
+    "wordCount": 4115,
+    "compressedBytes": 275696,
+    "installedBytes": 755322,
+    "version": 7
   },
   {
     "moduleId": "es_a1_u1",
     "language": "es",
     "cefrLevel": "A1",
     "category": "vocabulary",
-    "title": "A1: Core Foundations",
+    "title": "A1: Core Foundations 1",
     "assetPath": "packs/es/es_a1_u1.tsv.gz",
-    "wordCount": 223,
-    "compressedBytes": 12084,
-    "installedBytes": 32210,
-    "version": 5
+    "wordCount": 367,
+    "compressedBytes": 24931,
+    "installedBytes": 61929,
+    "version": 8
+  },
+  {
+    "moduleId": "es_a1_u2",
+    "language": "es",
+    "cefrLevel": "A1",
+    "category": "vocabulary",
+    "title": "A1: Core Foundations 2",
+    "assetPath": "packs/es/es_a1_u2.tsv.gz",
+    "wordCount": 367,
+    "compressedBytes": 24647,
+    "installedBytes": 64248,
+    "version": 8
+  },
+  {
+    "moduleId": "es_a1_u3",
+    "language": "es",
+    "cefrLevel": "A1",
+    "category": "vocabulary",
+    "title": "A1: Core Foundations 3",
+    "assetPath": "packs/es/es_a1_u3.tsv.gz",
+    "wordCount": 366,
+    "compressedBytes": 15784,
+    "installedBytes": 48633,
+    "version": 8
   },
   {
     "moduleId": "es_a2_u1",
     "language": "es",
     "cefrLevel": "A2",
     "category": "vocabulary",
-    "title": "A2: Elementary Expansion",
+    "title": "A2: Elementary Expansion 1",
     "assetPath": "packs/es/es_a2_u1.tsv.gz",
-    "wordCount": 152,
-    "compressedBytes": 8700,
-    "installedBytes": 22637,
-    "version": 5
+    "wordCount": 550,
+    "compressedBytes": 38002,
+    "installedBytes": 97046,
+    "version": 8
+  },
+  {
+    "moduleId": "es_a2_u2",
+    "language": "es",
+    "cefrLevel": "A2",
+    "category": "vocabulary",
+    "title": "A2: Elementary Expansion 2",
+    "assetPath": "packs/es/es_a2_u2.tsv.gz",
+    "wordCount": 550,
+    "compressedBytes": 27669,
+    "installedBytes": 82271,
+    "version": 8
   },
   {
     "moduleId": "es_b1_u1",
     "language": "es",
     "cefrLevel": "B1",
     "category": "vocabulary",
-    "title": "B1: Intermediate Fluency",
+    "title": "B1: Intermediate Fluency 1",
     "assetPath": "packs/es/es_b1_u1.tsv.gz",
-    "wordCount": 84,
-    "compressedBytes": 5339,
-    "installedBytes": 13648,
-    "version": 5
+    "wordCount": 600,
+    "compressedBytes": 39525,
+    "installedBytes": 105034,
+    "version": 8
+  },
+  {
+    "moduleId": "es_b1_u2",
+    "language": "es",
+    "cefrLevel": "B1",
+    "category": "vocabulary",
+    "title": "B1: Intermediate Fluency 2",
+    "assetPath": "packs/es/es_b1_u2.tsv.gz",
+    "wordCount": 600,
+    "compressedBytes": 26148,
+    "installedBytes": 84796,
+    "version": 8
   },
   {
     "moduleId": "es_b2_u1",
@@ -510,10 +618,10 @@
     "category": "vocabulary",
     "title": "B2: Upper Intermediate Mastery",
     "assetPath": "packs/es/es_b2_u1.tsv.gz",
-    "wordCount": 73,
-    "compressedBytes": 5028,
-    "installedBytes": 12480,
-    "version": 5
+    "wordCount": 1200,
+    "compressedBytes": 67593,
+    "installedBytes": 196535,
+    "version": 8
   },
   {
     "moduleId": "es_c1_u1",
@@ -522,10 +630,10 @@
     "category": "vocabulary",
     "title": "C1: Advanced Expression",
     "assetPath": "packs/es/es_c1_u1.tsv.gz",
-    "wordCount": 36,
-    "compressedBytes": 2705,
-    "installedBytes": 6259,
-    "version": 5
+    "wordCount": 1200,
+    "compressedBytes": 61317,
+    "installedBytes": 188697,
+    "version": 8
   },
   {
     "moduleId": "es_c2_u1",
@@ -534,46 +642,106 @@
     "category": "vocabulary",
     "title": "C2: Mastery & Nuance",
     "assetPath": "packs/es/es_c2_u1.tsv.gz",
-    "wordCount": 40,
-    "compressedBytes": 3135,
-    "installedBytes": 6904,
-    "version": 5
+    "wordCount": 1200,
+    "compressedBytes": 51293,
+    "installedBytes": 174506,
+    "version": 8
+  },
+  {
+    "moduleId": "es_topics",
+    "language": "es",
+    "cefrLevel": "B2",
+    "category": "vocabulary",
+    "title": "Topics: Specialized Vocabulary",
+    "assetPath": "packs/es/es_topics.tsv.gz",
+    "wordCount": 5000,
+    "compressedBytes": 203310,
+    "installedBytes": 708925,
+    "version": 8
   },
   {
     "moduleId": "it_a1_u1",
     "language": "it",
     "cefrLevel": "A1",
     "category": "vocabulary",
-    "title": "A1: Core Foundations",
+    "title": "A1: Core Foundations 1",
     "assetPath": "packs/it/it_a1_u1.tsv.gz",
-    "wordCount": 284,
-    "compressedBytes": 15385,
-    "installedBytes": 42614,
-    "version": 5
+    "wordCount": 367,
+    "compressedBytes": 24449,
+    "installedBytes": 61908,
+    "version": 8
+  },
+  {
+    "moduleId": "it_a1_u2",
+    "language": "it",
+    "cefrLevel": "A1",
+    "category": "vocabulary",
+    "title": "A1: Core Foundations 2",
+    "assetPath": "packs/it/it_a1_u2.tsv.gz",
+    "wordCount": 367,
+    "compressedBytes": 23124,
+    "installedBytes": 62635,
+    "version": 8
+  },
+  {
+    "moduleId": "it_a1_u3",
+    "language": "it",
+    "cefrLevel": "A1",
+    "category": "vocabulary",
+    "title": "A1: Core Foundations 3",
+    "assetPath": "packs/it/it_a1_u3.tsv.gz",
+    "wordCount": 366,
+    "compressedBytes": 17953,
+    "installedBytes": 54314,
+    "version": 8
   },
   {
     "moduleId": "it_a2_u1",
     "language": "it",
     "cefrLevel": "A2",
     "category": "vocabulary",
-    "title": "A2: Elementary Expansion",
+    "title": "A2: Elementary Expansion 1",
     "assetPath": "packs/it/it_a2_u1.tsv.gz",
-    "wordCount": 88,
-    "compressedBytes": 5818,
-    "installedBytes": 13895,
-    "version": 5
+    "wordCount": 550,
+    "compressedBytes": 36640,
+    "installedBytes": 97341,
+    "version": 8
+  },
+  {
+    "moduleId": "it_a2_u2",
+    "language": "it",
+    "cefrLevel": "A2",
+    "category": "vocabulary",
+    "title": "A2: Elementary Expansion 2",
+    "assetPath": "packs/it/it_a2_u2.tsv.gz",
+    "wordCount": 550,
+    "compressedBytes": 24851,
+    "installedBytes": 78634,
+    "version": 8
   },
   {
     "moduleId": "it_b1_u1",
     "language": "it",
     "cefrLevel": "B1",
     "category": "vocabulary",
-    "title": "B1: Intermediate Fluency",
+    "title": "B1: Intermediate Fluency 1",
     "assetPath": "packs/it/it_b1_u1.tsv.gz",
-    "wordCount": 49,
-    "compressedBytes": 3586,
-    "installedBytes": 8234,
-    "version": 5
+    "wordCount": 600,
+    "compressedBytes": 38153,
+    "installedBytes": 105461,
+    "version": 8
+  },
+  {
+    "moduleId": "it_b1_u2",
+    "language": "it",
+    "cefrLevel": "B1",
+    "category": "vocabulary",
+    "title": "B1: Intermediate Fluency 2",
+    "assetPath": "packs/it/it_b1_u2.tsv.gz",
+    "wordCount": 600,
+    "compressedBytes": 24689,
+    "installedBytes": 83354,
+    "version": 8
   },
   {
     "moduleId": "it_b2_u1",
@@ -582,10 +750,10 @@
     "category": "vocabulary",
     "title": "B2: Upper Intermediate Mastery",
     "assetPath": "packs/it/it_b2_u1.tsv.gz",
-    "wordCount": 45,
-    "compressedBytes": 3324,
-    "installedBytes": 8121,
-    "version": 5
+    "wordCount": 1200,
+    "compressedBytes": 63325,
+    "installedBytes": 192920,
+    "version": 8
   },
   {
     "moduleId": "it_c1_u1",
@@ -594,10 +762,10 @@
     "category": "vocabulary",
     "title": "C1: Advanced Expression",
     "assetPath": "packs/it/it_c1_u1.tsv.gz",
-    "wordCount": 26,
-    "compressedBytes": 2098,
-    "installedBytes": 4607,
-    "version": 5
+    "wordCount": 1200,
+    "compressedBytes": 59669,
+    "installedBytes": 190296,
+    "version": 8
   },
   {
     "moduleId": "it_c2_u1",
@@ -606,46 +774,106 @@
     "category": "vocabulary",
     "title": "C2: Mastery & Nuance",
     "assetPath": "packs/it/it_c2_u1.tsv.gz",
-    "wordCount": 13,
-    "compressedBytes": 1182,
-    "installedBytes": 2323,
-    "version": 5
+    "wordCount": 1200,
+    "compressedBytes": 49718,
+    "installedBytes": 172772,
+    "version": 8
+  },
+  {
+    "moduleId": "it_topics",
+    "language": "it",
+    "cefrLevel": "B2",
+    "category": "vocabulary",
+    "title": "Topics: Specialized Vocabulary",
+    "assetPath": "packs/it/it_topics.tsv.gz",
+    "wordCount": 5000,
+    "compressedBytes": 190660,
+    "installedBytes": 696382,
+    "version": 8
   },
   {
     "moduleId": "el_a1_u1",
     "language": "el",
     "cefrLevel": "A1",
     "category": "vocabulary",
-    "title": "A1: Core Foundations",
+    "title": "A1: Core Foundations 1",
     "assetPath": "packs/el/el_a1_u1.tsv.gz",
-    "wordCount": 218,
-    "compressedBytes": 12229,
-    "installedBytes": 35940,
-    "version": 5
+    "wordCount": 367,
+    "compressedBytes": 22913,
+    "installedBytes": 66968,
+    "version": 8
+  },
+  {
+    "moduleId": "el_a1_u2",
+    "language": "el",
+    "cefrLevel": "A1",
+    "category": "vocabulary",
+    "title": "A1: Core Foundations 2",
+    "assetPath": "packs/el/el_a1_u2.tsv.gz",
+    "wordCount": 367,
+    "compressedBytes": 14887,
+    "installedBytes": 54847,
+    "version": 8
+  },
+  {
+    "moduleId": "el_a1_u3",
+    "language": "el",
+    "cefrLevel": "A1",
+    "category": "vocabulary",
+    "title": "A1: Core Foundations 3",
+    "assetPath": "packs/el/el_a1_u3.tsv.gz",
+    "wordCount": 366,
+    "compressedBytes": 17396,
+    "installedBytes": 62902,
+    "version": 8
   },
   {
     "moduleId": "el_a2_u1",
     "language": "el",
     "cefrLevel": "A2",
     "category": "vocabulary",
-    "title": "A2: Elementary Expansion",
+    "title": "A2: Elementary Expansion 1",
     "assetPath": "packs/el/el_a2_u1.tsv.gz",
-    "wordCount": 145,
-    "compressedBytes": 8524,
-    "installedBytes": 24220,
-    "version": 5
+    "wordCount": 550,
+    "compressedBytes": 29939,
+    "installedBytes": 95539,
+    "version": 8
+  },
+  {
+    "moduleId": "el_a2_u2",
+    "language": "el",
+    "cefrLevel": "A2",
+    "category": "vocabulary",
+    "title": "A2: Elementary Expansion 2",
+    "assetPath": "packs/el/el_a2_u2.tsv.gz",
+    "wordCount": 550,
+    "compressedBytes": 19291,
+    "installedBytes": 81328,
+    "version": 8
   },
   {
     "moduleId": "el_b1_u1",
     "language": "el",
     "cefrLevel": "B1",
     "category": "vocabulary",
-    "title": "B1: Intermediate Fluency",
+    "title": "B1: Intermediate Fluency 1",
     "assetPath": "packs/el/el_b1_u1.tsv.gz",
-    "wordCount": 84,
-    "compressedBytes": 5370,
-    "installedBytes": 14922,
-    "version": 5
+    "wordCount": 600,
+    "compressedBytes": 32676,
+    "installedBytes": 107455,
+    "version": 8
+  },
+  {
+    "moduleId": "el_b1_u2",
+    "language": "el",
+    "cefrLevel": "B1",
+    "category": "vocabulary",
+    "title": "B1: Intermediate Fluency 2",
+    "assetPath": "packs/el/el_b1_u2.tsv.gz",
+    "wordCount": 600,
+    "compressedBytes": 20329,
+    "installedBytes": 90187,
+    "version": 8
   },
   {
     "moduleId": "el_b2_u1",
@@ -654,10 +882,10 @@
     "category": "vocabulary",
     "title": "B2: Upper Intermediate Mastery",
     "assetPath": "packs/el/el_b2_u1.tsv.gz",
-    "wordCount": 71,
-    "compressedBytes": 4989,
-    "installedBytes": 13289,
-    "version": 5
+    "wordCount": 1200,
+    "compressedBytes": 56280,
+    "installedBytes": 203660,
+    "version": 8
   },
   {
     "moduleId": "el_c1_u1",
@@ -666,10 +894,10 @@
     "category": "vocabulary",
     "title": "C1: Advanced Expression",
     "assetPath": "packs/el/el_c1_u1.tsv.gz",
-    "wordCount": 29,
-    "compressedBytes": 2232,
-    "installedBytes": 5397,
-    "version": 5
+    "wordCount": 1200,
+    "compressedBytes": 51237,
+    "installedBytes": 198608,
+    "version": 8
   },
   {
     "moduleId": "el_c2_u1",
@@ -678,9 +906,21 @@
     "category": "vocabulary",
     "title": "C2: Mastery & Nuance",
     "assetPath": "packs/el/el_c2_u1.tsv.gz",
-    "wordCount": 36,
-    "compressedBytes": 2684,
-    "installedBytes": 6418,
-    "version": 5
+    "wordCount": 1200,
+    "compressedBytes": 52114,
+    "installedBytes": 199463,
+    "version": 8
+  },
+  {
+    "moduleId": "el_topics",
+    "language": "el",
+    "cefrLevel": "B2",
+    "category": "vocabulary",
+    "title": "Topics: Specialized Vocabulary",
+    "assetPath": "packs/el/el_topics.tsv.gz",
+    "wordCount": 1510,
+    "compressedBytes": 56629,
+    "installedBytes": 239676,
+    "version": 8
   }
 ]

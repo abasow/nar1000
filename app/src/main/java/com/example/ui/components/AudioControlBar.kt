@@ -99,27 +99,36 @@ fun NaturalAudioControlBar(
         }
 
         if (showVoiceToggles || audioStatus.activeSource != AudioSourceKind.IDLE) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                if (audioStatus.activeSource == AudioSourceKind.LOCAL_ASSET) {
-                    Surface(
-                        color = EmeraldPrimary.copy(alpha = 0.14f),
-                        shape = RoundedCornerShape(8.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                if (audioStatus.activeSource != AudioSourceKind.IDLE && audioStatus.activeSource != AudioSourceKind.ERROR) {
+                    val (badgeLabel, badgeColor) = when (audioStatus.activeSource) {
+                        AudioSourceKind.LOCAL_ASSET -> "MP3 Audio" to EmeraldPrimary
+                        AudioSourceKind.EDGE_TTS_CACHE -> "Edge TTS • Keş" to EmeraldPrimary
+                        AudioSourceKind.EDGE_TTS_LIVE -> (if (audioStatus.isSynthesizing) "Edge TTS..." else "Edge TTS") to SkyAzure
+                        AudioSourceKind.DEVICE_TTS -> "Cihaz TTS" to MaterialTheme.colorScheme.secondary
+                        else -> "" to EmeraldPrimary
+                    }
+                    if (badgeLabel.isNotBlank()) {
+                        Surface(
+                            color = badgeColor.copy(alpha = 0.14f),
+                            shape = RoundedCornerShape(8.dp)
                         ) {
-                            Icon(Icons.Default.AutoAwesome, null, Modifier.size(14.dp), tint = EmeraldPrimary)
-                            Spacer(Modifier.width(4.dp))
-                            Text(
-                                text = "MP3 Audio",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = EmeraldPrimary,
-                                fontWeight = FontWeight.Bold
-                            )
+                            Row(
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(Icons.Default.AutoAwesome, null, Modifier.size(14.dp), tint = badgeColor)
+                                Spacer(Modifier.width(4.dp))
+                                Text(
+                                    text = badgeLabel,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = badgeColor,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
                         }
                     }
                 }

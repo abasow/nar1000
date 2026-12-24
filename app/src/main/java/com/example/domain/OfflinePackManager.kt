@@ -58,13 +58,14 @@ class OfflinePackManager(
      * while each offline pack/level/chapter tracks its own real download state independently.
      */
     suspend fun seedCatalogAndStarterWordsIfNeeded(priorityLang: String = "en") = withContext(Dispatchers.IO) {
-        val offlineSchemaVersion = 5
+        val offlineSchemaVersion = 8
         val jsonText = context.assets.open("packs/packs_manifest.json").bufferedReader().use { it.readText() }
         val arr = JSONArray(jsonText)
         val manifestEntities = mutableListOf<DownloadedModuleEntity>()
         val coreModulesByLang = mutableMapOf<String, MutableList<DownloadedModuleEntity>>()
         val previousPackVer = dao.getModule("en_a1_u1")?.localVersion ?: 1
-        val isMigratingToPerLevel = previousPackVer < offlineSchemaVersion
+        val isMigratingToPerLevel = previousPackVer < 5
+        val needsVocabRefresh = previousPackVer < offlineSchemaVersion
 
         // Clean up legacy global "A1–C2" grammar/listening rows from schema v4
         if (isMigratingToPerLevel) {
@@ -99,7 +100,7 @@ class OfflinePackManager(
                 status = migratedStatus,
                 progressPercent = if (migratedStatus == ModuleDownloadStatus.DOWNLOADED.code) 100 else (if (isMigratingToPerLevel) 0 else existing?.progressPercent ?: 0),
                 processedWords = if (migratedStatus == ModuleDownloadStatus.DOWNLOADED.code) (existing?.processedWords ?: obj.getInt("wordCount")) else (if (isMigratingToPerLevel) 0 else existing?.processedWords ?: 0),
-                localVersion = if (isMigratingToPerLevel) offlineSchemaVersion else (existing?.localVersion ?: remoteVer),
+                localVersion = if (needsVocabRefresh) offlineSchemaVersion else (existing?.localVersion ?: remoteVer),
                 remoteVersion = remoteVer,
                 updatedAtMs = existing?.updatedAtMs ?: System.currentTimeMillis()
             )
@@ -168,7 +169,7 @@ class OfflinePackManager(
             val langEnum = com.example.i18n.LearningLanguage.fromCode(lang)
             val expected = com.example.data.content.JsonCourseAssetsLoader.expectedVocabCount(langEnum)
             val currentCount = dao.countVocab(lang)
-            if (currentCount < expected) {
+            if (needsVocabRefresh || currentCount < expected) {
                 if (langEnum in com.example.data.content.JsonCourseAssetsLoader.jsonBackedLanguages) {
                     val jsonVocab = com.example.data.content.JsonCourseAssetsLoader.loadVocabForLanguage(langEnum)
                     if (jsonVocab.isNotEmpty()) {

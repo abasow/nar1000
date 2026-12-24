@@ -37,28 +37,50 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AdminPanelSettings
+import androidx.compose.material.icons.filled.Analytics
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudOff
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.Headphones
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.filled.MilitaryTech
+import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.Spellcheck
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.filled.Translate
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -89,6 +111,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import com.example.core.AudioSourceKind
+import com.example.core.AudioSpeechManager
 import com.example.core.NetworkAndStorageUtils
 import com.example.core.StorageStats
 import com.example.data.content.CurriculumCatalog
@@ -116,15 +140,22 @@ import com.example.ui.components.BulbulCard
 import com.example.ui.components.BulbulMascot
 import com.example.ui.components.BulbulTactileButton
 import com.example.ui.components.MascotEmotion
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.example.ui.theme.AmberContainerLight
 import com.example.ui.theme.AmberGold
 import com.example.ui.theme.AmberGoldDark
 import com.example.ui.theme.BerryCoral
 import com.example.ui.theme.EmeraldContainerLight
+import com.example.ui.theme.EmeraldDark
 import com.example.ui.theme.EmeraldPrimary
 import com.example.ui.theme.FlameOrange
 import com.example.ui.theme.RoyalPurple
+import com.example.ui.theme.RoyalPurpleDark
 import com.example.ui.theme.SkyAzure
 import com.example.ui.theme.SkyAzureDark
+import com.example.ui.theme.SkyContainerLight
 import kotlinx.coroutines.launch
 
 @Composable
@@ -169,6 +200,69 @@ fun AvatarCircle(
 }
 
 @Composable
+private fun SectionHeaderRow(
+    icon: ImageVector,
+    tint: Color,
+    title: String,
+    trailing: String? = null,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Surface(
+            shape = RoundedCornerShape(10.dp),
+            color = tint.copy(alpha = 0.14f),
+            modifier = Modifier.size(32.dp)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
+            }
+        }
+        Spacer(Modifier.width(10.dp))
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.ExtraBold,
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.weight(1f)
+        )
+        if (!trailing.isNullOrBlank()) {
+            Surface(
+                shape = RoundedCornerShape(999.dp),
+                color = tint.copy(alpha = 0.12f)
+            ) {
+                Text(
+                    text = trailing,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = tint,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun IconBadgeBox(
+    icon: ImageVector,
+    tint: Color,
+    sizeDp: Int = 44
+) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = tint.copy(alpha = 0.14f),
+        modifier = Modifier.size(sizeDp.dp)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size((sizeDp * 0.52f).dp))
+        }
+    }
+}
+
+@Composable
 fun CompeteTabScreen(
     strings: AppStrings,
     prefs: LocalAppPrefs,
@@ -179,44 +273,185 @@ fun CompeteTabScreen(
     onClaimReward: (String, Int, Int) -> Unit,
     onUpgradeGoogle: () -> Unit
 ) {
+    data class RewardSpec(
+        val id: String,
+        val title: String,
+        val xpBonus: Int,
+        val freezeBonus: Int,
+        val current: Int,
+        val target: Int,
+        val icon: ImageVector,
+        val tint: Color
+    )
     val rewards = listOf(
-        Triple("reward_xp_100", "100+ XP Starter", 50 to 0),
-        Triple("reward_silver_500", "500+ XP Silver League", 100 to 1),
-        Triple("reward_gold_1500", "1500+ XP Gold League", 200 to 1),
-        Triple("reward_streak_3", "3+ Day Streak", 75 to 1)
+        RewardSpec("reward_xp_100", "100+ XP Starter", 50, 0, prefs.totalXp, 100, Icons.Default.Star, AmberGoldDark),
+        RewardSpec("reward_silver_500", "500+ XP Gümüş Liqa", 100, 1, prefs.weeklyXp, 500, Icons.Default.MilitaryTech, SkyAzure),
+        RewardSpec("reward_gold_1500", "1500+ XP Qızıl Liqa", 200, 1, prefs.weeklyXp, 1500, Icons.Default.WorkspacePremium, FlameOrange),
+        RewardSpec("reward_streak_3", "3+ Günlük Seriya", 75, 1, prefs.streak, 3, Icons.Default.LocalFireDepartment, BerryCoral)
     )
     val claimedSet = remember(prefs.rewardsClaimedCsv) {
         prefs.rewardsClaimedCsv.split(",").filter { it.isNotBlank() }.toSet()
     }
     val myLeague = LeagueTier.forXp(prefs.weeklyXp)
     val uiLanguage = remember(prefs.uiLanguage) { UiLanguage.fromCode(prefs.uiLanguage) }
+    val (nextLeagueLabel, nextLeagueGoal) = when (myLeague.code) {
+        "bronze" -> "Gümüş Liqa" to 500
+        "silver" -> "Qızıl Liqa" to 1500
+        "gold" -> "Almaz Liqa" to 3000
+        else -> "Maksimum Liqa" to maxOf(prefs.weeklyXp, 3000)
+    }
+    val leagueProgress = (prefs.weeklyXp.toFloat() / nextLeagueGoal.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)
 
     Column(modifier = Modifier.fillMaxSize()) {
-        TabRow(selectedTabIndex = if (weeklySelected) 0 else 1) {
-            Tab(selected = weeklySelected, onClick = { onTogglePeriod(true) }, text = { Text(strings.weeklyTab, fontWeight = FontWeight.Bold) })
-            Tab(selected = !weeklySelected, onClick = { onTogglePeriod(false) }, text = { Text(strings.monthlyTab, fontWeight = FontWeight.Bold) })
+        TabRow(
+            selectedTabIndex = if (weeklySelected) 0 else 1,
+            containerColor = MaterialTheme.colorScheme.surface
+        ) {
+            Tab(
+                selected = weeklySelected,
+                onClick = { onTogglePeriod(true) },
+                icon = { Icon(Icons.Default.EmojiEvents, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                text = { Text(strings.weeklyTab, fontWeight = FontWeight.Bold) }
+            )
+            Tab(
+                selected = !weeklySelected,
+                onClick = { onTogglePeriod(false) },
+                icon = { Icon(Icons.Default.WorkspacePremium, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                text = { Text(strings.monthlyTab, fontWeight = FontWeight.Bold) }
+            )
         }
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            // League Hero Card
             item {
-                BulbulCard(
-                    modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(),
-                    borderColor = AmberGold
+                Surface(
+                    shape = RoundedCornerShape(22.dp),
+                    color = Color.Transparent,
+                    border = BorderStroke(1.5.dp, AmberGold.copy(alpha = 0.65f)),
+                    modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth()
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        BulbulMascot(emotion = MascotEmotion.CELEBRATE, size = 72.dp)
-                        Spacer(Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(com.example.i18n.UiLocalizer.leagueTitle(myLeague.code, uiLanguage), style = MaterialTheme.typography.titleLarge, color = AmberGoldDark)
-                            Text("${strings.weeklyTab}: ${prefs.weeklyXp} XP • ${strings.monthlyTab}: ${prefs.monthlyXp} XP", style = MaterialTheme.typography.bodyMedium)
+                    Box(
+                        modifier = Modifier
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(
+                                        AmberContainerLight.copy(alpha = 0.9f),
+                                        MaterialTheme.colorScheme.surface
+                                    )
+                                )
+                            )
+                            .padding(16.dp)
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                BulbulMascot(emotion = MascotEmotion.CELEBRATE, size = 72.dp)
+                                Spacer(Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Surface(
+                                        color = AmberGold.copy(alpha = 0.22f),
+                                        shape = RoundedCornerShape(999.dp)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Icon(Icons.Default.MilitaryTech, null, tint = AmberGoldDark, modifier = Modifier.size(14.dp))
+                                            Spacer(Modifier.width(4.dp))
+                                            Text(
+                                                com.example.i18n.UiLocalizer.leagueTitle(myLeague.code, uiLanguage),
+                                                style = MaterialTheme.typography.labelMedium,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                color = AmberGoldDark
+                                            )
+                                        }
+                                    }
+                                    Spacer(Modifier.height(6.dp))
+                                    Text(
+                                        "${prefs.weeklyXp} XP",
+                                        style = MaterialTheme.typography.headlineSmall,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Text(
+                                        "${strings.monthlyTab}: ${prefs.monthlyXp} XP • 🔥 ${prefs.streak} gün",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        "Növbəti: $nextLeagueLabel",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = AmberGoldDark
+                                    )
+                                    Text(
+                                        "${prefs.weeklyXp.coerceAtMost(nextLeagueGoal)} / $nextLeagueGoal XP",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                LinearProgressIndicator(
+                                    progress = { leagueProgress },
+                                    modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(99.dp)),
+                                    color = AmberGold,
+                                    trackColor = AmberGold.copy(alpha = 0.2f)
+                                )
+                            }
                         }
                     }
                 }
+            }
+
+            // Stats Strip
+            item {
+                Row(
+                    modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    val miniStats = listOf(
+                        Triple(Icons.Default.Star, "${prefs.totalXp}", "Ümumi XP") to AmberGoldDark,
+                        Triple(Icons.Default.LocalFireDepartment, "${prefs.streak}", "Seriya") to FlameOrange,
+                        Triple(Icons.Default.Shield, "${prefs.streakFreezes}", "Qoruma") to SkyAzure
+                    )
+                    miniStats.forEach { (triple, tint) ->
+                        BulbulCard(
+                            modifier = Modifier.weight(1f),
+                            borderColor = tint.copy(alpha = 0.35f)
+                        ) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Icon(triple.first, null, tint = tint, modifier = Modifier.size(22.dp))
+                                Text(triple.second, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
+                                Text(triple.third, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Leaderboard Section
+            item {
+                SectionHeaderRow(
+                    icon = Icons.Default.EmojiEvents,
+                    tint = SkyAzure,
+                    title = if (weeklySelected) "${strings.weeklyTab} Liderlər" else "${strings.monthlyTab} Liderlər",
+                    trailing = if (entries.isNotEmpty()) "${entries.size} nəfər" else null,
+                    modifier = Modifier.widthIn(max = 640.dp)
+                )
             }
 
             if (currentUserId.isNullOrBlank()) {
@@ -224,23 +459,44 @@ fun CompeteTabScreen(
                     val l = remember(uiLanguage) { com.example.i18n.UiLocalizer.labels(uiLanguage) }
                     BulbulCard(
                         modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(),
-                        borderColor = SkyAzure
+                        borderColor = SkyAzure.copy(alpha = 0.6f),
+                        containerColor = SkyContainerLight.copy(alpha = 0.35f)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconBadgeBox(Icons.Default.Language, SkyAzure, 46)
+                            Spacer(Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(l.globalLeagueOptional, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                Text(l.globalLeagueOptional, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold)
                                 Text(
                                     l.guestLeagueDesc,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            Spacer(Modifier.width(8.dp))
-                            OutlinedButton(
-                                onClick = onUpgradeGoogle,
-                                modifier = Modifier.testTag("compete_guest_signin_btn")
-                            ) {
-                                Text("Google")
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        BulbulTactileButton(
+                            text = "Google ilə Qoşul",
+                            containerColor = SkyAzure,
+                            lipColor = SkyAzureDark,
+                            onClick = onUpgradeGoogle,
+                            modifier = Modifier.fillMaxWidth().testTag("compete_guest_signin_btn"),
+                            leadingIcon = { Icon(Icons.Default.EmojiEvents, null, tint = Color.White) }
+                        )
+                    }
+                }
+            } else if (entries.isEmpty()) {
+                item {
+                    BulbulCard(
+                        modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(),
+                        borderColor = MaterialTheme.colorScheme.outlineVariant
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconBadgeBox(Icons.Default.EmojiEvents, AmberGold, 44)
+                            Spacer(Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Hələ reytinq siyahısı boşdur", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                Text("Dərs keçərək XP topla və ilk pilləyə qalx!", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
@@ -248,62 +504,137 @@ fun CompeteTabScreen(
             } else {
                 itemsIndexed(entries, key = { _, e -> e.userId }) { idx, entry ->
                     val isMe = entry.userId == currentUserId
+                    val rankTint = when (idx) {
+                        0 -> AmberGold
+                        1 -> Color(0xFF94A3B8)
+                        2 -> Color(0xFFCD7F32)
+                        else -> SkyAzure
+                    }
                     BulbulCard(
                         modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(),
-                        borderColor = if (isMe) EmeraldPrimary else MaterialTheme.colorScheme.outline,
-                        containerColor = if (isMe) EmeraldContainerLight.copy(alpha = 0.5f) else MaterialTheme.colorScheme.surface
+                        borderColor = if (isMe) EmeraldPrimary else rankTint.copy(alpha = 0.28f),
+                        containerColor = if (isMe) EmeraldContainerLight.copy(alpha = 0.45f) else MaterialTheme.colorScheme.surface
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("#${idx + 1}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.width(34.dp), color = AmberGoldDark)
-                            AvatarCircle(entry.avatarThumbBase64, entry.displayName, sizeDp = 40)
+                            Surface(
+                                shape = CircleShape,
+                                color = if (idx < 3) rankTint.copy(alpha = 0.22f) else MaterialTheme.colorScheme.surfaceVariant,
+                                modifier = Modifier.size(34.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text(
+                                        text = when (idx) {
+                                            0 -> "🥇"
+                                            1 -> "🥈"
+                                            2 -> "🥉"
+                                            else -> "${idx + 1}"
+                                        },
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = if (idx < 3) rankTint else MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.width(10.dp))
+                            AvatarCircle(entry.avatarThumbBase64, entry.displayName, sizeDp = 42)
                             Spacer(Modifier.width(10.dp))
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(entry.displayName, style = MaterialTheme.typography.titleSmall)
-                                Text("${entry.activeLanguage.uppercase()} • ${com.example.i18n.UiLocalizer.leagueTitle(LeagueTier.fromCode(entry.leagueTier).code, uiLanguage)}", style = MaterialTheme.typography.bodySmall)
+                                Text(entry.displayName, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                Text(
+                                    "${entry.activeLanguage.uppercase()} • ${com.example.i18n.UiLocalizer.leagueTitle(LeagueTier.fromCode(entry.leagueTier).code, uiLanguage)}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
-                            Text(
-                                "${if (weeklySelected) entry.weeklyXp else entry.monthlyXp} XP",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = EmeraldPrimary,
-                                fontWeight = FontWeight.ExtraBold
-                            )
+                            Surface(
+                                color = EmeraldPrimary.copy(alpha = 0.14f),
+                                shape = RoundedCornerShape(10.dp)
+                            ) {
+                                Text(
+                                    "${if (weeklySelected) entry.weeklyXp else entry.monthlyXp} XP",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = EmeraldDark,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                )
+                            }
                         }
                     }
                 }
             }
 
+            // Rewards Section
             item {
-                Spacer(Modifier.height(6.dp))
-                Text(strings.rewardsTitle, style = MaterialTheme.typography.titleLarge, modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth())
+                Spacer(Modifier.height(4.dp))
+                SectionHeaderRow(
+                    icon = Icons.Default.WorkspacePremium,
+                    tint = AmberGoldDark,
+                    title = strings.rewardsTitle,
+                    trailing = "${claimedSet.size}/${rewards.size}",
+                    modifier = Modifier.widthIn(max = 640.dp)
+                )
             }
 
-            items(rewards, key = { it.first }) { (id, title, bonus) ->
-                val isClaimed = id in claimedSet
-                val eligible = when (id) {
-                    "reward_xp_100" -> prefs.totalXp >= 100
-                    "reward_silver_500" -> prefs.weeklyXp >= 500
-                    "reward_gold_1500" -> prefs.weeklyXp >= 1500
-                    "reward_streak_3" -> prefs.streak >= 3
-                    else -> false
-                }
-                BulbulCard(modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth()) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.EmojiEvents, null, tint = AmberGold)
-                        Spacer(Modifier.width(10.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(title, style = MaterialTheme.typography.titleSmall)
-                            Text("+${bonus.first} XP" + if (bonus.second > 0) " + ${bonus.second} Freeze" else "", style = MaterialTheme.typography.bodySmall, color = EmeraldPrimary)
-                        }
-                        if (isClaimed) {
-                            Text(strings.claimedLabel, style = MaterialTheme.typography.labelLarge, color = EmeraldPrimary)
-                        } else {
-                            OutlinedButton(
-                                onClick = { onClaimReward(id, bonus.first, bonus.second) },
-                                enabled = eligible
-                            ) {
-                                Text(strings.claimReward)
+            items(rewards, key = { it.id }) { reward ->
+                val isClaimed = reward.id in claimedSet
+                val eligible = reward.current >= reward.target
+                val ratio = (reward.current.toFloat() / reward.target.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)
+                BulbulCard(
+                    modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(),
+                    borderColor = when {
+                        isClaimed -> EmeraldPrimary.copy(alpha = 0.5f)
+                        eligible -> reward.tint.copy(alpha = 0.7f)
+                        else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
+                    }
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconBadgeBox(reward.icon, reward.tint, 44)
+                            Spacer(Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(reward.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                Text(
+                                    "+${reward.xpBonus} XP" + if (reward.freezeBonus > 0) " + ${reward.freezeBonus} Seriya qoruması" else "",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = EmeraldDark,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                            if (isClaimed) {
+                                Surface(
+                                    color = EmeraldContainerLight,
+                                    shape = RoundedCornerShape(999.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(Icons.Default.CheckCircle, null, tint = EmeraldDark, modifier = Modifier.size(15.dp))
+                                        Spacer(Modifier.width(4.dp))
+                                        Text(strings.claimedLabel, style = MaterialTheme.typography.labelMedium, color = EmeraldDark, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            } else {
+                                Button(
+                                    onClick = { onClaimReward(reward.id, reward.xpBonus, reward.freezeBonus) },
+                                    enabled = eligible,
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = reward.tint,
+                                        contentColor = Color.White
+                                    ),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                    shape = RoundedCornerShape(12.dp)
+                                ) {
+                                    Text(strings.claimReward, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                                }
                             }
                         }
+                        LinearProgressIndicator(
+                            progress = { ratio },
+                            modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(99.dp)),
+                            color = if (isClaimed || eligible) EmeraldPrimary else reward.tint,
+                            trackColor = reward.tint.copy(alpha = 0.14f)
+                        )
                     }
                 }
             }
@@ -325,6 +656,7 @@ fun ProfileTabScreen(
     trackedWordsCount: Int = 0,
     pendingSyncCount: Int,
     isDeletingAccount: Boolean,
+    audioManager: AudioSpeechManager? = null,
     onUiLangChanged: (UiLanguage) -> Unit,
     onDarkModeChanged: (DarkModePreference) -> Unit,
     onUpdateVoiceSettings: (EnglishAccent?, VoiceGender?, Boolean?) -> Unit = { _, _, _ -> },
@@ -341,6 +673,9 @@ fun ProfileTabScreen(
     var editName by remember(prefs.displayName) { mutableStateOf(prefs.displayName) }
     var authError by remember { mutableStateOf<String?>(null) }
     var showDeleteAccountDialog by remember { mutableStateOf(false) }
+    var cacheSizeBytes by remember(audioManager) { mutableStateOf(audioManager?.edgeCacheSizeBytes() ?: 0L) }
+
+    val audioStatus = audioManager?.audioStatus?.collectAsState()?.value
 
     val photoPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia()
@@ -359,19 +694,28 @@ fun ProfileTabScreen(
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         if (currentUserId.isNullOrBlank()) {
             item {
                 BulbulCard(
                     modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(),
-                    borderColor = AmberGold
+                    borderColor = AmberGold,
+                    containerColor = AmberContainerLight.copy(alpha = 0.45f)
                 ) {
-                    Text(strings.guestBannerTitle, style = MaterialTheme.typography.titleMedium, color = AmberGoldDark)
-                    Spacer(Modifier.height(4.dp))
-                    Text(strings.guestWarningNote, style = MaterialTheme.typography.bodySmall)
-                    authError?.let { Text(it, color = BerryCoral, style = MaterialTheme.typography.bodySmall) }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconBadgeBox(Icons.Default.CloudOff, AmberGoldDark, 44)
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(strings.guestBannerTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = AmberGoldDark)
+                            Text(strings.guestWarningNote, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                    authError?.let {
+                        Spacer(Modifier.height(6.dp))
+                        Text(it, color = BerryCoral, style = MaterialTheme.typography.bodySmall)
+                    }
                     Spacer(Modifier.height(10.dp))
                     BulbulTactileButton(
                         text = strings.upgradeGoogleBtn,
@@ -384,12 +728,14 @@ fun ProfileTabScreen(
                                 }
                             }
                         },
-                        modifier = Modifier.fillMaxWidth().testTag("profile_upgrade_google_btn")
+                        modifier = Modifier.fillMaxWidth().testTag("profile_upgrade_google_btn"),
+                        leadingIcon = { Icon(Icons.Default.CloudDone, null, tint = Color.White) }
                     )
                 }
             }
         }
 
+        // Profile Hero Card
         item {
             if (currentUserId.isNullOrBlank()) {
                 BulbulCard(modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth()) {
@@ -397,8 +743,11 @@ fun ProfileTabScreen(
                         AvatarCircle(null, prefs.displayName, sizeDp = 64)
                         Spacer(Modifier.width(14.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(prefs.displayName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            Text(prefs.displayName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
                             Text(strings.guestProfileLockedNote, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Surface(color = SkyContainerLight, shape = RoundedCornerShape(999.dp)) {
+                            Text("${prefs.totalXp} XP", color = SkyAzureDark, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp))
                         }
                     }
                 }
@@ -432,13 +781,14 @@ fun ProfileTabScreen(
                                 value = editName,
                                 onValueChange = { editName = it },
                                 label = { Text(strings.profileTitle) },
+                                leadingIcon = { Icon(Icons.Default.Edit, null, modifier = Modifier.size(18.dp)) },
                                 singleLine = true,
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
                     }
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(
                             onClick = {
@@ -446,6 +796,8 @@ fun ProfileTabScreen(
                             },
                             modifier = Modifier.weight(1f)
                         ) {
+                            Icon(Icons.Default.PhotoCamera, null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
                             Text(strings.changePhotoBtn)
                         }
                         BulbulTactileButton(
@@ -458,22 +810,71 @@ fun ProfileTabScreen(
             }
         }
 
+        // Courses & Progress Section
+        item {
+            SectionHeaderRow(
+                icon = Icons.Default.School,
+                tint = EmeraldDark,
+                title = "Kurs İrəliləyişi (CEFR)",
+                trailing = "${allProgress.size} dil",
+                modifier = Modifier.widthIn(max = 640.dp)
+            )
+        }
+
         item {
             BulbulCard(modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth()) {
-                Text("CEFR", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(8.dp))
-                allProgress.forEach { lp ->
-                    val langEnum = LearningLanguage.fromCode(lp.language)
-                    val completedIds = lp.completedLessonIdsCsv.split(",").filter { it.isNotBlank() }.toSet()
-                    val chaptersDone = CurriculumCatalog.getChaptersForLanguage(langEnum)
-                        .count { ch -> ch.chapterTestLesson?.id in completedIds }
-                    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(langEnum.displayName(uiLanguage), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-                            Text("$chaptersDone / 175 bölmə • ${completedIds.size} dərs", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    allProgress.forEachIndexed { idx, lp ->
+                        val langEnum = LearningLanguage.fromCode(lp.language)
+                        val completedIds = lp.completedLessonIdsCsv.split(",").filter { it.isNotBlank() }.toSet()
+                        val langChapters = remember(langEnum) { CurriculumCatalog.getChaptersForLanguage(langEnum) }
+                        val totalChapters = langChapters.size.coerceAtLeast(1)
+                        val chaptersDone = langChapters.count { ch -> ch.chapterTestLesson?.id in completedIds }
+                        val ratio = (chaptersDone.toFloat() / totalChapters.toFloat()).coerceIn(0f, 1f)
+                        val isActive = lp.language == prefs.activeLearningLang
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            IconBadgeBox(
+                                icon = Icons.AutoMirrored.Filled.MenuBook,
+                                tint = if (isActive) EmeraldDark else SkyAzure,
+                                sizeDp = 40
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        langEnum.displayName(uiLanguage),
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Surface(color = EmeraldContainerLight, shape = RoundedCornerShape(8.dp)) {
+                                        Text(
+                                            "${lp.currentLevel} • ${lp.xp} XP",
+                                            color = EmeraldDark,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                        )
+                                    }
+                                }
+                                Text(
+                                    "$chaptersDone / $totalChapters bölmə • ${completedIds.size} dərs",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                LinearProgressIndicator(
+                                    progress = { ratio },
+                                    modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(99.dp)),
+                                    color = if (isActive) EmeraldPrimary else SkyAzure,
+                                    trackColor = MaterialTheme.colorScheme.surfaceVariant
+                                )
+                            }
                         }
-                        Surface(color = EmeraldContainerLight, shape = RoundedCornerShape(8.dp)) {
-                            Text("${lp.currentLevel} • ${lp.xp} XP", color = EmeraldPrimary, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp))
+                        if (idx < allProgress.lastIndex) {
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
                         }
                     }
                 }
@@ -486,17 +887,18 @@ fun ProfileTabScreen(
             val activeProgress = allProgress.firstOrNull { it.language == activeLang.code }
                 ?: LanguageProgressEntity(language = activeLang.code)
             val completedIds = activeProgress.completedLessonIdsCsv.split(",").filter { it.isNotBlank() }.toSet()
-            val completedChapters = CurriculumCatalog.getChaptersForLanguage(activeLang)
-                .count { ch -> ch.chapterTestLesson?.id in completedIds }
+            val activeChapters = remember(activeLang) { CurriculumCatalog.getChaptersForLanguage(activeLang) }
+            val totalActiveChapters = activeChapters.size.coerceAtLeast(1)
+            val completedChapters = activeChapters.count { ch -> ch.chapterTestLesson?.id in completedIds }
 
             val l = remember(uiLanguage) { com.example.i18n.UiLocalizer.labels(uiLanguage) }
             val skillLabels = listOf(
-                "vocabulary" to l.skillVocabulary,
-                "grammar" to l.skillGrammar,
-                "listening" to l.skillListening,
-                "reading" to l.skillReading,
-                "speaking" to l.skillSpeaking,
-                "writing" to l.skillWriting
+                Triple("vocabulary", l.skillVocabulary, Icons.AutoMirrored.Filled.MenuBook),
+                Triple("grammar", l.skillGrammar, Icons.Default.Spellcheck),
+                Triple("listening", l.skillListening, Icons.Default.Headphones),
+                Triple("reading", l.skillReading, Icons.Default.Translate),
+                Triple("speaking", l.skillSpeaking, Icons.Default.RecordVoiceOver),
+                Triple("writing", l.skillWriting, Icons.Default.Edit)
             )
             val statsByKey = skillStats.associateBy { it.skillKey }
             val recentWeakTopics = assessmentResults
@@ -505,214 +907,342 @@ fun ProfileTabScreen(
                 .filter { it.isNotBlank() }
                 .distinct()
 
-            BulbulCard(
-                modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth().testTag("profile_skill_analytics_card"),
-                borderColor = SkyAzure
+            Column(
+                modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text(
-                    "${activeLang.displayName(uiLanguage)} • ${l.skillAnalytics}",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = SkyAzureDark
+                SectionHeaderRow(
+                    icon = Icons.Default.Analytics,
+                    tint = SkyAzure,
+                    title = "${activeLang.displayName(uiLanguage)} • ${l.skillAnalytics}"
                 )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    "${l.completedSummary}: $completedChapters/175 ${l.chapter.lowercase()} • ${completedIds.size} ${l.subLessonsShort} • $trackedWordsCount ${l.memoryWordsShort}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(Modifier.height(10.dp))
-                skillLabels.forEach { (key, label) ->
-                    val stat = statsByKey[key]
-                    val attempts = stat?.totalCount ?: 0
-                    val pct = if (attempts == 0 || stat == null) 0 else (stat.correctCount * 100) / attempts
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)
-                    ) {
-                        Text(label, style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(96.dp))
-                        LinearProgressIndicator(
-                            progress = { pct / 100f },
-                            modifier = Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(4.dp)),
-                            color = when {
-                                attempts == 0 -> MaterialTheme.colorScheme.outlineVariant
-                                pct >= 75 -> EmeraldPrimary
-                                pct >= 50 -> AmberGold
-                                else -> BerryCoral
-                            }
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            if (attempts == 0) "—" else "$pct%",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.width(38.dp)
-                        )
-                    }
-                }
-
-                if (assessmentResults.isNotEmpty()) {
+                BulbulCard(
+                    modifier = Modifier.fillMaxWidth().testTag("profile_skill_analytics_card"),
+                    borderColor = SkyAzure.copy(alpha = 0.5f)
+                ) {
+                    Text(
+                        "${l.completedSummary}: $completedChapters/$totalActiveChapters ${l.chapter.lowercase()} • ${completedIds.size} ${l.subLessonsShort} • $trackedWordsCount ${l.memoryWordsShort}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                     Spacer(Modifier.height(10.dp))
-                    Text("Son Yoxlama və İmtahan Nəticələri", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(4.dp))
-                    assessmentResults.take(4).forEach { res ->
+                    skillLabels.forEach { (key, label, sIcon) ->
+                        val stat = statsByKey[key]
+                        val attempts = stat?.totalCount ?: 0
+                        val pct = if (attempts == 0 || stat == null) 0 else (stat.correctCount * 100) / attempts
+                        val barColor = when {
+                            attempts == 0 -> MaterialTheme.colorScheme.outlineVariant
+                            pct >= 75 -> EmeraldPrimary
+                            pct >= 50 -> AmberGold
+                            else -> BerryCoral
+                        }
                         Row(
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
                         ) {
-                            Text(
-                                "${res.cefrLevel} • ${res.kind.replace('_', ' ')}",
-                                style = MaterialTheme.typography.bodySmall,
-                                modifier = Modifier.weight(1f)
+                            Icon(sIcon, null, tint = if (attempts == 0) MaterialTheme.colorScheme.onSurfaceVariant else barColor, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(86.dp))
+                            LinearProgressIndicator(
+                                progress = { pct / 100f },
+                                modifier = Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(99.dp)),
+                                color = barColor
                             )
+                            Spacer(Modifier.width(8.dp))
                             Text(
-                                "${res.scorePercent}% ${if (res.passed) "✓" else "•"}",
+                                if (attempts == 0) "—" else "$pct%",
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = if (res.passed) EmeraldPrimary else BerryCoral
+                                modifier = Modifier.width(38.dp)
                             )
                         }
                     }
-                }
 
-                if (recentWeakTopics.isNotEmpty() && onPracticeWeakTopics != null) {
-                    Spacer(Modifier.height(10.dp))
-                    BulbulTactileButton(
-                        text = "Zəif Mövzuları Təkrarla (${recentWeakTopics.size})",
-                        containerColor = FlameOrange,
-                        lipColor = Color(0xFFC2410C),
-                        onClick = {
-                            onPracticeWeakTopics(CefrLevel.fromCode(activeProgress.currentLevel), recentWeakTopics)
-                        },
-                        modifier = Modifier.fillMaxWidth().testTag("profile_practice_weak_topics_btn")
-                    )
-                }
-            }
-        }
-
-        // Natural Human Voice (Edge TTS) Settings Card
-        item {
-            BulbulCard(
-                modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth().testTag("profile_voice_settings_card"),
-                borderColor = EmeraldPrimary
-            ) {
-                Text("Təbii Səs Ayarları (Edge TTS)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(6.dp))
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("Təbii İnsan Səsi (Edge TTS MP3)", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-                        Text("MP3 faylları tətbiqin içindən (assets/audio/) oxunur", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    Switch(
-                        checked = prefs.preferNeuralVoice,
-                        onCheckedChange = { onUpdateVoiceSettings(null, null, it) },
-                        modifier = Modifier.testTag("voice_neural_switch")
-                    )
-                }
-                Spacer(Modifier.height(8.dp))
-                Text("Səs tipi", style = MaterialTheme.typography.labelLarge)
-                Spacer(Modifier.height(4.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(
-                        selected = prefs.voiceGender == VoiceGender.FEMALE,
-                        onClick = { onUpdateVoiceSettings(null, VoiceGender.FEMALE, null) },
-                        label = { Text("Qadın səsi") },
-                        modifier = Modifier.testTag("voice_gender_female")
-                    )
-                    FilterChip(
-                        selected = prefs.voiceGender == VoiceGender.MALE,
-                        onClick = { onUpdateVoiceSettings(null, VoiceGender.MALE, null) },
-                        label = { Text("Kişi səsi") },
-                        modifier = Modifier.testTag("voice_gender_male")
-                    )
-                }
-                Spacer(Modifier.height(8.dp))
-                Text("İngilis dili aksenti", style = MaterialTheme.typography.labelLarge)
-                Spacer(Modifier.height(4.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(
-                        selected = prefs.englishAccent == EnglishAccent.US,
-                        onClick = { onUpdateVoiceSettings(EnglishAccent.US, null, null) },
-                        label = { Text("US Accent (Amerika)") },
-                        modifier = Modifier.testTag("voice_accent_us")
-                    )
-                    FilterChip(
-                        selected = prefs.englishAccent == EnglishAccent.UK,
-                        onClick = { onUpdateVoiceSettings(EnglishAccent.UK, null, null) },
-                        label = { Text("UK Accent (Britaniya)") },
-                        modifier = Modifier.testTag("voice_accent_uk")
-                    )
-                }
-            }
-        }
-
-        item {
-            BulbulCard(modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth()) {
-                Text(strings.selectUiLang, style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.height(6.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    UiLanguage.entries.forEach { u ->
-                        FilterChip(
-                            selected = u == uiLanguage,
-                            onClick = { onUiLangChanged(u) },
-                            label = { Text(u.nativeName) }
-                        )
-                    }
-                }
-                Spacer(Modifier.height(10.dp))
-                Text(strings.darkModeLabel, style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.height(6.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    DarkModePreference.entries.forEach { mode ->
-                        FilterChip(
-                            selected = prefs.darkModePref == mode,
-                            onClick = { onDarkModeChanged(mode) },
-                            label = { Text(mode.code.replaceFirstChar { it.uppercase() }) }
-                        )
-                    }
-                }
-                Spacer(Modifier.height(10.dp))
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Text(strings.remindersLabel, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                    Switch(
-                        checked = prefs.reminderEnabled,
-                        onCheckedChange = { enable ->
-                            if (enable && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                val ok = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-                                if (!ok) {
-                                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                } else {
-                                    onToggleReminder(true)
-                                }
-                            } else {
-                                onToggleReminder(enable)
+                    if (assessmentResults.isNotEmpty()) {
+                        Spacer(Modifier.height(10.dp))
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+                        Spacer(Modifier.height(8.dp))
+                        Text("Son Yoxlama və İmtahan Nəticələri", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(4.dp))
+                        assessmentResults.take(4).forEach { res ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    "${res.cefrLevel} • ${res.kind.replace('_', ' ')}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Text(
+                                    "${res.scorePercent}% ${if (res.passed) "✓" else "•"}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (res.passed) EmeraldDark else BerryCoral
+                                )
                             }
                         }
-                    )
+                    }
+
+                    if (recentWeakTopics.isNotEmpty() && onPracticeWeakTopics != null) {
+                        Spacer(Modifier.height(10.dp))
+                        BulbulTactileButton(
+                            text = "Zəif Mövzuları Təkrarla (${recentWeakTopics.size})",
+                            containerColor = FlameOrange,
+                            lipColor = Color(0xFFC2410C),
+                            onClick = {
+                                onPracticeWeakTopics(CefrLevel.fromCode(activeProgress.currentLevel), recentWeakTopics)
+                            },
+                            modifier = Modifier.fillMaxWidth().testTag("profile_practice_weak_topics_btn")
+                        )
+                    }
                 }
             }
         }
 
+        // Natural Human Voice (Live Edge TTS) Settings Section
         item {
-            Column(modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                BulbulTactileButton(
-                    text = "${strings.offlineManagerTitle} ($pendingSyncCount)",
-                    containerColor = SkyAzure,
-                    lipColor = SkyAzureDark,
-                    onClick = onOpenOfflineManager,
-                    modifier = Modifier.fillMaxWidth().testTag("profile_open_offline_btn"),
-                    leadingIcon = { Icon(Icons.Default.Storage, null, tint = Color.White) }
+            val activeLang = LearningLanguage.fromCode(prefs.activeLearningLang)
+            val resolvedVoice = audioManager?.voiceForLang(activeLang.code)
+                ?: AudioSpeechManager.EDGE_VOICE_MAP[activeLang.code]
+                ?: "en-US-JennyNeural"
+            Column(
+                modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                SectionHeaderRow(
+                    icon = Icons.Default.GraphicEq,
+                    tint = EmeraldDark,
+                    title = "Səs Ayarları (Edge Neural TTS)",
+                    trailing = if (prefs.preferNeuralVoice) "Aktiv" else "Cihaz TTS"
                 )
+                BulbulCard(
+                    modifier = Modifier.fillMaxWidth().testTag("profile_voice_settings_card"),
+                    borderColor = EmeraldPrimary.copy(alpha = 0.6f)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                        IconBadgeBox(Icons.Default.AutoAwesome, EmeraldDark, 42)
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Təbii İnsan Səsi (Edge TTS)", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold)
+                            Text(
+                                "Aktiv səs: $resolvedVoice • Avtomatik MP3 keş + offline TTS dəstəyi",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = prefs.preferNeuralVoice,
+                            onCheckedChange = { onUpdateVoiceSettings(null, null, it) },
+                            modifier = Modifier.testTag("voice_neural_switch")
+                        )
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Text("Səs tipi", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(4.dp))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = prefs.voiceGender == VoiceGender.FEMALE,
+                            onClick = { onUpdateVoiceSettings(null, VoiceGender.FEMALE, null) },
+                            leadingIcon = { Icon(Icons.Default.RecordVoiceOver, null, Modifier.size(16.dp)) },
+                            label = { Text("Qadın səsi") },
+                            modifier = Modifier.testTag("voice_gender_female")
+                        )
+                        FilterChip(
+                            selected = prefs.voiceGender == VoiceGender.MALE,
+                            onClick = { onUpdateVoiceSettings(null, VoiceGender.MALE, null) },
+                            leadingIcon = { Icon(Icons.Default.RecordVoiceOver, null, Modifier.size(16.dp)) },
+                            label = { Text("Kişi səsi") },
+                            modifier = Modifier.testTag("voice_gender_male")
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Text("İngilis dili aksenti", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(4.dp))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = prefs.englishAccent == EnglishAccent.US,
+                            onClick = { onUpdateVoiceSettings(EnglishAccent.US, null, null) },
+                            label = { Text("🇺🇸 US Accent (Amerika)") },
+                            modifier = Modifier.testTag("voice_accent_us")
+                        )
+                        FilterChip(
+                            selected = prefs.englishAccent == EnglishAccent.UK,
+                            onClick = { onUpdateVoiceSettings(EnglishAccent.UK, null, null) },
+                            label = { Text("🇬🇧 UK Accent (Britaniya)") },
+                            modifier = Modifier.testTag("voice_accent_uk")
+                        )
+                    }
+                    if (audioManager != null) {
+                        Spacer(Modifier.height(10.dp))
+                        val sampleText = when (activeLang) {
+                            LearningLanguage.EN -> "Hello! Welcome to BÜLBÜL. Edge neural voice is working great."
+                            LearningLanguage.DE -> "Hallo! Willkommen bei BÜLBÜL. Die natürliche Stimme funktioniert."
+                            LearningLanguage.RU -> "Привет! Добро пожаловать в BÜLBÜL. Естественный голос работает."
+                            LearningLanguage.TR -> "Merhaba! BÜLBÜL uygulamasına hoş geldiniz. Doğal ses çalışıyor."
+                            LearningLanguage.ES -> "¡Hola! Bienvenido a BÜLBÜL. La voz natural funciona perfectamente."
+                            LearningLanguage.IT -> "Ciao! Benvenuto su BÜLBÜL. La voce naturale funziona benissimo."
+                            LearningLanguage.EL -> "Γεια σου! Καλώς ήρθες στο BÜLBÜL. Η φυσική φωνή λειτουργεί."
+                        }
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            BulbulTactileButton(
+                                text = if (audioStatus?.isSynthesizing == true) "Səsləndirilir..." else "Səsi Sına",
+                                containerColor = EmeraldPrimary,
+                                lipColor = EmeraldDark,
+                                onClick = {
+                                    audioManager.speak(sampleText, activeLang, 1.0f)
+                                    cacheSizeBytes = audioManager.edgeCacheSizeBytes()
+                                },
+                                modifier = Modifier.weight(1f).testTag("voice_test_edge_tts_btn"),
+                                leadingIcon = { Icon(Icons.AutoMirrored.Filled.VolumeUp, null, tint = Color.White) }
+                            )
+                            OutlinedButton(
+                                onClick = {
+                                    audioManager.clearEdgeCache()
+                                    cacheSizeBytes = 0L
+                                },
+                                shape = RoundedCornerShape(14.dp)
+                            ) {
+                                Icon(Icons.Default.Delete, null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text(NetworkAndStorageUtils.formatBytes(cacheSizeBytes))
+                            }
+                        }
+                        val statusBadge = when (audioStatus?.activeSource) {
+                            AudioSourceKind.EDGE_TTS_LIVE -> "Canlı Edge Neural TTS oxudulur..."
+                            AudioSourceKind.EDGE_TTS_CACHE -> "Keşlənmiş Edge TTS MP3 oxudulur"
+                            AudioSourceKind.LOCAL_ASSET -> "Tətbiq içi MP3 oxudulur"
+                            AudioSourceKind.DEVICE_TTS -> "Offline Cihaz TTS istifadə olunur"
+                            else -> null
+                        }
+                        if (statusBadge != null) {
+                            Spacer(Modifier.height(6.dp))
+                            Text(statusBadge, style = MaterialTheme.typography.labelSmall, color = EmeraldDark, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+        }
+
+        // App Appearance & Preferences Section
+        item {
+            Column(
+                modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                SectionHeaderRow(
+                    icon = Icons.Default.Tune,
+                    tint = RoyalPurpleDark,
+                    title = "Tətbiq Ayarları"
+                )
+                BulbulCard(modifier = Modifier.fillMaxWidth()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Language, null, tint = SkyAzure, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(strings.selectUiLang, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        UiLanguage.entries.forEach { u ->
+                            FilterChip(
+                                selected = u == uiLanguage,
+                                onClick = { onUiLangChanged(u) },
+                                label = { Text("${u.flagEmoji} ${u.nativeName}") }
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+                    Spacer(Modifier.height(10.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.DarkMode, null, tint = RoyalPurpleDark, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(strings.darkModeLabel, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        DarkModePreference.entries.forEach { mode ->
+                            FilterChip(
+                                selected = prefs.darkModePref == mode,
+                                onClick = { onDarkModeChanged(mode) },
+                                label = { Text(mode.code.replaceFirstChar { it.uppercase() }) }
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+                    Spacer(Modifier.height(8.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                        IconBadgeBox(Icons.Default.NotificationsActive, FlameOrange, 38)
+                        Spacer(Modifier.width(10.dp))
+                        Text(strings.remindersLabel, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                        Switch(
+                            checked = prefs.reminderEnabled,
+                            onCheckedChange = { enable ->
+                                if (enable && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                    val ok = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+                                    if (!ok) {
+                                        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                    } else {
+                                        onToggleReminder(true)
+                                    }
+                                } else {
+                                    onToggleReminder(enable)
+                                }
+                            }
+                        )
+                    }
+                }
+            }
+        }
+
+        // System & Account Actions
+        item {
+            Column(
+                modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                SectionHeaderRow(
+                    icon = Icons.Default.Storage,
+                    tint = SkyAzure,
+                    title = "Yaddaş və Hesab"
+                )
+                BulbulCard(
+                    modifier = Modifier.fillMaxWidth().testTag("profile_open_offline_btn"),
+                    borderColor = SkyAzure.copy(alpha = 0.45f),
+                    onClick = onOpenOfflineManager
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconBadgeBox(Icons.Default.Storage, SkyAzure, 44)
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(strings.offlineManagerTitle, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold)
+                            Text("Gözləyən sinxron: $pendingSyncCount • Paketləri idarə et", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = SkyAzure)
+                    }
+                }
 
                 if (isAdmin) {
-                    BulbulTactileButton(
-                        text = strings.adminPanelTitle,
-                        containerColor = RoyalPurple,
-                        lipColor = Color(0xFF6D28D9),
-                        onClick = onOpenAdminPanel,
+                    BulbulCard(
                         modifier = Modifier.fillMaxWidth().testTag("profile_open_admin_btn"),
-                        leadingIcon = { Icon(Icons.Default.AdminPanelSettings, null, tint = Color.White) }
-                    )
+                        borderColor = RoyalPurple.copy(alpha = 0.6f),
+                        onClick = onOpenAdminPanel
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconBadgeBox(Icons.Default.AdminPanelSettings, RoyalPurpleDark, 44)
+                            Spacer(Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(strings.adminPanelTitle, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold)
+                                Text("Modul, lüğət və videoları redaktə et", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = RoyalPurpleDark)
+                        }
+                    }
                 }
 
                 if (!currentUserId.isNullOrBlank()) {
@@ -896,8 +1426,8 @@ fun OfflineManagerOverlay(
             }
 
             Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                LearningLanguage.entries.forEach { l ->
+            androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(LearningLanguage.entries, key = { it.code }) { l ->
                     FilterChip(
                         selected = filterLang == l.code,
                         onClick = { filterLang = l.code },
@@ -1051,12 +1581,12 @@ fun AdminPanelOverlay(
 
             Spacer(Modifier.height(10.dp))
             BulbulCard(modifier = Modifier.fillMaxWidth()) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    com.example.i18n.LearningLanguage.entries.forEach { le ->
+                androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(com.example.i18n.LearningLanguage.entries, key = { it.code }) { le ->
                         val l = le.code
                         FilterChip(selected = lang == l, onClick = { lang = l }, label = { Text(l.uppercase()) })
                     }
-                    listOf("A1", "B1", "C1").forEach { c ->
+                    items(listOf("A1", "A2", "B1", "B2", "C1", "C2"), key = { it }) { c ->
                         FilterChip(selected = cefr == c, onClick = { cefr = c }, label = { Text(c) })
                     }
                 }

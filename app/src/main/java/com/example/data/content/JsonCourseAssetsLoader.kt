@@ -28,12 +28,7 @@ object JsonCourseAssetsLoader {
     private val grammarCache = ConcurrentHashMap<LearningLanguage, List<GrammarRuleLesson>>()
     private val vocabCache = ConcurrentHashMap<LearningLanguage, List<VocabEntity>>()
 
-    val jsonBackedLanguages: Set<LearningLanguage> = setOf(
-        LearningLanguage.EL,
-        LearningLanguage.ES,
-        LearningLanguage.IT,
-        LearningLanguage.TR
-    )
+    val jsonBackedLanguages: Set<LearningLanguage> = emptySet()
 
     fun init(context: Context) {
         appAssets = context.applicationContext.assets
@@ -469,9 +464,9 @@ object JsonCourseAssetsLoader {
 
     fun expectedVocabCount(lang: LearningLanguage): Int = when (lang) {
         LearningLanguage.EN, LearningLanguage.RU, LearningLanguage.DE -> 7000
-        LearningLanguage.EL -> 583
-        LearningLanguage.ES -> 608 // 610 raw minus 2 duplicates (mercado, teatro)
-        LearningLanguage.IT -> 505
-        LearningLanguage.TR -> 560
+        LearningLanguage.EL -> 8510
+        LearningLanguage.ES -> 12000
+        LearningLanguage.IT -> 12000
+        LearningLanguage.TR -> 11109
     }
 }
