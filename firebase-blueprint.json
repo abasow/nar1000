@@ -1,0 +1,212 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile, preferences, photo thumbnail, XP, streak, and earned rewards.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "displayName": { "type": "string", "description": "User display name" },
+        "email": { "type": "string", "description": "Google account email (private PII)" },
+        "avatarThumbBase64": { "type": "string", "description": "Compact JPEG base64 thumbnail" },
+        "uiLanguage": { "type": "string", "enum": ["az", "en", "ru", "de"] },
+        "activeLearningLang": { "type": "string", "enum": ["en", "ru", "de"] },
+        "learningGoal": { "type": "string", "description": "Learning purpose" },
+        "dailyGoalMinutes": { "type": "integer", "description": "Daily study goal in minutes" },
+        "totalXp": { "type": "integer" },
+        "weeklyXp": { "type": "integer" },
+        "monthlyXp": { "type": "integer" },
+        "streak": { "type": "integer" },
+        "streakFreezes": { "type": "integer" },
+        "lastStudyDate": { "type": "string" },
+        "badges": { "type": "array", "description": "Earned achievement badge IDs" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "uiLanguage", "activeLearningLang", "totalXp", "createdAt", "updatedAt"]
+    },
+    "LanguageProgress": {
+      "title": "LanguageProgress",
+      "description": "Per-language CEFR level progression, completed lessons, and passed CEFR exams.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "language": { "type": "string", "enum": ["en", "ru", "de"] },
+        "currentLevel": { "type": "string", "enum": ["A1", "A2", "B1", "B2", "C1", "C2"] },
+        "highestUnlockedIndex": { "type": "integer" },
+        "placementCompleted": { "type": "boolean" },
+        "completedLessonIds": { "type": "array" },
+        "passedExamLevels": { "type": "array" },
+        "lastExamScore": { "type": "integer" },
+        "xp": { "type": "integer" },
+        "wordsLearned": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "language", "currentLevel", "highestUnlockedIndex", "placementCompleted", "xp", "createdAt", "updatedAt"]
+    },
+    "MemoryStrengthRecord": {
+      "title": "MemoryStrengthRecord",
+      "description": "Spaced repetition memory strength (0-100%) per word or grammar rule.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "language": { "type": "string", "enum": ["en", "ru", "de"] },
+        "itemId": { "type": "string" },
+        "itemType": { "type": "string", "enum": ["word", "grammar"] },
+        "strength": { "type": "integer" },
+        "correctCount": { "type": "integer" },
+        "wrongCount": { "type": "integer" },
+        "streak": { "type": "integer" },
+        "avgResponseMs": { "type": "integer" },
+        "nextReviewAtMs": { "type": "integer" },
+        "lastReviewedAtMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "language", "itemId", "itemType", "strength", "createdAt", "updatedAt"]
+    },
+    "MistakeItem": {
+      "title": "MistakeItem",
+      "description": "Recorded mistake for Mistake Review practice.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "language": { "type": "string", "enum": ["en", "ru", "de"] },
+        "itemId": { "type": "string" },
+        "questionText": { "type": "string" },
+        "userAnswer": { "type": "string" },
+        "correctAnswer": { "type": "string" },
+        "explanation": { "type": "string" },
+        "resolved": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "language", "itemId", "questionText", "correctAnswer", "resolved", "createdAt", "updatedAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public competition projection (no PII) for weekly and monthly global leaderboards and leagues.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "avatarThumbBase64": { "type": "string" },
+        "activeLanguage": { "type": "string", "enum": ["en", "ru", "de"] },
+        "weeklyXp": { "type": "integer" },
+        "monthlyXp": { "type": "integer" },
+        "totalXp": { "type": "integer" },
+        "streak": { "type": "integer" },
+        "leagueTier": { "type": "string", "enum": ["bronze", "silver", "gold", "diamond"] },
+        "weekKey": { "type": "string" },
+        "monthKey": { "type": "string" },
+        "rewardsClaimed": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "activeLanguage", "weeklyXp", "monthlyXp", "totalXp", "leagueTier", "weekKey", "monthKey", "createdAt", "updatedAt"]
+    },
+    "AdminModule": {
+      "title": "AdminModule",
+      "description": "Admin-managed learning module metadata and version updates.",
+      "type": "object",
+      "properties": {
+        "moduleId": { "type": "string" },
+        "language": { "type": "string", "enum": ["en", "ru", "de"] },
+        "cefrLevel": { "type": "string", "enum": ["A1", "A2", "B1", "B2", "C1", "C2"] },
+        "category": { "type": "string" },
+        "titleAz": { "type": "string" },
+        "titleEn": { "type": "string" },
+        "titleRu": { "type": "string" },
+        "titleDe": { "type": "string" },
+        "description": { "type": "string" },
+        "version": { "type": "integer" },
+        "deleted": { "type": "boolean" },
+        "updatedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["moduleId", "language", "cefrLevel", "category", "titleAz", "titleEn", "version", "deleted", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "AdminVocabWord": {
+      "title": "AdminVocabWord",
+      "description": "Admin-managed vocabulary override or custom dictionary word.",
+      "type": "object",
+      "properties": {
+        "wordId": { "type": "string" },
+        "language": { "type": "string", "enum": ["en", "ru", "de"] },
+        "cefrLevel": { "type": "string", "enum": ["A1", "A2", "B1", "B2", "C1", "C2"] },
+        "topic": { "type": "string" },
+        "word": { "type": "string" },
+        "ipa": { "type": "string" },
+        "partOfSpeech": { "type": "string" },
+        "translationAz": { "type": "string" },
+        "translationEn": { "type": "string" },
+        "translationRu": { "type": "string" },
+        "translationDe": { "type": "string" },
+        "exampleSentence": { "type": "string" },
+        "exampleTranslationAz": { "type": "string" },
+        "synonyms": { "type": "string" },
+        "antonyms": { "type": "string" },
+        "usageNote": { "type": "string" },
+        "deleted": { "type": "boolean" },
+        "updatedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["wordId", "language", "cefrLevel", "word", "translationAz", "deleted", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "AdminVideoLesson": {
+      "title": "AdminVideoLesson",
+      "description": "Admin-managed YouTube video lesson entry.",
+      "type": "object",
+      "properties": {
+        "videoId": { "type": "string" },
+        "language": { "type": "string", "enum": ["en", "ru", "de"] },
+        "cefrLevel": { "type": "string", "enum": ["A1", "A2", "B1", "B2", "C1", "C2"] },
+        "topic": { "type": "string" },
+        "title": { "type": "string" },
+        "youtubeId": { "type": "string" },
+        "deleted": { "type": "boolean" },
+        "updatedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["videoId", "language", "cefrLevel", "title", "youtubeId", "deleted", "updatedBy", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account and global stats."
+    },
+    "/users/{userId}/languageProgress/{langCode}": {
+      "schema": { "$ref": "#/entities/LanguageProgress" },
+      "description": "Per-language CEFR level and backend-enforced progression."
+    },
+    "/users/{userId}/memoryRecords/{recordId}": {
+      "schema": { "$ref": "#/entities/MemoryStrengthRecord" },
+      "description": "Per-user spaced repetition memory strength records."
+    },
+    "/users/{userId}/mistakes/{mistakeId}": {
+      "schema": { "$ref": "#/entities/MistakeItem" },
+      "description": "Per-user mistake review queue."
+    },
+    "/leaderboardEntries/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public competition entries without PII."
+    },
+    "/adminModules/{moduleId}": {
+      "schema": { "$ref": "#/entities/AdminModule" },
+      "description": "Admin-managed curriculum modules."
+    },
+    "/adminVocab/{wordId}": {
+      "schema": { "$ref": "#/entities/AdminVocabWord" },
+      "description": "Admin-managed vocabulary entries."
+    },
+    "/adminVideos/{videoId}": {
+      "schema": { "$ref": "#/entities/AdminVideoLesson" },
+      "description": "Admin-managed video lessons."
+    }
+  }
+}

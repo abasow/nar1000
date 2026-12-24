@@ -1,0 +1,6 @@
+{
+  "name": "BÜLBÜL",
+  "description": "AI-powered multilingual language learning platform (English, Russian, German) with CEFR A1-C2 lessons, 30,000+ modular offline vocabulary per language, Memory Strength spaced repetition, speaking & AI dialogues, interactive YouTube subtitles, educational games, global leaderboards, and Admin Panel.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
