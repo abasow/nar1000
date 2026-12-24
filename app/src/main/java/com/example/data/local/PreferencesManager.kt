@@ -71,7 +71,8 @@ data class LocalAppPrefs(
     val rewardsClaimedCsv: String = "",
     val englishAccent: EnglishAccent = EnglishAccent.US,
     val voiceGender: VoiceGender = VoiceGender.FEMALE,
-    val preferNeuralVoice: Boolean = true
+    val preferNeuralVoice: Boolean = false,
+    val speechRatePercent: Int = 0
 )
 
 class PreferencesManager(private val context: Context) {
@@ -101,6 +102,7 @@ class PreferencesManager(private val context: Context) {
         val ENGLISH_ACCENT = stringPreferencesKey("english_accent")
         val VOICE_GENDER = stringPreferencesKey("voice_gender")
         val PREFER_NEURAL_VOICE = booleanPreferencesKey("prefer_neural_voice")
+        val SPEECH_RATE_PERCENT = intPreferencesKey("edge_speech_rate_percent")
     }
 
     val prefsFlow: Flow<LocalAppPrefs> = context.dataStore.data.map { p ->
@@ -129,7 +131,8 @@ class PreferencesManager(private val context: Context) {
             rewardsClaimedCsv = p[Keys.REWARDS_CLAIMED] ?: "",
             englishAccent = EnglishAccent.fromCode(p[Keys.ENGLISH_ACCENT] ?: "us"),
             voiceGender = VoiceGender.fromCode(p[Keys.VOICE_GENDER] ?: "female"),
-            preferNeuralVoice = p[Keys.PREFER_NEURAL_VOICE] ?: true
+            preferNeuralVoice = false,
+            speechRatePercent = 0
         )
     }
 
@@ -259,12 +262,14 @@ class PreferencesManager(private val context: Context) {
     suspend fun setVoiceSettings(
         englishAccent: EnglishAccent? = null,
         voiceGender: VoiceGender? = null,
-        preferNeuralVoice: Boolean? = null
+        preferNeuralVoice: Boolean? = null,
+        speechRatePercent: Int? = null
     ) {
         context.dataStore.edit { p ->
             if (englishAccent != null) p[Keys.ENGLISH_ACCENT] = englishAccent.code
             if (voiceGender != null) p[Keys.VOICE_GENDER] = voiceGender.code
             if (preferNeuralVoice != null) p[Keys.PREFER_NEURAL_VOICE] = preferNeuralVoice
+            if (speechRatePercent != null) p[Keys.SPEECH_RATE_PERCENT] = speechRatePercent.coerceIn(-40, 40)
         }
     }
 

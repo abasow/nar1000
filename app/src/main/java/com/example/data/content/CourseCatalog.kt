@@ -124,7 +124,8 @@ object CourseCatalog {
             accentEmoji = "🗼",
             topColor = Color(0xFF1A408E),
             bottomColor = Color(0xFF325DA9),
-            availability = CourseAvailability.STARTER_READY
+            availability = CourseAvailability.FULL_COURSE,
+            fullLanguage = LearningLanguage.FR
         ),
         CourseCatalogEntry(
             id = "es_es",
@@ -186,7 +187,17 @@ object CourseCatalog {
         CourseCatalogEntry("uk", "Ukrayna dili", "🇺🇦", "uk-UA", "🌻", Color(0xFF0A66C2), Color(0xFF268AE8), CourseAvailability.COMING_SOON),
         CourseCatalogEntry("hr", "Xorvat dili", "🇭🇷", "hr-HR", "🏖️", Color(0xFFBA5381), Color(0xFFD6759E), CourseAvailability.COMING_SOON),
         CourseCatalogEntry("ja", "Yapon dili", "🇯🇵", "ja-JP", "⛩️", Color(0xFFB31C1C), Color(0xFFD93E3E), CourseAvailability.COMING_SOON),
-        CourseCatalogEntry("ar", "Ərəb dili", "🇸🇦", "ar-SA", "🐪", Color(0xFFCF932A), Color(0xFFEAB249), CourseAvailability.COMING_SOON)
+        CourseCatalogEntry(
+            id = "ar",
+            titleAz = "Ərəb dili",
+            flagEmoji = "🇸🇦",
+            bcp47 = "ar-SA",
+            accentEmoji = "🐪",
+            topColor = Color(0xFFCF932A),
+            bottomColor = Color(0xFFEAB249),
+            availability = CourseAvailability.FULL_COURSE,
+            fullLanguage = LearningLanguage.AR
+        )
     )
 
     fun starterPackFor(courseId: String): StarterCoursePack? =
@@ -203,5 +214,7 @@ object CourseCatalog {
         LearningLanguage.ES -> allCourses.first { it.id == "es_es" }
         LearningLanguage.IT -> allCourses.first { it.id == "it" }
         LearningLanguage.EL -> allCourses.first { it.id == "el" }
+        LearningLanguage.FR -> allCourses.first { it.id == "fr" }
+        LearningLanguage.AR -> allCourses.first { it.id == "ar" }
     }
 }

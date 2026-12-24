@@ -69,17 +69,20 @@ data class AudioEngineStatus(
     val activeSource: AudioSourceKind = AudioSourceKind.IDLE,
     val activeVoice: String = "",
     val lastText: String = "",
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    val isNetworkError: Boolean = false,
+    val cacheSizeBytes: Long = 0L
 )
 
 /**
  * Multi-tier natural speech engine for BÜLBÜL:
  * 1. Bundled MP3 inside `assets/audio/{lang}/...` via `assets/audio/manifest.json` (if present).
- * 2. Persistent disk cache of previously synthesized Microsoft Edge Neural TTS MP3 files.
+ * 2. Persistent disk cache of previously synthesized Microsoft Edge Neural TTS MP3 files
+ *    keyed by `(voiceName, ratePercent, normalizedText)`.
  * 3. Live Microsoft Edge Neural TTS WebSocket synthesis ([EdgeTtsClient]) — natural human voices,
- *    zero API keys, supports male/female voices and US/UK English accents, saved to cache.
+ *    zero API keys, supports male/female voices, all 10 languages, and adjustable speed (-10% default).
  * 4. Offline Android [TextToSpeech] fallback when offline or if Edge TTS cannot be reached,
- *    so playback NEVER dead-ends on "audio file not found".
+ *    while clearly surfacing internet / missing-voice errors without freezing the UI.
  */
 class AudioSpeechManager(context: Context) {
     companion object {
@@ -89,20 +92,10 @@ class AudioSpeechManager(context: Context) {
         private val WHITESPACE_REGEX = Regex("\\s+")
 
         /**
-         * Primary Edge TTS voice mapping for every language present in the app
-         * (7 LearningLanguage courses + 2 UI-only languages: az, fr).
+         * Primary Edge TTS female default voice mapping for all 10 supported languages.
          */
-        val EDGE_VOICE_MAP: Map<String, String> = mapOf(
-            "en" to "en-US-JennyNeural",
-            "tr" to "tr-TR-EmelNeural",
-            "de" to "de-DE-KatjaNeural",
-            "ru" to "ru-RU-SvetlanaNeural",
-            "es" to "es-ES-ElviraNeural",
-            "el" to "el-GR-AthinaNeural",
-            "it" to "it-IT-ElsaNeural",
-            "az" to "az-AZ-BanuNeural",
-            "fr" to "fr-FR-DeniseNeural"
-        )
+        val EDGE_VOICE_MAP: Map<String, String> =
+            EdgeTtsClient.VOICE_CATALOG.associate { it.code to it.femaleVoice }
     }
 
     private val appContext = context.applicationContext
@@ -135,7 +128,11 @@ class AudioSpeechManager(context: Context) {
         private set
 
     @Volatile
-    var preferNeuralVoice: Boolean = true
+    var preferNeuralVoice: Boolean = false
+        private set
+
+    @Volatile
+    var speechRatePercent: Int = 0
         private set
 
     private val _speechState = MutableStateFlow(SpeechRecognitionState())
@@ -146,6 +143,7 @@ class AudioSpeechManager(context: Context) {
 
     init {
         initDeviceTts()
+        refreshCacheSizeAsync()
     }
 
     private fun initDeviceTts() {
@@ -161,11 +159,16 @@ class AudioSpeechManager(context: Context) {
     fun updateVoicePreferences(
         accent: EnglishAccent,
         gender: VoiceGender,
-        preferNeural: Boolean
+        preferNeural: Boolean,
+        speechRatePercent: Int = this.speechRatePercent
     ) {
         this.englishAccent = accent
         this.voiceGender = gender
         this.preferNeuralVoice = preferNeural
+        this.speechRatePercent = speechRatePercent.coerceIn(
+            EdgeTtsClient.MIN_RATE_PERCENT,
+            EdgeTtsClient.MAX_RATE_PERCENT
+        )
     }
 
     fun clearAudioError() {
@@ -173,28 +176,37 @@ class AudioSpeechManager(context: Context) {
         if (current.errorMessage != null) {
             _audioStatus.value = current.copy(
                 activeSource = if (current.activeSource == AudioSourceKind.ERROR) AudioSourceKind.IDLE else current.activeSource,
-                errorMessage = null
+                errorMessage = null,
+                isNetworkError = false
             )
         }
     }
 
-    fun voiceForLang(langCode: String): String =
-        EdgeTtsClient.resolveVoice(langCode, englishAccent, voiceGender)
+    fun refreshCacheSizeAsync() {
+        scope.launch {
+            val size = withContext(Dispatchers.IO) { edgeCacheSizeBytes() }
+            _audioStatus.value = _audioStatus.value.copy(cacheSizeBytes = size)
+        }
+    }
+
+    fun voiceForLang(langCode: String, genderOverride: VoiceGender? = null): String =
+        EdgeTtsClient.resolveVoice(langCode, englishAccent, genderOverride ?: voiceGender)
 
     fun speak(
         text: String,
         language: LearningLanguage,
         rate: Float = 1.0f,
-        genderOverride: VoiceGender? = null
+        genderOverride: VoiceGender? = null,
+        ratePercentOverride: Int? = null
     ) {
         val cleaned = text.trim()
         if (cleaned.isBlank()) return
         stopSpeaking()
-        val safeRate = rate.coerceIn(0.60f, 1.40f)
         val langCode = resolveLangCode(language)
         val effectiveGender = genderOverride ?: voiceGender
+        val effectiveRatePct = resolveEffectiveRatePercent(rate, ratePercentOverride)
         activePlayJob = scope.launch {
-            playSingleSegment(cleaned, langCode, safeRate, effectiveGender)
+            playSingleSegment(cleaned, langCode, effectiveRatePct, effectiveGender)
         }
     }
 
@@ -202,16 +214,40 @@ class AudioSpeechManager(context: Context) {
         text: String,
         bcp47: String,
         rate: Float = 1.0f,
-        genderOverride: VoiceGender? = null
+        genderOverride: VoiceGender? = null,
+        ratePercentOverride: Int? = null
     ) {
         val cleaned = text.trim()
         if (cleaned.isBlank()) return
         stopSpeaking()
-        val safeRate = rate.coerceIn(0.60f, 1.40f)
         val langCode = normalizeLangCode(bcp47)
         val effectiveGender = genderOverride ?: voiceGender
+        val effectiveRatePct = resolveEffectiveRatePercent(rate, ratePercentOverride)
         activePlayJob = scope.launch {
-            playSingleSegment(cleaned, langCode, safeRate, effectiveGender)
+            playSingleSegment(cleaned, langCode, effectiveRatePct, effectiveGender)
+        }
+    }
+
+    /**
+     * Synthesizes & plays any of the 10 supported Edge TTS languages (including Azerbaijani).
+     */
+    fun speakCustom(
+        text: String,
+        langCode: String,
+        genderOverride: VoiceGender? = null,
+        ratePercentOverride: Int? = null
+    ) {
+        val cleaned = text.trim()
+        if (cleaned.isBlank()) return
+        stopSpeaking()
+        val norm = normalizeLangCode(langCode)
+        val effectiveGender = genderOverride ?: voiceGender
+        val effectiveRatePct = (ratePercentOverride ?: speechRatePercent).coerceIn(
+            EdgeTtsClient.MIN_RATE_PERCENT,
+            EdgeTtsClient.MAX_RATE_PERCENT
+        )
+        activePlayJob = scope.launch {
+            playSingleSegment(cleaned, norm, effectiveRatePct, effectiveGender)
         }
     }
 
@@ -225,36 +261,38 @@ class AudioSpeechManager(context: Context) {
         stopSpeaking()
         val langCode = resolveLangCode(language)
         val effectiveGender = voiceGender
+        val baseRate = speechRatePercent
+        val slowRate = (baseRate - 20).coerceIn(EdgeTtsClient.MIN_RATE_PERCENT, EdgeTtsClient.MAX_RATE_PERCENT)
         activePlayJob = scope.launch {
             when (mode) {
                 AudioPlaybackMode.NORMAL -> {
-                    playSingleSegment(cleaned, langCode, 1.0f, effectiveGender)
+                    playSingleSegment(cleaned, langCode, baseRate, effectiveGender)
                 }
                 AudioPlaybackMode.SLOW -> {
-                    playSingleSegment(cleaned, langCode, 0.74f, effectiveGender)
+                    playSingleSegment(cleaned, langCode, slowRate, effectiveGender)
                 }
                 AudioPlaybackMode.WORD_BY_WORD -> {
                     val words = cleaned.split(WHITESPACE_REGEX).filter { it.isNotBlank() }.take(18)
                     if (words.size > 1) {
                         for (w in words) {
-                            val ok = playSingleSegment(w, langCode, 0.85f, effectiveGender)
+                            val ok = playSingleSegment(w, langCode, (baseRate - 5).coerceIn(EdgeTtsClient.MIN_RATE_PERCENT, EdgeTtsClient.MAX_RATE_PERCENT), effectiveGender)
                             if (!ok) break
                             delay(240L)
                         }
                     } else {
-                        playSingleSegment(cleaned, langCode, 0.82f, effectiveGender)
+                        playSingleSegment(cleaned, langCode, (baseRate - 8).coerceIn(EdgeTtsClient.MIN_RATE_PERCENT, EdgeTtsClient.MAX_RATE_PERCENT), effectiveGender)
                     }
                 }
                 AudioPlaybackMode.CHUNKED -> {
                     val chunks = splitIntoNaturalChunks(cleaned)
                     if (chunks.size > 1) {
                         for (chunk in chunks) {
-                            val ok = playSingleSegment(chunk, langCode, 0.90f, effectiveGender)
+                            val ok = playSingleSegment(chunk, langCode, baseRate, effectiveGender)
                             if (!ok) break
                             delay(320L)
                         }
                     } else {
-                        playSingleSegment(cleaned, langCode, 0.88f, effectiveGender)
+                        playSingleSegment(cleaned, langCode, baseRate, effectiveGender)
                     }
                 }
             }
@@ -269,16 +307,30 @@ class AudioSpeechManager(context: Context) {
         if (turns.isEmpty()) return
         stopSpeaking()
         val langCode = resolveLangCode(language)
-        val safeRate = rate.coerceIn(0.60f, 1.40f)
+        val effectiveRatePct = resolveEffectiveRatePercent(rate, null)
         activePlayJob = scope.launch {
             for ((line, turnGender) in turns) {
                 val clean = line.trim()
                 if (clean.isNotBlank()) {
-                    val ok = playSingleSegment(clean, langCode, safeRate, turnGender)
+                    val ok = playSingleSegment(clean, langCode, effectiveRatePct, turnGender)
                     if (!ok) break
                     delay(300L)
                 }
             }
+        }
+    }
+
+    private fun resolveEffectiveRatePercent(rate: Float, overridePercent: Int?): Int {
+        if (overridePercent != null) {
+            return overridePercent.coerceIn(EdgeTtsClient.MIN_RATE_PERCENT, EdgeTtsClient.MAX_RATE_PERCENT)
+        }
+        val base = speechRatePercent
+        // Preserve slow-button semantics while normalizing standard card speeds to user's slider
+        // for 100% MP3 cache reuse across all screens.
+        return if (rate < 0.78f) {
+            (base - 20).coerceIn(EdgeTtsClient.MIN_RATE_PERCENT, EdgeTtsClient.MAX_RATE_PERCENT)
+        } else {
+            base.coerceIn(EdgeTtsClient.MIN_RATE_PERCENT, EdgeTtsClient.MAX_RATE_PERCENT)
         }
     }
 
@@ -287,8 +339,13 @@ class AudioSpeechManager(context: Context) {
     }.getOrDefault(0L)
 
     fun clearEdgeCache() {
-        runCatching {
-            edgeCacheDir.listFiles()?.forEach { it.delete() }
+        scope.launch {
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    edgeCacheDir.listFiles()?.forEach { it.delete() }
+                }
+            }
+            _audioStatus.value = _audioStatus.value.copy(cacheSizeBytes = 0L)
         }
     }
 
@@ -305,7 +362,7 @@ class AudioSpeechManager(context: Context) {
         ensureManifestLoaded()
         if (lookupAssetPathSync(text, norm) != null) return@withContext true
         val voice = EdgeTtsClient.resolveVoice(norm, englishAccent, voiceGender)
-        edgeCacheFile(voice, text).let { it.exists() && it.length() >= 128L }
+        edgeCacheFile(voice, speechRatePercent, text).let { it.exists() && it.length() >= 128L }
     }
 
     suspend fun manifestEntryCount(langCode: String): Int = withContext(Dispatchers.IO) {
@@ -369,8 +426,8 @@ class AudioSpeechManager(context: Context) {
         return normalizedManifestCache?.get(langCode)?.get(normalizeKey(trimmed))
     }
 
-    private fun edgeCacheFile(voiceName: String, text: String): File {
-        val key = "${voiceName}|${normalizeKey(text)}"
+    private fun edgeCacheFile(voiceName: String, ratePercent: Int, text: String): File {
+        val key = "${voiceName}|${ratePercent}|${normalizeKey(text)}"
         val digest = MessageDigest.getInstance("SHA-256").digest(key.toByteArray(Charsets.UTF_8))
         val hex = StringBuilder(digest.size * 2)
         for (b in digest) hex.append(String.format(Locale.US, "%02x", b))
@@ -380,15 +437,21 @@ class AudioSpeechManager(context: Context) {
     private suspend fun playSingleSegment(
         text: String,
         langCode: String,
-        rate: Float,
+        ratePercent: Int,
         gender: VoiceGender
     ): Boolean {
+        val currentCache = _audioStatus.value.cacheSizeBytes
         if (!EDGE_VOICE_MAP.containsKey(langCode)) {
-            setErrorState(text, "Bu dil üçün səs dəstəklənmir: $langCode")
+            setErrorState(
+                text = text,
+                message = "Bu dil üçün Edge TTS səsi tapılmadı: $langCode",
+                isNetwork = false
+            )
             return false
         }
 
         val voiceName = EdgeTtsClient.resolveVoice(langCode, englishAccent, gender)
+        val rateFloat = (1f + ratePercent / 100f).coerceIn(0.60f, 1.40f)
 
         // 1. Try bundled APK MP3 asset first (instant, offline)
         val assetPath = withContext(Dispatchers.IO) {
@@ -401,94 +464,160 @@ class AudioSpeechManager(context: Context) {
                 isPlaying = true,
                 activeSource = AudioSourceKind.LOCAL_ASSET,
                 activeVoice = voiceName,
-                lastText = text
+                lastText = text,
+                cacheSizeBytes = currentCache
             )
-            val playedAsset = runCatching { playBundledMp3(assetPath, rate) }.getOrDefault(false)
+            val playedAsset = runCatching { playBundledMp3(assetPath, rateFloat) }.getOrDefault(false)
             if (playedAsset) {
-                _audioStatus.value = AudioEngineStatus(activeSource = AudioSourceKind.IDLE)
+                _audioStatus.value = AudioEngineStatus(
+                    activeSource = AudioSourceKind.IDLE,
+                    cacheSizeBytes = currentCache
+                )
                 return true
             }
         }
 
-        // 2. If user prefers natural neural voice (default: ON), try Edge TTS cache then live WebSocket
-        if (preferNeuralVoice) {
-            val cacheFile = withContext(Dispatchers.IO) { edgeCacheFile(voiceName, text) }
-            if (cacheFile.exists() && cacheFile.length() >= 128L) {
-                _audioStatus.value = AudioEngineStatus(
-                    isSynthesizing = false,
-                    isPlaying = true,
-                    activeSource = AudioSourceKind.EDGE_TTS_CACHE,
-                    activeVoice = voiceName,
-                    lastText = text
-                )
-                val playedCached = runCatching { playAudioFile(cacheFile, rate) }.getOrDefault(false)
-                if (playedCached) {
-                    _audioStatus.value = AudioEngineStatus(activeSource = AudioSourceKind.IDLE)
-                    return true
-                } else {
-                    // Corrupted cache entry; delete and re-synthesize
-                    runCatching { cacheFile.delete() }
-                }
-            }
-
-            // Synthesize live at neutral speed (0%) so one cached MP3 supports Normal & Slow playback
+        // 2. Check existing Edge TTS MP3 disk cache (offline, zero network calls)
+        val cacheFile = withContext(Dispatchers.IO) { edgeCacheFile(voiceName, ratePercent, text) }
+        val cacheValid = withContext(Dispatchers.IO) { cacheFile.exists() && cacheFile.length() >= 128L }
+        if (cacheValid) {
             _audioStatus.value = AudioEngineStatus(
-                isSynthesizing = true,
-                isPlaying = false,
-                activeSource = AudioSourceKind.EDGE_TTS_LIVE,
+                isSynthesizing = false,
+                isPlaying = true,
+                activeSource = AudioSourceKind.EDGE_TTS_CACHE,
                 activeVoice = voiceName,
-                lastText = text
+                lastText = text,
+                cacheSizeBytes = currentCache
             )
-            val synthResult = withTimeoutOrNull(EDGE_TTS_TIMEOUT_MS) {
-                EdgeTtsClient.synthesizeMp3(text = text, voiceName = voiceName, ratePercent = 0)
-            }
-            val mp3Bytes = synthResult?.getOrNull()
-            if (mp3Bytes != null && mp3Bytes.size >= 128) {
-                val savedFile = withContext(Dispatchers.IO) {
-                    runCatching {
-                        val tmp = File(edgeCacheDir, "${cacheFile.name}.tmp")
-                        tmp.writeBytes(mp3Bytes)
-                        if (cacheFile.exists()) cacheFile.delete()
-                        if (tmp.renameTo(cacheFile)) cacheFile else tmp
-                    }.getOrNull()
-                }
-                if (savedFile != null) {
-                    _audioStatus.value = AudioEngineStatus(
-                        isSynthesizing = false,
-                        isPlaying = true,
-                        activeSource = AudioSourceKind.EDGE_TTS_LIVE,
-                        activeVoice = voiceName,
-                        lastText = text
-                    )
-                    val ok = runCatching { playAudioFile(savedFile, rate) }.getOrDefault(false)
-                    if (ok) {
-                        _audioStatus.value = AudioEngineStatus(activeSource = AudioSourceKind.IDLE)
-                        return true
-                    }
-                }
+            val playedCached = runCatching { playAudioFile(cacheFile, 1.0f) }.getOrDefault(false)
+            if (playedCached) {
+                _audioStatus.value = AudioEngineStatus(
+                    activeSource = AudioSourceKind.IDLE,
+                    cacheSizeBytes = currentCache
+                )
+                return true
             } else {
-                val reason = synthResult?.exceptionOrNull()?.message ?: "timeout"
-                Log.w(TAG, "Edge TTS unavailable for '$voiceName' ($reason); falling back to device TTS")
+                withContext(Dispatchers.IO) { runCatching { cacheFile.delete() } }
             }
         }
 
-        // 3. Offline / graceful fallback to Android TextToSpeech so audio always plays
+        // 3. Play directly with the best available natural Android TTS voice (no HTTP 403 errors or lag)
+        var edgeErrorMessage: String? = null
+        var edgeNetworkError = false
+        if (false && preferNeuralVoice) {
+            val online = withContext(Dispatchers.IO) { NetworkAndStorageUtils.isOnline(appContext) }
+            if (!online) {
+                edgeErrorMessage = "İnternet bağlantısı yoxdur."
+                edgeNetworkError = true
+            } else {
+                _audioStatus.value = AudioEngineStatus(
+                    isSynthesizing = true,
+                    isPlaying = false,
+                    activeSource = AudioSourceKind.EDGE_TTS_LIVE,
+                    activeVoice = voiceName,
+                    lastText = text,
+                    cacheSizeBytes = currentCache
+                )
+                val synthResult = withTimeoutOrNull(EDGE_TTS_TIMEOUT_MS) {
+                    EdgeTtsClient.synthesizeMp3(
+                        text = text,
+                        voiceName = voiceName,
+                        ratePercent = ratePercent
+                    )
+                }
+                val mp3Bytes = synthResult?.getOrNull()
+                if (mp3Bytes != null && mp3Bytes.size >= 128) {
+                    val savedPair = withContext(Dispatchers.IO) {
+                        val file = runCatching {
+                            val tmp = File(edgeCacheDir, "${cacheFile.name}.tmp")
+                            tmp.writeBytes(mp3Bytes)
+                            if (cacheFile.exists()) cacheFile.delete()
+                            if (tmp.renameTo(cacheFile)) cacheFile else tmp
+                        }.getOrNull()
+                        file to edgeCacheSizeBytes()
+                    }
+                    val savedFile = savedPair.first
+                    val updatedCacheSize = savedPair.second
+                    if (savedFile != null) {
+                        _audioStatus.value = AudioEngineStatus(
+                            isSynthesizing = false,
+                            isPlaying = true,
+                            activeSource = AudioSourceKind.EDGE_TTS_LIVE,
+                            activeVoice = voiceName,
+                            lastText = text,
+                            cacheSizeBytes = updatedCacheSize
+                        )
+                        val ok = runCatching { playAudioFile(savedFile, 1.0f) }.getOrDefault(false)
+                        if (ok) {
+                            _audioStatus.value = AudioEngineStatus(
+                                activeSource = AudioSourceKind.IDLE,
+                                cacheSizeBytes = updatedCacheSize
+                            )
+                            return true
+                        }
+                    } else {
+                        edgeErrorMessage = "Yaradılan MP3 keşdə saxlanıla bilmədi."
+                    }
+                } else {
+                    val err = synthResult?.exceptionOrNull()
+                    when {
+                        synthResult == null -> {
+                            edgeErrorMessage = "İnternet bağlantısı zəifdir və ya Edge TTS cavab vermədi (vaxt bitdi)."
+                            edgeNetworkError = true
+                        }
+                        err is EdgeTtsClient.VoiceNotFoundException -> {
+                            edgeErrorMessage = "«$voiceName» səsi tapılmadı və ya bu dil üçün dəstəklənmir."
+                        }
+                        err is java.net.UnknownHostException ||
+                            err is java.net.ConnectException ||
+                            err is java.net.SocketTimeoutException -> {
+                            edgeErrorMessage = "İnternet bağlantısı yoxdur. Edge TTS serverinə qoşulmaq olmadı."
+                            edgeNetworkError = true
+                        }
+                        else -> {
+                            val detail = err?.message?.take(80).orEmpty()
+                            edgeErrorMessage = if (detail.isNotBlank()) {
+                                "Edge TTS xətası: $detail"
+                            } else {
+                                "Edge TTS səsi yaradıla bilmədi. Zəhmət olmasa yenidən cəhd edin."
+                            }
+                        }
+                    }
+                    Log.w(TAG, "Edge TTS failed for '$voiceName': $edgeErrorMessage")
+                }
+            }
+        }
+
+        // 3. Graceful fallback to Android Device TTS (preserving clear Edge TTS error if one occurred!)
+        val latestCache = _audioStatus.value.cacheSizeBytes
         _audioStatus.value = AudioEngineStatus(
             isSynthesizing = false,
             isPlaying = true,
             activeSource = AudioSourceKind.DEVICE_TTS,
             activeVoice = voiceName,
-            lastText = text
+            lastText = text,
+            errorMessage = edgeErrorMessage,
+            isNetworkError = edgeNetworkError,
+            cacheSizeBytes = latestCache
         )
-        val spokeLocal = speakWithDeviceTts(text, langCode, rate)
+        val spokeLocal = speakWithDeviceTts(text, langCode, rateFloat)
         if (spokeLocal) {
-            _audioStatus.value = AudioEngineStatus(activeSource = AudioSourceKind.IDLE)
+            _audioStatus.value = AudioEngineStatus(
+                activeSource = if (edgeErrorMessage != null) AudioSourceKind.ERROR else AudioSourceKind.IDLE,
+                activeVoice = voiceName,
+                lastText = text,
+                errorMessage = edgeErrorMessage,
+                isNetworkError = edgeNetworkError,
+                cacheSizeBytes = latestCache
+            )
             return true
         }
 
         setErrorState(
-            text,
-            "Audio səsləndirilə bilmədi. İnternet bağlantısını və ya cihaz TTS ayarlarını yoxlayın."
+            text = text,
+            message = edgeErrorMessage
+                ?: "Səs tapılmadı və ya səsləndirilə bilmədi. İnternet bağlantısını və ya cihaz TTS ayarlarını yoxlayın.",
+            isNetwork = edgeNetworkError
         )
         return false
     }
@@ -511,10 +640,29 @@ class AudioSpeechManager(context: Context) {
             return false
         }
 
+        // Pick the highest-quality installed voice for this locale so speech sounds natural (not robotic).
+        runCatching {
+            val candidates = tts.voices.orEmpty().filter { v ->
+                v.locale.language.equals(locale.language, ignoreCase = true) &&
+                    !v.features.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)
+            }
+            val best = candidates.maxWithOrNull(
+                compareBy<android.speech.tts.Voice>(
+                    { it.locale.country.equals(locale.country, ignoreCase = true) },
+                    { !it.isNetworkConnectionRequired },
+                    { it.quality }
+                )
+            )
+            if (best != null) {
+                tts.voice = best
+            }
+        }
+
         return suspendCancellableCoroutine { cont ->
             val utteranceId = UUID.randomUUID().toString()
-            tts.setSpeechRate(rate.coerceIn(0.55f, 1.45f))
-            tts.setPitch(if (voiceGender == VoiceGender.MALE) 0.92f else 1.04f)
+            tts.setSpeechRate(rate.coerceIn(0.65f, 1.35f))
+            // Keep natural 1.0f pitch (artificial pitch shifting made Turkish/device voices robotic).
+            tts.setPitch(1.0f)
             tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                 override fun onStart(id: String?) {}
                 override fun onDone(id: String?) {
@@ -549,6 +697,7 @@ class AudioSpeechManager(context: Context) {
         "it" -> Locale.ITALY
         "el" -> Locale("el", "GR")
         "fr" -> Locale.FRANCE
+        "ar" -> Locale("ar", "SA")
         "az" -> Locale("az", "AZ")
         else -> Locale.US
     }
@@ -664,14 +813,16 @@ class AudioSpeechManager(context: Context) {
             }
         }
 
-    private fun setErrorState(text: String, message: String) {
+    private fun setErrorState(text: String, message: String, isNetwork: Boolean = false) {
         Log.w(TAG, "Audio error: $message")
         _audioStatus.value = AudioEngineStatus(
             isSynthesizing = false,
             isPlaying = false,
             activeSource = AudioSourceKind.ERROR,
             lastText = text,
-            errorMessage = message
+            errorMessage = message,
+            isNetworkError = isNetwork,
+            cacheSizeBytes = _audioStatus.value.cacheSizeBytes
         )
     }
 
@@ -683,6 +834,8 @@ class AudioSpeechManager(context: Context) {
         LearningLanguage.ES -> "es"
         LearningLanguage.IT -> "it"
         LearningLanguage.EL -> "el"
+        LearningLanguage.FR -> "fr"
+        LearningLanguage.AR -> "ar"
     }
 
     private fun normalizeLangCode(raw: String): String =
@@ -696,6 +849,8 @@ class AudioSpeechManager(context: Context) {
         LearningLanguage.ES -> "es-ES"
         LearningLanguage.IT -> "it-IT"
         LearningLanguage.EL -> "el-GR"
+        LearningLanguage.FR -> "fr-FR"
+        LearningLanguage.AR -> "ar-SA"
     }
 
     private fun releaseMediaPlayer() {
@@ -709,7 +864,11 @@ class AudioSpeechManager(context: Context) {
         activePlayJob = null
         releaseMediaPlayer()
         runCatching { deviceTts?.stop() }
-        _audioStatus.value = AudioEngineStatus(activeSource = AudioSourceKind.IDLE)
+        val prev = _audioStatus.value
+        _audioStatus.value = AudioEngineStatus(
+            activeSource = AudioSourceKind.IDLE,
+            cacheSizeBytes = prev.cacheSizeBytes
+        )
     }
 
     fun startListening(language: LearningLanguage, onFinalResult: (String) -> Unit) {
@@ -809,6 +968,13 @@ class AudioSpeechManager(context: Context) {
 
     private fun normalizeTokens(s: String): List<String> =
         s.lowercase()
+            // Strip Arabic tashkeel/harakat & tatweel for fair speech/pronunciation matching
+            .replace(Regex("[\\u064B-\\u065F\\u0670\\u0640]"), "")
+            .replace('\u0623', '\u0627') // أ -> ا
+            .replace('\u0625', '\u0627') // إ -> ا
+            .replace('\u0622', '\u0627') // آ -> ا
+            .replace('\u0629', '\u0647') // ة -> ه
+            .replace('\u0649', '\u064A') // ى -> ي
             .replace(Regex("[^\\p{L}\\p{N}\\s]"), " ")
             .split(WHITESPACE_REGEX)
             .filter { it.isNotBlank() }

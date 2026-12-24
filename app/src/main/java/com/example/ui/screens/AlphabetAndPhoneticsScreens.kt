@@ -203,6 +203,8 @@ fun AlphabetAndRulesTabView(
             LearningLanguage.ES -> "Ñ"
             LearningLanguage.IT -> "C"
             LearningLanguage.EL -> "Ω"
+            LearningLanguage.FR -> "É"
+            LearningLanguage.AR -> "ض"
         }
     }
 

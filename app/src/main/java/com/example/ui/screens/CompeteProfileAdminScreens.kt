@@ -62,17 +62,24 @@ import androidx.compose.material.icons.filled.MilitaryTech
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Spellcheck
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
@@ -87,6 +94,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
@@ -660,6 +668,7 @@ fun ProfileTabScreen(
     onUiLangChanged: (UiLanguage) -> Unit,
     onDarkModeChanged: (DarkModePreference) -> Unit,
     onUpdateVoiceSettings: (EnglishAccent?, VoiceGender?, Boolean?) -> Unit = { _, _, _ -> },
+    onUpdateSpeechRate: (Int) -> Unit = {},
     onPracticeWeakTopics: ((CefrLevel, List<String>) -> Unit)? = null,
     onToggleReminder: (Boolean) -> Unit,
     onUpdateProfile: (String, Uri?) -> Unit,
@@ -673,9 +682,6 @@ fun ProfileTabScreen(
     var editName by remember(prefs.displayName) { mutableStateOf(prefs.displayName) }
     var authError by remember { mutableStateOf<String?>(null) }
     var showDeleteAccountDialog by remember { mutableStateOf(false) }
-    var cacheSizeBytes by remember(audioManager) { mutableStateOf(audioManager?.edgeCacheSizeBytes() ?: 0L) }
-
-    val audioStatus = audioManager?.audioStatus?.collectAsState()?.value
 
     val photoPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia()
@@ -810,35 +816,37 @@ fun ProfileTabScreen(
             }
         }
 
-        // Courses & Progress Section
+        // Active Course Progress Section (shows only the currently selected course)
         item {
             SectionHeaderRow(
                 icon = Icons.Default.School,
                 tint = EmeraldDark,
                 title = "Kurs İrəliləyişi (CEFR)",
-                trailing = "${allProgress.size} dil",
                 modifier = Modifier.widthIn(max = 640.dp)
             )
         }
 
         item {
+            val activeOnlyProgress = remember(allProgress, prefs.activeLearningLang) {
+                allProgress.filter { it.language == prefs.activeLearningLang }.ifEmpty { allProgress.take(1) }
+            }
             BulbulCard(modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    allProgress.forEachIndexed { idx, lp ->
+                    activeOnlyProgress.forEachIndexed { idx, lp ->
                         val langEnum = LearningLanguage.fromCode(lp.language)
                         val completedIds = lp.completedLessonIdsCsv.split(",").filter { it.isNotBlank() }.toSet()
                         val langChapters = remember(langEnum) { CurriculumCatalog.getChaptersForLanguage(langEnum) }
                         val totalChapters = langChapters.size.coerceAtLeast(1)
                         val chaptersDone = langChapters.count { ch -> ch.chapterTestLesson?.id in completedIds }
                         val ratio = (chaptersDone.toFloat() / totalChapters.toFloat()).coerceIn(0f, 1f)
-                        val isActive = lp.language == prefs.activeLearningLang
+                        val isActive = true
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             IconBadgeBox(
                                 icon = Icons.AutoMirrored.Filled.MenuBook,
-                                tint = if (isActive) EmeraldDark else SkyAzure,
+                                tint = EmeraldDark,
                                 sizeDp = 40
                             )
                             Spacer(Modifier.width(10.dp))
@@ -1000,186 +1008,109 @@ fun ProfileTabScreen(
             }
         }
 
-        // Natural Human Voice (Live Edge TTS) Settings Section
-        item {
-            val activeLang = LearningLanguage.fromCode(prefs.activeLearningLang)
-            val resolvedVoice = audioManager?.voiceForLang(activeLang.code)
-                ?: AudioSpeechManager.EDGE_VOICE_MAP[activeLang.code]
-                ?: "en-US-JennyNeural"
-            Column(
-                modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                SectionHeaderRow(
-                    icon = Icons.Default.GraphicEq,
-                    tint = EmeraldDark,
-                    title = "Səs Ayarları (Edge Neural TTS)",
-                    trailing = if (prefs.preferNeuralVoice) "Aktiv" else "Cihaz TTS"
-                )
-                BulbulCard(
-                    modifier = Modifier.fillMaxWidth().testTag("profile_voice_settings_card"),
-                    borderColor = EmeraldPrimary.copy(alpha = 0.6f)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                        IconBadgeBox(Icons.Default.AutoAwesome, EmeraldDark, 42)
-                        Spacer(Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("Təbii İnsan Səsi (Edge TTS)", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold)
-                            Text(
-                                "Aktiv səs: $resolvedVoice • Avtomatik MP3 keş + offline TTS dəstəyi",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Switch(
-                            checked = prefs.preferNeuralVoice,
-                            onCheckedChange = { onUpdateVoiceSettings(null, null, it) },
-                            modifier = Modifier.testTag("voice_neural_switch")
-                        )
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    Text("Səs tipi", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(4.dp))
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(
-                            selected = prefs.voiceGender == VoiceGender.FEMALE,
-                            onClick = { onUpdateVoiceSettings(null, VoiceGender.FEMALE, null) },
-                            leadingIcon = { Icon(Icons.Default.RecordVoiceOver, null, Modifier.size(16.dp)) },
-                            label = { Text("Qadın səsi") },
-                            modifier = Modifier.testTag("voice_gender_female")
-                        )
-                        FilterChip(
-                            selected = prefs.voiceGender == VoiceGender.MALE,
-                            onClick = { onUpdateVoiceSettings(null, VoiceGender.MALE, null) },
-                            leadingIcon = { Icon(Icons.Default.RecordVoiceOver, null, Modifier.size(16.dp)) },
-                            label = { Text("Kişi səsi") },
-                            modifier = Modifier.testTag("voice_gender_male")
-                        )
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    Text("İngilis dili aksenti", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(4.dp))
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(
-                            selected = prefs.englishAccent == EnglishAccent.US,
-                            onClick = { onUpdateVoiceSettings(EnglishAccent.US, null, null) },
-                            label = { Text("🇺🇸 US Accent (Amerika)") },
-                            modifier = Modifier.testTag("voice_accent_us")
-                        )
-                        FilterChip(
-                            selected = prefs.englishAccent == EnglishAccent.UK,
-                            onClick = { onUpdateVoiceSettings(EnglishAccent.UK, null, null) },
-                            label = { Text("🇬🇧 UK Accent (Britaniya)") },
-                            modifier = Modifier.testTag("voice_accent_uk")
-                        )
-                    }
-                    if (audioManager != null) {
-                        Spacer(Modifier.height(10.dp))
-                        val sampleText = when (activeLang) {
-                            LearningLanguage.EN -> "Hello! Welcome to BÜLBÜL. Edge neural voice is working great."
-                            LearningLanguage.DE -> "Hallo! Willkommen bei BÜLBÜL. Die natürliche Stimme funktioniert."
-                            LearningLanguage.RU -> "Привет! Добро пожаловать в BÜLBÜL. Естественный голос работает."
-                            LearningLanguage.TR -> "Merhaba! BÜLBÜL uygulamasına hoş geldiniz. Doğal ses çalışıyor."
-                            LearningLanguage.ES -> "¡Hola! Bienvenido a BÜLBÜL. La voz natural funciona perfectamente."
-                            LearningLanguage.IT -> "Ciao! Benvenuto su BÜLBÜL. La voce naturale funziona benissimo."
-                            LearningLanguage.EL -> "Γεια σου! Καλώς ήρθες στο BÜLBÜL. Η φυσική φωνή λειτουργεί."
-                        }
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            BulbulTactileButton(
-                                text = if (audioStatus?.isSynthesizing == true) "Səsləndirilir..." else "Səsi Sına",
-                                containerColor = EmeraldPrimary,
-                                lipColor = EmeraldDark,
-                                onClick = {
-                                    audioManager.speak(sampleText, activeLang, 1.0f)
-                                    cacheSizeBytes = audioManager.edgeCacheSizeBytes()
-                                },
-                                modifier = Modifier.weight(1f).testTag("voice_test_edge_tts_btn"),
-                                leadingIcon = { Icon(Icons.AutoMirrored.Filled.VolumeUp, null, tint = Color.White) }
-                            )
-                            OutlinedButton(
-                                onClick = {
-                                    audioManager.clearEdgeCache()
-                                    cacheSizeBytes = 0L
-                                },
-                                shape = RoundedCornerShape(14.dp)
-                            ) {
-                                Icon(Icons.Default.Delete, null, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text(NetworkAndStorageUtils.formatBytes(cacheSizeBytes))
-                            }
-                        }
-                        val statusBadge = when (audioStatus?.activeSource) {
-                            AudioSourceKind.EDGE_TTS_LIVE -> "Canlı Edge Neural TTS oxudulur..."
-                            AudioSourceKind.EDGE_TTS_CACHE -> "Keşlənmiş Edge TTS MP3 oxudulur"
-                            AudioSourceKind.LOCAL_ASSET -> "Tətbiq içi MP3 oxudulur"
-                            AudioSourceKind.DEVICE_TTS -> "Offline Cihaz TTS istifadə olunur"
-                            else -> null
-                        }
-                        if (statusBadge != null) {
-                            Spacer(Modifier.height(6.dp))
-                            Text(statusBadge, style = MaterialTheme.typography.labelSmall, color = EmeraldDark, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
-            }
-        }
-
-        // App Appearance & Preferences Section
+        // Compact Original App Settings Section
         item {
             Column(
                 modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 SectionHeaderRow(
                     icon = Icons.Default.Tune,
-                    tint = RoyalPurpleDark,
-                    title = "Tətbiq Ayarları"
+                    tint = EmeraldDark,
+                    title = "Ayarlar"
                 )
+
+                // Compact App Preferences Card (collapsed UI language + 1-line theme + reminder)
+                var uiLangExpanded by remember { mutableStateOf(false) }
                 BulbulCard(modifier = Modifier.fillMaxWidth()) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Language, null, tint = SkyAzure, modifier = Modifier.size(20.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(strings.selectUiLang, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        UiLanguage.entries.forEach { u ->
-                            FilterChip(
-                                selected = u == uiLanguage,
-                                onClick = { onUiLangChanged(u) },
-                                label = { Text("${u.flagEmoji} ${u.nativeName}") }
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
-                    Spacer(Modifier.height(10.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.DarkMode, null, tint = RoyalPurpleDark, modifier = Modifier.size(20.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(strings.darkModeLabel, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        DarkModePreference.entries.forEach { mode ->
-                            FilterChip(
-                                selected = prefs.darkModePref == mode,
-                                onClick = { onDarkModeChanged(mode) },
-                                label = { Text(mode.code.replaceFirstChar { it.uppercase() }) }
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
-                    Spacer(Modifier.height(8.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                        IconBadgeBox(Icons.Default.NotificationsActive, FlameOrange, 38)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { uiLangExpanded = !uiLangExpanded }
+                            .padding(vertical = 2.dp)
+                            .testTag("settings_ui_lang_row")
+                    ) {
+                        IconBadgeBox(Icons.Default.Language, SkyAzure, 36)
                         Spacer(Modifier.width(10.dp))
-                        Text(strings.remindersLabel, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(strings.selectUiLang, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                            Text(
+                                "${uiLanguage.flagEmoji} ${uiLanguage.nativeName}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Icon(
+                            imageVector = if (uiLangExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    AnimatedVisibility(visible = uiLangExpanded) {
+                        FlowRow(
+                            modifier = Modifier.padding(top = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            UiLanguage.entries.forEach { u ->
+                                FilterChip(
+                                    selected = u == uiLanguage,
+                                    onClick = {
+                                        onUiLangChanged(u)
+                                        uiLangExpanded = false
+                                    },
+                                    label = { Text("${u.flagEmoji} ${u.nativeName}") }
+                                )
+                            }
+                        }
+                    }
+
+                    HorizontalDivider(
+                        modifier = Modifier.padding(vertical = 8.dp),
+                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
+                    )
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        IconBadgeBox(Icons.Default.DarkMode, RoyalPurpleDark, 36)
+                        Spacer(Modifier.width(10.dp))
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            DarkModePreference.entries.forEach { mode ->
+                                val label = when (mode) {
+                                    DarkModePreference.SYSTEM -> "Sistem"
+                                    DarkModePreference.LIGHT -> "Açıq"
+                                    DarkModePreference.DARK -> "Tünd"
+                                }
+                                FilterChip(
+                                    selected = prefs.darkModePref == mode,
+                                    onClick = { onDarkModeChanged(mode) },
+                                    label = { Text(label, maxLines = 1) },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                    }
+
+                    HorizontalDivider(
+                        modifier = Modifier.padding(vertical = 8.dp),
+                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
+                    )
+
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                        IconBadgeBox(Icons.Default.NotificationsActive, FlameOrange, 36)
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            strings.remindersLabel,
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Bold
+                        )
                         Switch(
                             checked = prefs.reminderEnabled,
                             onCheckedChange = { enable ->

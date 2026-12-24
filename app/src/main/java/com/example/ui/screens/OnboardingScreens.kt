@@ -93,6 +93,8 @@ private fun languageCardPalette(lang: LearningLanguage): Pair<Color, Color> = wh
     LearningLanguage.ES -> Color(0xFF7B3FA0) to Color(0xFFAB6FD3)
     LearningLanguage.IT -> Color(0xFF0F7A4D) to Color(0xFF28A76E)
     LearningLanguage.EL -> Color(0xFF155A9C) to Color(0xFF3B8AF7)
+    LearningLanguage.FR -> Color(0xFF26408B) to Color(0xFF4F6FD6)
+    LearningLanguage.AR -> Color(0xFF0B6E4F) to Color(0xFF219E76)
 }
 
 private fun languageFlagEmoji(lang: LearningLanguage): String = when (lang) {
@@ -103,6 +105,8 @@ private fun languageFlagEmoji(lang: LearningLanguage): String = when (lang) {
     LearningLanguage.ES -> "🇪🇸"
     LearningLanguage.IT -> "🇮🇹"
     LearningLanguage.EL -> "🇬🇷"
+    LearningLanguage.FR -> "🇫🇷"
+    LearningLanguage.AR -> "🇸🇦"
 }
 
 @Composable

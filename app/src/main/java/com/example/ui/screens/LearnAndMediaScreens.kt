@@ -57,6 +57,7 @@ import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Headphones
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Lock
@@ -75,6 +76,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -171,6 +173,8 @@ fun LearnTopHeaderHud(
         LearningLanguage.ES -> "🇪🇸"
         LearningLanguage.IT -> "🇮🇹"
         LearningLanguage.EL -> "🇬🇷"
+        LearningLanguage.FR -> "🇫🇷"
+        LearningLanguage.AR -> "🇸🇦"
     }
 
     Surface(
@@ -179,92 +183,165 @@ fun LearnTopHeaderHud(
         shadowElevation = 0.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            // Sleek flag + compact learning language button → opens full Kurslar / Kurs əlavə et hub
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.surface,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
                 modifier = Modifier
-                    .clickable(onClick = onOpenCoursesHub)
-                    .testTag("hud_learning_lang_picker")
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                // Sleek course switcher pill with subtle accent ring & chevron
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    tonalElevation = 2.dp,
+                    shadowElevation = 2.dp,
+                    border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.35f)),
+                    modifier = Modifier
+                        .height(40.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .clickable(onClick = onOpenCoursesHub)
+                        .testTag("hud_learning_lang_picker")
                 ) {
-                    Text(text = learnFlag, style = MaterialTheme.typography.titleMedium)
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = learningLanguage.code.uppercase(),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                }
-            }
-
-            // Minimal Streak + XP counters
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.LocalFireDepartment, contentDescription = "Streak", tint = FlameOrange, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(3.dp))
-                    Text("${prefs.streak}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.ExtraBold)
-                }
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Star, contentDescription = "XP", tint = AmberGold, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(3.dp))
-                    Text("${prefs.totalXp}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.ExtraBold)
-                }
-            }
-
-            // Compact UI Lang & Offline icons (full 48dp accessible touch targets)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box {
-                    IconButton(
-                        onClick = { showUiMenu = true },
-                        modifier = Modifier.testTag("hud_ui_lang_button")
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
+                        Text(text = learnFlag, style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            text = learningLanguage.code.uppercase(),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontWeight = FontWeight.ExtraBold
+                        )
                         Icon(
-                            Icons.Default.Language,
-                            contentDescription = "Interface Language",
+                            imageVector = Icons.Default.KeyboardArrowDown,
+                            contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(16.dp)
                         )
                     }
-                    DropdownMenu(expanded = showUiMenu, onDismissRequest = { showUiMenu = false }) {
-                        UiLanguage.entries.forEach { u ->
-                            DropdownMenuItem(
-                                text = { Text("${u.nativeName} (${u.code.uppercase()})") },
-                                onClick = {
-                                    showUiMenu = false
-                                    onSwitchUiLang(u)
-                                }
+                }
+
+                // Tinted Streak & XP stat pills
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = FlameOrange.copy(alpha = 0.14f),
+                        border = BorderStroke(1.dp, FlameOrange.copy(alpha = 0.28f))
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.LocalFireDepartment,
+                                contentDescription = "Streak",
+                                tint = FlameOrange,
+                                modifier = Modifier.size(17.dp)
+                            )
+                            Text(
+                                "${prefs.streak}",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onBackground,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        }
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = AmberGold.copy(alpha = 0.16f),
+                        border = BorderStroke(1.dp, AmberGold.copy(alpha = 0.34f))
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.Star,
+                                contentDescription = "XP",
+                                tint = AmberGoldDark,
+                                modifier = Modifier.size(17.dp)
+                            )
+                            Text(
+                                "${prefs.totalXp}",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onBackground,
+                                fontWeight = FontWeight.ExtraBold
                             )
                         }
                     }
                 }
 
-                IconButton(
-                    onClick = onOpenOfflineManager,
-                    modifier = Modifier.testTag("hud_offline_button")
-                ) {
-                    Icon(
-                        Icons.Default.Download,
-                        contentDescription = "Offline Modules",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp)
-                    )
+                // Neat tonal icon actions (full 48dp accessible touch targets)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box {
+                        IconButton(
+                            onClick = { showUiMenu = true },
+                            modifier = Modifier.testTag("hud_ui_lang_button")
+                        ) {
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
+                                modifier = Modifier.size(36.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text(
+                                        text = uiLanguage.code.uppercase(),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                            }
+                        }
+                        DropdownMenu(expanded = showUiMenu, onDismissRequest = { showUiMenu = false }) {
+                            UiLanguage.entries.forEach { u ->
+                                DropdownMenuItem(
+                                    text = { Text("${u.flagEmoji} ${u.nativeName} (${u.code.uppercase()})") },
+                                    onClick = {
+                                        showUiMenu = false
+                                        onSwitchUiLang(u)
+                                    }
+                                )
+                            }
+                        }
+                    }
+
+                    IconButton(
+                        onClick = onOpenOfflineManager,
+                        modifier = Modifier.testTag("hud_offline_button")
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    Icons.Default.Download,
+                                    contentDescription = "Offline Modules",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(19.dp)
+                                )
+                            }
+                        }
+                    }
                 }
             }
+            HorizontalDivider(
+                thickness = 0.6.dp,
+                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.22f)
+            )
         }
     }
 }

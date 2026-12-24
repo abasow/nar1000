@@ -279,7 +279,8 @@ class MainViewModel(
                 audioManager.updateVoicePreferences(
                     accent = p.englishAccent,
                     gender = p.voiceGender,
-                    preferNeural = p.preferNeuralVoice
+                    preferNeural = p.preferNeuralVoice,
+                    speechRatePercent = p.speechRatePercent
                 )
             }
         }
@@ -409,9 +410,10 @@ class MainViewModel(
     fun updateVoiceSettings(
         accent: EnglishAccent? = null,
         gender: VoiceGender? = null,
-        preferNeural: Boolean? = null
+        preferNeural: Boolean? = null,
+        speechRatePercent: Int? = null
     ) = viewModelScope.launch {
-        prefsManager.setVoiceSettings(accent, gender, preferNeural)
+        prefsManager.setVoiceSettings(accent, gender, preferNeural, speechRatePercent)
     }
 
     fun toggleReminder(enabled: Boolean, title: String, body: String) = viewModelScope.launch {

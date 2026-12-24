@@ -707,44 +707,103 @@ object CurriculumCatalog {
         val resolvedCorrect = if (ex.type == ExerciseType.WORD_MATCHING && ex.correctAnswer.contains('=')) {
             ex.correctAnswer.substringBefore('=').trim()
         } else {
-            ex.correctAnswer
+            ex.correctAnswer.trim()
         }
 
-        val baseChoices = ex.mcqOptions.ifEmpty {
+        val rawChoices = ex.mcqOptions.ifEmpty {
             if (ex.type != ExerciseType.SENTENCE_ORDER && ex.type != ExerciseType.WORD_MATCHING) {
                 ex.options
             } else {
                 listOf(resolvedCorrect)
             }
-        }.toMutableList()
-
-        if (resolvedCorrect !in baseChoices) {
-            baseChoices.add(0, resolvedCorrect)
         }
-        val distinctChoices = baseChoices.distinct().toMutableList()
+
+        val seenLower = HashSet<String>()
+        val distinctChoices = mutableListOf<String>()
+        fun addUnique(raw: String) {
+            val cleaned = raw.trim()
+            if (cleaned.isEmpty()) return
+            val key = cleaned.lowercase(java.util.Locale.ROOT)
+            if (seenLower.add(key)) distinctChoices.add(cleaned)
+        }
+
+        // Always keep resolvedCorrect with exact spelling inside choices
+        if (resolvedCorrect.isNotEmpty()) addUnique(resolvedCorrect)
+        rawChoices.forEach { if (!it.contains('=')) addUnique(it) }
+
         if (ex.type != ExerciseType.TRUE_FALSE && distinctChoices.size < 4) {
-            val extraPool = (sameLevelDistractorPool + fallbackPool)
-                .map { it.correctAnswer }
-                .filter { !it.contains('=') && it != resolvedCorrect && it !in distinctChoices }
-                .distinct()
-            for (cand in extraPool) {
+            val isSentence = resolvedCorrect.count { it == ' ' } >= 3
+            val candidates = (sameLevelDistractorPool + fallbackPool)
+                .map { it.correctAnswer.trim() }
+                .filter { cand ->
+                    cand.isNotEmpty() &&
+                        !cand.contains('=') &&
+                        !cand.equals(resolvedCorrect, ignoreCase = true) &&
+                        ((cand.count { it == ' ' } >= 3) == isSentence)
+                }
+            for (cand in candidates) {
                 if (distinctChoices.size >= 4) break
-                distinctChoices.add(cand)
+                addUnique(cand)
+            }
+            if (distinctChoices.size < 4) {
+                (sameLevelDistractorPool + fallbackPool)
+                    .map { it.correctAnswer.trim() }
+                    .filter { it.isNotEmpty() && !it.contains('=') }
+                    .forEach { cand ->
+                        if (distinctChoices.size >= 4) return@forEach
+                        addUnique(cand)
+                    }
             }
         }
 
         val resolvedType = if (needsConversion) ExerciseType.MULTIPLE_CHOICE else ex.type
-        val resolvedPromptMap = if (needsConversion && ex.mcqPromptMap.isNotEmpty()) {
-            ex.mcqPromptMap
+        val resolvedPromptMap = when {
+            needsConversion && ex.mcqPromptMap.isNotEmpty() -> ex.mcqPromptMap
+            needsConversion && ex.type == ExerciseType.SPELLING_INPUT -> UiLanguage.entries.associateWith { ui ->
+                when (ui) {
+                    UiLanguage.AZ -> "Düzgün yazılışı olan variantı seç:"
+                    UiLanguage.EN -> "Choose the correctly spelled option:"
+                    UiLanguage.RU -> "Выберите правильный вариант написания:"
+                    UiLanguage.DE -> "Wähle die richtig geschriebene Option:"
+                    UiLanguage.TR -> "Doğru yazılmış seçeneği seç:"
+                    UiLanguage.FR -> "Choisissez la bonne orthographe :"
+                    UiLanguage.ES -> "Elige la opción bien escrita:"
+                    UiLanguage.IT -> "Scegli l'opzione scritta correttamente:"
+                }
+            }
+            needsConversion && ex.type == ExerciseType.DICTATION -> UiLanguage.entries.associateWith { ui ->
+                com.example.i18n.UiLocalizer.promptListenSelect(ui)
+            }
+            needsConversion -> UiLanguage.entries.associateWith { ui ->
+                when (ui) {
+                    UiLanguage.AZ -> "Uyğun düzgün cavabı seç:"
+                    UiLanguage.EN -> "Choose the best matching answer:"
+                    UiLanguage.RU -> "Выберите подходящий ответ:"
+                    UiLanguage.DE -> "Wähle die passende Antwort:"
+                    UiLanguage.TR -> "En uygun cevabı seç:"
+                    UiLanguage.FR -> "Choisissez la bonne réponse :"
+                    UiLanguage.ES -> "Elige la respuesta correcta:"
+                    UiLanguage.IT -> "Scegli la risposta corretta:"
+                }
+            }
+            else -> ex.promptMap
+        }
+        val finalOptions = if (ex.type == ExerciseType.TRUE_FALSE) {
+            distinctChoices
         } else {
-            ex.promptMap
+            distinctChoices.take(4).toMutableList().also { list ->
+                if (list.none { it.equals(resolvedCorrect, ignoreCase = true) } && resolvedCorrect.isNotEmpty()) {
+                    if (list.size >= 4) list[0] = resolvedCorrect else list.add(resolvedCorrect)
+                }
+            }.shuffled()
         }
 
         return ex.copy(
             type = resolvedType,
             promptMap = resolvedPromptMap,
             correctAnswer = resolvedCorrect,
-            options = if (ex.type == ExerciseType.TRUE_FALSE) distinctChoices else distinctChoices.shuffled()
+            options = finalOptions,
+            audioText = if (ex.type == ExerciseType.LISTENING_SELECT || ex.type == ExerciseType.DICTATION) ex.audioText else ""
         )
     }
 
@@ -899,9 +958,25 @@ object CurriculumCatalog {
             .filter { it.chapterNumber < scope.frontierUnitNumber }
             .flatMap { it.exercises }
 
+        val speedQuizFriendlyTypes = setOf(
+            ExerciseType.MULTIPLE_CHOICE,
+            ExerciseType.GRAMMAR_FILL,
+            ExerciseType.CORRECT_MISTAKE,
+            ExerciseType.READING_COMPREHENSION,
+            ExerciseType.DIALOGUE_COMPLETION,
+            ExerciseType.SITUATION_RESPONSE,
+            ExerciseType.TRUE_FALSE,
+            ExerciseType.LISTENING_SELECT
+        )
+        fun preferQuizReady(list: List<ExerciseItem>): List<ExerciseItem> {
+            val filtered = list.filter { it.type != ExerciseType.SHORT_WRITING }
+            val ready = filtered.filter { it.type in speedQuizFriendlyTypes || it.mcqOptions.size >= 2 }
+            return ready.ifEmpty { filtered }.ifEmpty { list }
+        }
+
         val chosenRaw: List<ExerciseItem> = when (mode) {
             "adaptive" -> {
-                allAllowedExercises
+                preferQuizReady(allAllowedExercises)
                     .sortedWith(
                         compareByDescending<ExerciseItem> { it.itemId in mistakeItemIds }
                             .thenBy { memoryByItemId[it.itemId]?.strength ?: 35 }
@@ -912,23 +987,23 @@ object CurriculumCatalog {
             }
 
             "vocab" -> {
-                val vocabCurrent = currentExercises.filter { it.type != ExerciseType.GRAMMAR_FILL }
-                val vocabPrior = priorExercises.filter { it.type != ExerciseType.GRAMMAR_FILL }
+                val vocabCurrent = preferQuizReady(currentExercises.filter { it.type != ExerciseType.GRAMMAR_FILL })
+                val vocabPrior = preferQuizReady(priorExercises.filter { it.type != ExerciseType.GRAMMAR_FILL })
                 val combined = (vocabCurrent.shuffled() + vocabPrior.shuffled())
-                    .ifEmpty { currentExercises.shuffled() + priorExercises.shuffled() }
+                    .ifEmpty { preferQuizReady(allAllowedExercises).shuffled() }
                 combined.distinctBy { it.itemId }.take(count)
             }
 
             "quick" -> {
-                val fromFrontier = frontierExercises.shuffled().distinctBy { it.itemId }.take(3)
-                val fromEarlier = (earlierCurrentExercises + priorExercises).shuffled()
+                val fromFrontier = preferQuizReady(frontierExercises).shuffled().distinctBy { it.itemId }.take(3)
+                val fromEarlier = preferQuizReady(earlierCurrentExercises + priorExercises).shuffled()
                 (fromFrontier + fromEarlier).distinctBy { it.itemId }.take(count)
             }
 
             else -> { // "daily"
-                val fromFrontier = frontierExercises.shuffled().distinctBy { it.itemId }.take(4)
-                val fromCurrentEarlier = earlierCurrentExercises.shuffled().distinctBy { it.itemId }.take(4)
-                val fromAll = allAllowedExercises.shuffled()
+                val fromFrontier = preferQuizReady(frontierExercises).shuffled().distinctBy { it.itemId }.take(4)
+                val fromCurrentEarlier = preferQuizReady(earlierCurrentExercises).shuffled().distinctBy { it.itemId }.take(4)
+                val fromAll = preferQuizReady(allAllowedExercises).shuffled()
                 (fromFrontier + fromCurrentEarlier + fromAll).distinctBy { it.itemId }.take(count)
             }
         }
@@ -957,11 +1032,13 @@ object CurriculumCatalog {
             val scriptOk = when (lang) {
                 LearningLanguage.RU -> w.any { it in '\u0400'..'\u04FF' } && !w.any { it in 'A'..'Z' || it in 'a'..'z' }
                 LearningLanguage.EL -> w.any { it in '\u0370'..'\u03FF' || it in '\u1F00'..'\u1FFF' }
+                LearningLanguage.AR -> w.any { it in '\u0600'..'\u06FF' } && !w.any { it in 'A'..'Z' || it in 'a'..'z' || it in '\u0400'..'\u04FF' }
                 LearningLanguage.EN,
                 LearningLanguage.DE,
                 LearningLanguage.TR,
                 LearningLanguage.ES,
-                LearningLanguage.IT -> !w.any { it in '\u0400'..'\u04FF' }
+                LearningLanguage.IT,
+                LearningLanguage.FR -> !w.any { it in '\u0400'..'\u04FF' || it in '\u0600'..'\u06FF' }
             }
             if (!scriptOk) return@filter false
             val trans = when (uiLang) {
@@ -991,7 +1068,38 @@ object CurriculumCatalog {
             memoryRecords = emptyList(),
             openMistakes = openMistakes
         )
-        if (cleanVocabPool.isEmpty()) return scoped
-        return scoped
+        if (scoped.isNotEmpty() || cleanVocabPool.size < 4) return scoped
+        return cleanVocabPool.shuffled().take(8).mapIndexed { idx, v ->
+            val trans: (UiLanguage) -> String = { ui ->
+                when (ui) {
+                    UiLanguage.AZ, UiLanguage.TR -> v.translationAz
+                    UiLanguage.EN, UiLanguage.FR, UiLanguage.ES, UiLanguage.IT -> v.translationEn.ifBlank { v.translationAz }
+                    UiLanguage.RU -> v.translationRu.ifBlank { v.translationAz }
+                    UiLanguage.DE -> v.translationDe.ifBlank { v.translationAz }
+                }
+            }
+            val distractors = cleanVocabPool
+                .filter { it.id != v.id && !it.word.equals(v.word, ignoreCase = true) }
+                .shuffled()
+                .map { it.word }
+                .distinct()
+                .take(3)
+            val opts = (listOf(v.word) + distractors).distinct().shuffled()
+            ExerciseItem(
+                id = "dyn_${lang.code}_${mode}_$idx",
+                type = ExerciseType.MULTIPLE_CHOICE,
+                itemId = v.id,
+                promptMap = UiLanguage.entries.associateWith { ui ->
+                    com.example.i18n.UiLocalizer.promptChooseWord(trans(ui), ui)
+                },
+                targetText = trans(uiLang),
+                audioText = "",
+                options = opts,
+                correctAnswer = v.word,
+                explanationMap = UiLanguage.entries.associateWith { ui -> "${v.word} — ${trans(ui)}" },
+                topic = v.topic,
+                cefrLevel = v.cefrLevel
+            )
+        }
     }
 }

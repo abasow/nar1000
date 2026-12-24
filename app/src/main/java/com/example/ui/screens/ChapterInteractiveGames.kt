@@ -64,6 +64,8 @@ import com.example.ui.components.BulbulMascot
 import com.example.ui.components.BulbulSlimProgressBar
 import com.example.ui.components.BulbulTactileButton
 import com.example.ui.components.MascotEmotion
+import com.example.ui.components.WordIllustrationCard
+import com.example.ui.components.WordVisualCatalog
 import com.example.ui.theme.AmberGold
 import com.example.ui.theme.AmberGoldDark
 import com.example.ui.theme.BerryCoral
@@ -74,10 +76,6 @@ import com.example.ui.theme.SkyAzure
 import com.example.ui.theme.SkyAzureDark
 import java.util.Locale
 
-private val DistractorFallbackPool = listOf(
-    "salam", "su", "ev", "dost", "gün", "kitab", "yol", "vaxt", "iş", "ailə"
-)
-
 private val GridAccentPalette = listOf(
     Color(0xFF3B8EEA),
     Color(0xFF34D399),
@@ -85,13 +83,173 @@ private val GridAccentPalette = listOf(
     Color(0xFFA78BFA)
 )
 
+private fun gameUiHint(ui: UiLanguage): String = when (ui) {
+    UiLanguage.AZ -> "İpucu"
+    UiLanguage.EN -> "Hint"
+    UiLanguage.RU -> "Подсказка"
+    UiLanguage.DE -> "Hinweis"
+    UiLanguage.TR -> "İpucu"
+    UiLanguage.FR -> "Indice"
+    UiLanguage.ES -> "Pista"
+    UiLanguage.IT -> "Suggerimento"
+}
+
+private fun gameUiPairHint(ui: UiLanguage): String = when (ui) {
+    UiLanguage.AZ -> "Cüt ipucu"
+    UiLanguage.EN -> "Pair hint"
+    UiLanguage.RU -> "Подсказка пары"
+    UiLanguage.DE -> "Paar-Hinweis"
+    UiLanguage.TR -> "Çift ipucu"
+    UiLanguage.FR -> "Indice paire"
+    UiLanguage.ES -> "Pista de par"
+    UiLanguage.IT -> "Aiuto coppia"
+}
+
+private fun gameUiCheck(ui: UiLanguage): String = when (ui) {
+    UiLanguage.AZ -> "Yoxla"
+    UiLanguage.EN -> "Check"
+    UiLanguage.RU -> "Проверить"
+    UiLanguage.DE -> "Prüfen"
+    UiLanguage.TR -> "Kontrol et"
+    UiLanguage.FR -> "Vérifier"
+    UiLanguage.ES -> "Comprobar"
+    UiLanguage.IT -> "Controlla"
+}
+
+private fun gameUiDelete(ui: UiLanguage): String = when (ui) {
+    UiLanguage.AZ -> "Sil"
+    UiLanguage.EN -> "Delete"
+    UiLanguage.RU -> "Удалить"
+    UiLanguage.DE -> "Löschen"
+    UiLanguage.TR -> "Sil"
+    UiLanguage.FR -> "Effacer"
+    UiLanguage.ES -> "Borrar"
+    UiLanguage.IT -> "Cancella"
+}
+
+private fun gameUiGreatNext(ui: UiLanguage): String = when (ui) {
+    UiLanguage.AZ -> "Əla! Növbəti"
+    UiLanguage.EN -> "Great! Next"
+    UiLanguage.RU -> "Отлично! Далее"
+    UiLanguage.DE -> "Super! Weiter"
+    UiLanguage.TR -> "Harika! Sonraki"
+    UiLanguage.FR -> "Super ! Suivant"
+    UiLanguage.ES -> "¡Genial! Siguiente"
+    UiLanguage.IT -> "Ottimo! Avanti"
+}
+
+private fun gameUiCorrectPrefix(ui: UiLanguage): String = when (ui) {
+    UiLanguage.AZ -> "Düzgün"
+    UiLanguage.EN -> "Correct"
+    UiLanguage.RU -> "Верно"
+    UiLanguage.DE -> "Richtig"
+    UiLanguage.TR -> "Doğru"
+    UiLanguage.FR -> "Correct"
+    UiLanguage.ES -> "Correcto"
+    UiLanguage.IT -> "Corretto"
+}
+
+private fun gameUiCorrectSpelling(ui: UiLanguage): String = when (ui) {
+    UiLanguage.AZ -> "Düzgün yazılış"
+    UiLanguage.EN -> "Correct spelling"
+    UiLanguage.RU -> "Правильное написание"
+    UiLanguage.DE -> "Richtige Schreibweise"
+    UiLanguage.TR -> "Doğru yazılış"
+    UiLanguage.FR -> "Bonne orthographe"
+    UiLanguage.ES -> "Ortografía correcta"
+    UiLanguage.IT -> "Ortografia corretta"
+}
+
+private fun gameUiListenTitle(ui: UiLanguage): String = when (ui) {
+    UiLanguage.AZ -> "Səsi dinlə və düzgün cavabı tap"
+    UiLanguage.EN -> "Listen and find the right answer"
+    UiLanguage.RU -> "Послушайте и выберите правильный ответ"
+    UiLanguage.DE -> "Höre zu und finde die richtige Antwort"
+    UiLanguage.TR -> "Sesi dinle ve doğru cevabı bul"
+    UiLanguage.FR -> "Écoute et trouve la bonne réponse"
+    UiLanguage.ES -> "Escucha y encuentra la respuesta correcta"
+    UiLanguage.IT -> "Ascolta e trova la risposta giusta"
+}
+
+private fun gameUiTapReplay(ui: UiLanguage): String = when (ui) {
+    UiLanguage.AZ -> "Təkrar dinləmək üçün toxun"
+    UiLanguage.EN -> "Tap to listen again"
+    UiLanguage.RU -> "Нажмите, чтобы прослушать снова"
+    UiLanguage.DE -> "Zum erneuten Anhören tippen"
+    UiLanguage.TR -> "Tekrar dinlemek için dokun"
+    UiLanguage.FR -> "Touche pour réécouter"
+    UiLanguage.ES -> "Toca para escuchar de nuevo"
+    UiLanguage.IT -> "Tocca per riascoltare"
+}
+
+private fun gameUiSpellHeard(ui: UiLanguage): String = when (ui) {
+    UiLanguage.AZ -> "Eşitdiyin sözü hərflərlə qur"
+    UiLanguage.EN -> "Build the word you hear"
+    UiLanguage.RU -> "Соберите услышанное слово"
+    UiLanguage.DE -> "Bilde das gehörte Wort"
+    UiLanguage.TR -> "Duyduğun kelimeyi harflerle kur"
+    UiLanguage.FR -> "Construis le mot entendu"
+    UiLanguage.ES -> "Forma la palabra que oyes"
+    UiLanguage.IT -> "Componi la parola ascoltata"
+}
+
+private fun gameUiOrderPlaceholder(ui: UiLanguage): String = when (ui) {
+    UiLanguage.AZ -> "Sözləri ardıcıl seçin..."
+    UiLanguage.EN -> "Tap the words in order..."
+    UiLanguage.RU -> "Выберите слова по порядку..."
+    UiLanguage.DE -> "Wähle die Wörter der Reihe nach..."
+    UiLanguage.TR -> "Kelimeleri sırayla seç..."
+    UiLanguage.FR -> "Touche les mots dans l'ordre..."
+    UiLanguage.ES -> "Toca las palabras en orden..."
+    UiLanguage.IT -> "Tocca le parole in ordine..."
+}
+
+private fun gameUiCompleteTitle(pct: Int, ui: UiLanguage): String = when (ui) {
+    UiLanguage.AZ -> if (pct >= 80) "Əla nəticə!" else "Yaxşı cəhd!"
+    UiLanguage.EN -> if (pct >= 80) "Great result!" else "Nice try!"
+    UiLanguage.RU -> if (pct >= 80) "Отличный результат!" else "Хорошая попытка!"
+    UiLanguage.DE -> if (pct >= 80) "Tolles Ergebnis!" else "Guter Versuch!"
+    UiLanguage.TR -> if (pct >= 80) "Harika sonuç!" else "Güzel deneme!"
+    UiLanguage.FR -> if (pct >= 80) "Super résultat !" else "Bon essai !"
+    UiLanguage.ES -> if (pct >= 80) "¡Excelente resultado!" else "¡Buen intento!"
+    UiLanguage.IT -> if (pct >= 80) "Ottimo risultato!" else "Bel tentativo!"
+}
+
+private fun gameUiCorrectWord(ui: UiLanguage): String = when (ui) {
+    UiLanguage.AZ -> "düzgün"
+    UiLanguage.EN -> "correct"
+    UiLanguage.RU -> "верно"
+    UiLanguage.DE -> "richtig"
+    UiLanguage.TR -> "doğru"
+    UiLanguage.FR -> "corrects"
+    UiLanguage.ES -> "correctas"
+    UiLanguage.IT -> "corrette"
+}
+
+private fun chunkDistractorsFor(lang: LearningLanguage): List<String> = when (lang) {
+    LearningLanguage.EN -> listOf("very", "good", "now")
+    LearningLanguage.RU -> listOf("очень", "хорошо", "сейчас")
+    LearningLanguage.DE -> listOf("sehr", "gut", "jetzt")
+    LearningLanguage.TR -> listOf("çok", "güzel", "şimdi")
+    LearningLanguage.ES -> listOf("muy", "bien", "ahora")
+    LearningLanguage.IT -> listOf("molto", "bene", "ora")
+    LearningLanguage.EL -> listOf("πολύ", "καλά", "τώρα")
+    LearningLanguage.FR -> listOf("très", "bien", "maintenant")
+    LearningLanguage.AR -> listOf("جِدًّا", "الْآنَ", "هُنَا")
+}
+
+private fun stripArabicMarks(input: String): String =
+    input.replace(Regex("[\\u064B-\\u065F\\u0670\\u0640]"), "")
+
 @Composable
 private fun InteractiveGameHeader(
     title: String,
     subtitle: String,
     progress: Float,
-    onClose: () -> Unit
+    onClose: () -> Unit,
+    uiLanguage: UiLanguage = UiLanguage.AZ
 ) {
+    val l = remember(uiLanguage) { UiLocalizer.labels(uiLanguage) }
     Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -103,7 +261,7 @@ private fun InteractiveGameHeader(
             ) {
                 Icon(
                     Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                    contentDescription = "Geri",
+                    contentDescription = l.back,
                     modifier = Modifier.size(28.dp)
                 )
             }
@@ -138,63 +296,68 @@ private fun AudioHintActionBar(
     learningLanguage: LearningLanguage,
     audioManager: AudioSpeechManager,
     hintAvailable: Boolean,
-    hintLabel: String = "İpucu",
+    uiLanguage: UiLanguage = UiLanguage.AZ,
+    showAudio: Boolean = true,
+    hintLabel: String = gameUiHint(uiLanguage),
     onHintClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val l = remember(uiLanguage) { UiLocalizer.labels(uiLanguage) }
     Row(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = if (showAudio) Arrangement.SpaceBetween else Arrangement.End,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Surface(
-                color = SkyAzure,
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .clickable { audioManager.speak(audioText, learningLanguage, 1.0f) }
-                    .testTag("game_audio_normal_btn")
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.VolumeUp,
-                        contentDescription = "Normal dinlə",
-                        tint = Color.White,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
-            }
-            Surface(
-                color = SkyAzure.copy(alpha = 0.2f),
-                border = BorderStroke(1.dp, SkyAzure.copy(alpha = 0.5f)),
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier
-                    .height(48.dp)
-                    .widthIn(min = 66.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .clickable { audioManager.speak(audioText, learningLanguage, 0.7f) }
-                    .testTag("game_audio_slow_btn")
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
+        if (showAudio) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Surface(
+                    color = SkyAzure,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable { audioManager.speak(audioText, learningLanguage, 1.0f) }
+                        .testTag("game_audio_normal_btn")
                 ) {
-                    Icon(
-                        Icons.Default.SlowMotionVideo,
-                        contentDescription = "Yavaş dinlə",
-                        tint = SkyAzure,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(Modifier.width(4.dp))
-                    Text(
-                        "0.7x",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = SkyAzure
-                    )
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.VolumeUp,
+                            contentDescription = l.listenNormal,
+                            tint = Color.White,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                }
+                Surface(
+                    color = SkyAzure.copy(alpha = 0.2f),
+                    border = BorderStroke(1.dp, SkyAzure.copy(alpha = 0.5f)),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .height(48.dp)
+                        .widthIn(min = 66.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable { audioManager.speak(audioText, learningLanguage, 0.7f) }
+                        .testTag("game_audio_slow_btn")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Icon(
+                            Icons.Default.SlowMotionVideo,
+                            contentDescription = l.listenSlow,
+                            tint = SkyAzure,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            "0.7x",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = SkyAzure
+                        )
+                    }
                 }
             }
         }
@@ -240,8 +403,10 @@ private fun InteractiveGameCompleteView(
     correct: Int,
     total: Int,
     modeTitle: String,
+    uiLanguage: UiLanguage = UiLanguage.AZ,
     onContinue: () -> Unit
 ) {
+    val l = remember(uiLanguage) { UiLocalizer.labels(uiLanguage) }
     val pct = if (total == 0) 100 else (correct * 100) / total
     Column(
         modifier = Modifier
@@ -256,21 +421,21 @@ private fun InteractiveGameCompleteView(
         )
         Spacer(Modifier.height(14.dp))
         Text(
-            text = if (pct >= 80) "Əla nəticə!" else "Yaxşı cəhd!",
+            text = gameUiCompleteTitle(pct, uiLanguage),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.ExtraBold,
             color = MaterialTheme.colorScheme.onBackground
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            text = "$modeTitle • $correct / $total düzgün ($pct%)",
+            text = "$modeTitle • $correct / $total ${gameUiCorrectWord(uiLanguage)} ($pct%)",
             style = MaterialTheme.typography.titleMedium,
             color = EmeraldPrimary,
             fontWeight = FontWeight.Bold
         )
         Spacer(Modifier.height(26.dp))
         BulbulTactileButton(
-            text = "Davam et",
+            text = l.continueBtn,
             containerColor = EmeraldPrimary,
             lipColor = EmeraldDark,
             onClick = onContinue,
@@ -314,6 +479,8 @@ private fun buildLetterBank(
         LearningLanguage.ES -> "abcdefghijklmnñopqrstuvwxyzáéíóú".toList()
         LearningLanguage.IT -> "abcdefghilmnopqrstuvzàèéìòù".toList()
         LearningLanguage.EL -> "αβγδεζηθικλμνξοπρσςτυφχψωάέήίόύώ".toList()
+        LearningLanguage.FR -> "abcdefghijklmnopqrstuvwxyzàâçéèêëîïôùûüœ".toList()
+        LearningLanguage.AR -> "ابتثجحخدذرزسشصضطظعغفقكلمنهوي".toList()
         LearningLanguage.EN -> "abcdefghijklmnopqrstuvwxyz".toList()
     }
     val bank = requiredChars.toMutableList()
@@ -385,7 +552,8 @@ fun InteractiveTopicGameOverlay(
                 title = localizedModeTitle,
                 subtitle = if (isFinished) "${session.topicMeta.emoji} $localizedSessionTitle" else "${questionIdx + 1} / ${deck.size} • $localizedSessionTitle",
                 progress = progress,
-                onClose = onClose
+                onClose = onClose,
+                uiLanguage = uiLanguage
             )
 
             Spacer(Modifier.height(10.dp))
@@ -395,6 +563,7 @@ fun InteractiveTopicGameOverlay(
                     correct = correctCount,
                     total = deck.size,
                     modeTitle = localizedModeTitle,
+                    uiLanguage = uiLanguage,
                     onContinue = { onCompleted(correctCount, deck.size) }
                 )
             } else {
@@ -503,10 +672,7 @@ private fun WordChoiceQuestionPane(
     var selectedId by remember(item.id) { mutableStateOf<String?>(null) }
     val eliminatedIds = remember(item.id) { mutableStateListOf<String>() }
     val hintLeft = options.count { it.id != item.id && it.id !in eliminatedIds } > 1
-
-    LaunchedEffect(item.id) {
-        audioManager.speak(item.targetText, learningLanguage, 0.95f)
-    }
+    // CHOOSE_WORD ("Sözü seç") is purely visual/reading-based — audio belongs only to LISTEN_SELECT.
 
     Column(
         modifier = Modifier
@@ -522,34 +688,22 @@ private fun WordChoiceQuestionPane(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Original BÜLBÜL visual topic badge
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(144.dp)
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(
-                        Brush.linearGradient(
-                            colors = listOf(
-                                topicMeta.cardColor.copy(alpha = 0.92f),
-                                topicMeta.cardColor.copy(alpha = 0.62f)
-                            )
-                        )
-                    )
-                    .clickable { audioManager.speak(item.targetText, learningLanguage, 0.95f) },
-                contentAlignment = Alignment.Center
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(topicMeta.emoji, fontSize = 52.sp)
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = item.cefrLevel,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = Color(0xFF0F172A)
-                    )
-                }
+            // Vivid word-specific illustration card matching the Alphabet Study card style
+            val wordEmoji = remember(item.id, item.targetText, item.translationAz) {
+                WordVisualCatalog.emojiForWord(
+                    targetText = item.targetText,
+                    translation = "${item.translationAz} ${item.translationEn}",
+                    topic = item.topic,
+                    fallbackEmoji = topicMeta.emoji
+                )
             }
+            WordIllustrationCard(
+                emoji = wordEmoji,
+                accentColor = topicMeta.cardColor,
+                badgeText = item.cefrLevel,
+                cardSize = 160.dp,
+                emojiSize = 76.sp
+            )
 
             Text(
                 text = item.translation(uiLanguage),
@@ -587,7 +741,6 @@ private fun WordChoiceQuestionPane(
                         .clip(RoundedCornerShape(16.dp))
                         .clickable(enabled = selectedId == null && !isEliminated) {
                             selectedId = opt.id
-                            audioManager.speak(opt.targetText, learningLanguage, 0.95f)
                         }
                         .testTag("choice_opt_${opt.id}")
                 ) {
@@ -613,10 +766,12 @@ private fun WordChoiceQuestionPane(
         Spacer(Modifier.height(10.dp))
 
         AudioHintActionBar(
-            audioText = item.targetText,
+            audioText = "",
             learningLanguage = learningLanguage,
             audioManager = audioManager,
             hintAvailable = selectedId == null && hintLeft,
+            uiLanguage = uiLanguage,
+            showAudio = false,
             onHintClick = {
                 options.firstOrNull { it.id != item.id && it.id !in eliminatedIds }?.let { eliminatedIds.add(it.id) }
             }
@@ -627,7 +782,8 @@ private fun WordChoiceQuestionPane(
             val chosenText = options.firstOrNull { it.id == selectedId }?.targetText.orEmpty()
             Spacer(Modifier.height(10.dp))
             BulbulTactileButton(
-                text = if (isCorrect) "Əla! Növbəti" else "Düzgün: ${item.targetText} • Növbəti",
+                text = if (isCorrect) gameUiGreatNext(uiLanguage)
+                else "${gameUiCorrectPrefix(uiLanguage)}: ${item.targetText} • ${UiLocalizer.labels(uiLanguage).continueBtn}",
                 containerColor = if (isCorrect) EmeraldPrimary else BerryCoral,
                 lipColor = if (isCorrect) EmeraldDark else Color(0xFFB91C1C),
                 onClick = { onAnswer(isCorrect, chosenText) },
@@ -687,13 +843,13 @@ private fun ListenSelectGridPane(
                 Spacer(Modifier.width(12.dp))
                 Column {
                     Text(
-                        text = "Səsi dinlə və düzgün cavabı tap",
+                        text = gameUiListenTitle(uiLanguage),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.ExtraBold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "Təkrar dinləmək üçün toxun",
+                        text = gameUiTapReplay(uiLanguage),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -789,6 +945,8 @@ private fun ListenSelectGridPane(
             learningLanguage = learningLanguage,
             audioManager = audioManager,
             hintAvailable = selectedId == null && hintLeft,
+            uiLanguage = uiLanguage,
+            showAudio = true,
             onHintClick = {
                 options.firstOrNull { it.id != item.id && it.id !in eliminatedIds }?.let { eliminatedIds.add(it.id) }
             }
@@ -874,14 +1032,22 @@ private fun PromptCenterGridPane(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
+                val optEmoji = remember(opt.id, opt.targetText, opt.translationAz) {
+                    WordVisualCatalog.emojiForWord(
+                        targetText = opt.targetText,
+                        translation = "${opt.translationAz} ${opt.translationEn}",
+                        topic = opt.topic,
+                        fallbackEmoji = topicMeta.emoji
+                    )
+                }
                 Box(
                     modifier = Modifier
-                        .size(48.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(accent.copy(alpha = if (isEliminated) 0.08f else 0.18f)),
+                        .size(54.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(if (isEliminated) accent.copy(alpha = 0.08f) else Color(0xFFFAF9F7)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(topicMeta.emoji, fontSize = 24.sp)
+                    Text(optEmoji, fontSize = 28.sp)
                 }
                 Spacer(Modifier.height(10.dp))
                 Text(
@@ -946,6 +1112,7 @@ private fun PromptCenterGridPane(
             learningLanguage = learningLanguage,
             audioManager = audioManager,
             hintAvailable = selectedId == null && hintLeft,
+            uiLanguage = uiLanguage,
             onHintClick = {
                 options.firstOrNull { it.id != item.id && it.id !in eliminatedIds }?.let { eliminatedIds.add(it.id) }
             }
@@ -956,7 +1123,8 @@ private fun PromptCenterGridPane(
             val chosen = options.firstOrNull { it.id == selectedId }?.targetText.orEmpty()
             Spacer(Modifier.height(10.dp))
             BulbulTactileButton(
-                text = if (isCorrect) "Əla! Növbəti" else "Düzgün: ${item.targetText} • Növbəti",
+                text = if (isCorrect) gameUiGreatNext(uiLanguage)
+                else "${gameUiCorrectPrefix(uiLanguage)}: ${item.targetText} • ${UiLocalizer.labels(uiLanguage).continueBtn}",
                 containerColor = if (isCorrect) EmeraldPrimary else BerryCoral,
                 lipColor = if (isCorrect) EmeraldDark else Color(0xFFB91C1C),
                 onClick = { onAnswer(isCorrect, chosen) },
@@ -984,7 +1152,10 @@ private fun LetterTileSpellingPane(
     onAnswer: (Boolean, String) -> Unit
 ) {
     val cleanTarget = item.targetText.trim()
-    val useWordChips = cleanTarget.contains(' ') || cleanTarget.length > 14
+    val spellTarget = remember(cleanTarget, learningLanguage) {
+        if (learningLanguage == LearningLanguage.AR) stripArabicMarks(cleanTarget) else cleanTarget
+    }
+    val useWordChips = spellTarget.contains(' ') || spellTarget.length > 14
 
     if (useWordChips) {
         WordChunkAssemblyPane(
@@ -999,7 +1170,7 @@ private fun LetterTileSpellingPane(
         return
     }
 
-    val chars = remember(item.id) { cleanTarget.toCharArray().toList() }
+    val chars = remember(item.id, spellTarget) { spellTarget.toCharArray().toList() }
     val hiddenIndices = remember(item.id, isDictation) {
         if (isDictation) {
             chars.indices.filter { chars[it].isLetter() }
@@ -1046,7 +1217,7 @@ private fun LetterTileSpellingPane(
 
     fun checkAnswer() {
         val attempt = assembleAnswer()
-        val ok = attempt.equals(cleanTarget, ignoreCase = true)
+        val ok = attempt.equals(spellTarget, ignoreCase = true)
         checkedState = ok
         audioManager.speak(cleanTarget, learningLanguage, 0.95f)
     }
@@ -1099,7 +1270,7 @@ private fun LetterTileSpellingPane(
                         }
                         Spacer(Modifier.height(10.dp))
                         Text(
-                            text = "Eşitdiyin sözü hərflərlə qur",
+                            text = gameUiSpellHeard(uiLanguage),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.ExtraBold
                         )
@@ -1197,7 +1368,7 @@ private fun LetterTileSpellingPane(
 
             if (checkedState == false) {
                 Text(
-                    text = "Düzgün yazılış: $cleanTarget",
+                    text = "${gameUiCorrectSpelling(uiLanguage)}: $cleanTarget",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = BerryCoral
@@ -1272,9 +1443,9 @@ private fun LetterTileSpellingPane(
                         .padding(horizontal = 12.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.AutoMirrored.Filled.Backspace, contentDescription = "Sil", modifier = Modifier.size(18.dp))
+                        Icon(Icons.AutoMirrored.Filled.Backspace, contentDescription = gameUiDelete(uiLanguage), modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Sil", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                        Text(gameUiDelete(uiLanguage), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -1285,6 +1456,7 @@ private fun LetterTileSpellingPane(
             learningLanguage = learningLanguage,
             audioManager = audioManager,
             hintAvailable = checkedState == null && !allFilled,
+            uiLanguage = uiLanguage,
             onHintClick = { revealOneHint() }
         )
 
@@ -1292,9 +1464,9 @@ private fun LetterTileSpellingPane(
 
         BulbulTactileButton(
             text = when (checkedState) {
-                true -> "Əla! Növbəti"
-                false -> "Növbəti söz"
-                null -> "Yoxla"
+                true -> gameUiGreatNext(uiLanguage)
+                false -> UiLocalizer.labels(uiLanguage).nextWord
+                null -> gameUiCheck(uiLanguage)
             },
             containerColor = when (checkedState) {
                 true -> EmeraldPrimary
@@ -1333,8 +1505,8 @@ private fun WordChunkAssemblyPane(
     val words = remember(item.id) {
         item.targetText.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
     }
-    val bank = remember(item.id) {
-        (words + listOf("very", "good", "now").filter { it !in words }.take(2)).shuffled()
+    val bank = remember(item.id, learningLanguage) {
+        (words + chunkDistractorsFor(learningLanguage).filter { it !in words }.take(2)).shuffled()
     }
     val chosenIndices = remember(item.id) { mutableStateListOf<Int>() }
     var checkedState by remember(item.id) { mutableStateOf<Boolean?>(null) }
@@ -1394,7 +1566,7 @@ private fun WordChunkAssemblyPane(
             ) {
                 Box(modifier = Modifier.padding(14.dp), contentAlignment = Alignment.Center) {
                     Text(
-                        text = assembled.ifBlank { "Sözləri ardıcıl seçin..." },
+                        text = assembled.ifBlank { gameUiOrderPlaceholder(uiLanguage) },
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = if (assembled.isBlank()) MaterialTheme.colorScheme.onSurfaceVariant
@@ -1437,7 +1609,7 @@ private fun WordChunkAssemblyPane(
 
             if (checkedState == false) {
                 Text(
-                    text = "Düzgün: ${item.targetText}",
+                    text = "${gameUiCorrectPrefix(uiLanguage)}: ${item.targetText}",
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Bold,
                     color = BerryCoral
@@ -1450,6 +1622,7 @@ private fun WordChunkAssemblyPane(
             learningLanguage = learningLanguage,
             audioManager = audioManager,
             hintAvailable = checkedState == null && chosenIndices.size < words.size,
+            uiLanguage = uiLanguage,
             onHintClick = {
                 val nextWord = words.getOrNull(chosenIndices.size) ?: return@AudioHintActionBar
                 val matchIdx = bank.indices.firstOrNull { it !in chosenIndices && bank[it].equals(nextWord, ignoreCase = true) }
@@ -1459,9 +1632,9 @@ private fun WordChunkAssemblyPane(
         Spacer(Modifier.height(10.dp))
         BulbulTactileButton(
             text = when (checkedState) {
-                true -> "Əla! Növbəti"
-                false -> "Növbəti"
-                null -> "Yoxla"
+                true -> gameUiGreatNext(uiLanguage)
+                false -> UiLocalizer.labels(uiLanguage).continueBtn
+                null -> gameUiCheck(uiLanguage)
             },
             containerColor = when (checkedState) {
                 true -> EmeraldPrimary
@@ -1553,7 +1726,8 @@ fun StackedMatchPairsOverlay(
                 title = matchTitle,
                 subtitle = if (lastError) l.matchMismatch else "${matchedIds.size} / ${pairs.size} ${l.pairsFound}",
                 progress = progress,
-                onClose = onClose
+                onClose = onClose,
+                uiLanguage = uiLanguage
             )
 
             Spacer(Modifier.height(12.dp))
@@ -1563,6 +1737,7 @@ fun StackedMatchPairsOverlay(
                     correct = maxOf(1, pairs.size - mistakes.coerceAtMost(pairs.size - 1)),
                     total = pairs.size,
                     modeTitle = matchTitle,
+                    uiLanguage = uiLanguage,
                     onContinue = {
                         onCompleted(maxOf(1, pairs.size - mistakes.coerceAtMost(pairs.size - 1)), pairs.size)
                     }
@@ -1713,9 +1888,9 @@ fun StackedMatchPairsOverlay(
                             modifier = Modifier.padding(horizontal = 14.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Default.Lightbulb, contentDescription = "İpucu", tint = AmberGold, modifier = Modifier.size(20.dp))
+                            Icon(Icons.Default.Lightbulb, contentDescription = gameUiHint(uiLanguage), tint = AmberGold, modifier = Modifier.size(20.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Cüt ipucu", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = AmberGold)
+                            Text(gameUiPairHint(uiLanguage), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = AmberGold)
                         }
                     }
                 }
@@ -1759,7 +1934,8 @@ fun GrammarRuleStudyOverlay(
                 title = "${l.skillGrammar} • ${rule.cefrLevel.code}",
                 subtitle = rule.title(uiLanguage),
                 progress = 0.5f,
-                onClose = onClose
+                onClose = onClose,
+                uiLanguage = uiLanguage
             )
 
             Spacer(Modifier.height(12.dp))

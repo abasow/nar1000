@@ -3,7 +3,9 @@ package com.example.core
 import android.util.Log
 import com.example.data.local.EnglishAccent
 import com.example.data.local.VoiceGender
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
@@ -25,6 +27,18 @@ import kotlin.coroutines.resume
 import kotlin.math.roundToInt
 
 /**
+ * Specification for a supported Microsoft Edge Read Aloud Neural language pair.
+ */
+data class EdgeVoiceSpec(
+    val code: String,
+    val displayNameAz: String,
+    val flag: String,
+    val femaleVoice: String,
+    val maleVoice: String,
+    val sampleText: String
+)
+
+/**
  * Direct Microsoft Edge Read Aloud Neural TTS WebSocket client.
  *
  * Uses zero API keys, computes the rolling SHA-256 `Sec-MS-GEC` token with automatic
@@ -32,6 +46,10 @@ import kotlin.math.roundToInt
  */
 object EdgeTtsClient {
     private const val TAG = "EdgeTtsClient"
+    const val DEFAULT_RATE_PERCENT = 0
+    const val MIN_RATE_PERCENT = -40
+    const val MAX_RATE_PERCENT = 40
+
     private const val TRUSTED_CLIENT_TOKEN = "6A5AA1D4EAFF4E9FB37E23D68491D6F4"
     private const val CHROMIUM_FULL_VERSION = "143.0.3650.75"
     private const val CHROMIUM_MAJOR = "143"
@@ -47,8 +65,99 @@ object EdgeTtsClient {
     private const val WINDOW_SECONDS = 300L
     private const val TICKS_PER_SECOND = 10_000_000L
 
+    private val VOICE_NAME_REGEX = Regex("^[a-z]{2,3}-[A-Z]{2}-[A-Za-z0-9]+Neural$")
     private val clockOffsetSeconds = AtomicLong(0L)
     private val secureRandom = SecureRandom()
+
+    val VOICE_CATALOG: List<EdgeVoiceSpec> = listOf(
+        EdgeVoiceSpec(
+            code = "en",
+            displayNameAz = "İngilis",
+            flag = "🇺🇸",
+            femaleVoice = "en-US-AvaMultilingualNeural",
+            maleVoice = "en-US-AndrewMultilingualNeural",
+            sampleText = "Hello! Welcome to BÜLBÜL. Edge neural voice is working great."
+        ),
+        EdgeVoiceSpec(
+            code = "de",
+            displayNameAz = "Alman",
+            flag = "🇩🇪",
+            femaleVoice = "de-DE-SeraphinaMultilingualNeural",
+            maleVoice = "de-DE-FlorianMultilingualNeural",
+            sampleText = "Hallo! Willkommen bei BÜLBÜL. Die natürliche Stimme funktioniert."
+        ),
+        EdgeVoiceSpec(
+            code = "fr",
+            displayNameAz = "Fransız",
+            flag = "🇫🇷",
+            femaleVoice = "fr-FR-VivienneMultilingualNeural",
+            maleVoice = "fr-FR-RemyMultilingualNeural",
+            sampleText = "Bonjour ! Bienvenue sur BÜLBÜL. La voix naturelle fonctionne parfaitement."
+        ),
+        EdgeVoiceSpec(
+            code = "it",
+            displayNameAz = "İtalyan",
+            flag = "🇮🇹",
+            femaleVoice = "it-IT-IsabellaNeural",
+            maleVoice = "it-IT-GiuseppeMultilingualNeural",
+            sampleText = "Ciao! Benvenuto su BÜLBÜL. La voce naturale funziona benissimo."
+        ),
+        EdgeVoiceSpec(
+            code = "es",
+            displayNameAz = "İspan",
+            flag = "🇪🇸",
+            femaleVoice = "es-ES-XimenaNeural",
+            maleVoice = "es-ES-AlvaroNeural",
+            sampleText = "¡Hola! Bienvenido a BÜLBÜL. La voz natural funciona perfectamente."
+        ),
+        EdgeVoiceSpec(
+            code = "ru",
+            displayNameAz = "Rus",
+            flag = "🇷🇺",
+            femaleVoice = "ru-RU-SvetlanaNeural",
+            maleVoice = "ru-RU-DmitryNeural",
+            sampleText = "Привет! Добро пожаловать в BÜLBÜL. Естественный голос работает отлично."
+        ),
+        EdgeVoiceSpec(
+            code = "tr",
+            displayNameAz = "Türk",
+            flag = "🇹🇷",
+            femaleVoice = "tr-TR-EmelNeural",
+            maleVoice = "tr-TR-AhmetNeural",
+            sampleText = "Merhaba! BÜLBÜL uygulamasına hoş geldiniz. Doğal ses çalışıyor."
+        ),
+        EdgeVoiceSpec(
+            code = "az",
+            displayNameAz = "Azərbaycan",
+            flag = "🇦🇿",
+            femaleVoice = "az-AZ-BanuNeural",
+            maleVoice = "az-AZ-BabekNeural",
+            sampleText = "Salam! BÜLBÜL tətbiqinə xoş gəlmisiniz. Təbii səs əla işləyir."
+        ),
+        EdgeVoiceSpec(
+            code = "el",
+            displayNameAz = "Yunan",
+            flag = "🇬🇷",
+            femaleVoice = "el-GR-AthinaNeural",
+            maleVoice = "el-GR-NestorasNeural",
+            sampleText = "Γεια σου! Καλώς ήρθες στο BÜLBÜL. Η φυσική φωνή λειτουργεί."
+        ),
+        EdgeVoiceSpec(
+            code = "ar",
+            displayNameAz = "Ərəb",
+            flag = "🇸🇦",
+            femaleVoice = "ar-SA-ZariyahNeural",
+            maleVoice = "ar-SA-HamedNeural",
+            sampleText = "مَرْحَبًا! أَهْلًا وَسَهْلًا بِكَ فِي بُلْبُل. الصَّوْتُ الطَّبِيعِيُّ يَعْمَلُ بِشَكْلٍ مُمْتَازٍ."
+        )
+    )
+
+    private val VOICE_MAP_BY_CODE: Map<String, EdgeVoiceSpec> = VOICE_CATALOG.associateBy { it.code }
+
+    fun specForLang(langCode: String): EdgeVoiceSpec? {
+        val code = langCode.trim().lowercase(Locale.ROOT).split('-', '_').firstOrNull().orEmpty()
+        return VOICE_MAP_BY_CODE[code]
+    }
 
     private val httpClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
@@ -61,7 +170,7 @@ object EdgeTtsClient {
     }
 
     /**
-     * Resolves the best Microsoft Edge Neural voice matching language, accent, and gender.
+     * Resolves the Microsoft Edge Neural voice matching language, accent, and gender.
      */
     fun resolveVoice(
         langCode: String,
@@ -69,21 +178,12 @@ object EdgeTtsClient {
         gender: VoiceGender = VoiceGender.FEMALE
     ): String {
         val code = langCode.trim().lowercase(Locale.ROOT).split('-', '_').firstOrNull().orEmpty()
-        return when (code) {
-            "en" -> when (englishAccent) {
-                EnglishAccent.US -> if (gender == VoiceGender.MALE) "en-US-AndrewNeural" else "en-US-JennyNeural"
-                EnglishAccent.UK -> if (gender == VoiceGender.MALE) "en-GB-RyanNeural" else "en-GB-SoniaNeural"
-            }
-            "de" -> if (gender == VoiceGender.MALE) "de-DE-ConradNeural" else "de-DE-KatjaNeural"
-            "ru" -> if (gender == VoiceGender.MALE) "ru-RU-DmitryNeural" else "ru-RU-SvetlanaNeural"
-            "tr" -> if (gender == VoiceGender.MALE) "tr-TR-AhmetNeural" else "tr-TR-EmelNeural"
-            "es" -> if (gender == VoiceGender.MALE) "es-ES-AlvaroNeural" else "es-ES-ElviraNeural"
-            "el" -> if (gender == VoiceGender.MALE) "el-GR-NestorasNeural" else "el-GR-AthinaNeural"
-            "it" -> if (gender == VoiceGender.MALE) "it-IT-DiegoNeural" else "it-IT-ElsaNeural"
-            "fr" -> if (gender == VoiceGender.MALE) "fr-FR-HenriNeural" else "fr-FR-DeniseNeural"
-            "az" -> if (gender == VoiceGender.MALE) "az-AZ-BabekNeural" else "az-AZ-BanuNeural"
-            else -> "en-US-JennyNeural"
+        if (code == "en" && englishAccent == EnglishAccent.UK) {
+            return if (gender == VoiceGender.MALE) "en-GB-RyanNeural" else "en-GB-SoniaNeural"
         }
+        val spec = VOICE_MAP_BY_CODE[code]
+            ?: return if (gender == VoiceGender.MALE) "en-US-AndrewMultilingualNeural" else "en-US-AvaMultilingualNeural"
+        return if (gender == VoiceGender.MALE) spec.maleVoice else spec.femaleVoice
     }
 
     fun voiceLocale(voiceName: String): String {
@@ -91,31 +191,35 @@ object EdgeTtsClient {
         return if (parts.size >= 2) "${parts[0]}-${parts[1]}" else "en-US"
     }
 
+    class VoiceNotFoundException(message: String, cause: Throwable? = null) : Exception(message, cause)
+    private class ClockSkewRetryException(message: String) : Exception(message)
+
     /**
-     * Synthesizes speech MP3 bytes with a single automatic retry if Microsoft returns 403
-     * due to device clock skew (using the server's HTTP `Date` header).
+     * Synthesizes speech MP3 bytes on Dispatchers.IO with a single automatic retry if Microsoft
+     * returns 403 due to device clock skew (using the server's HTTP `Date` header).
      */
     suspend fun synthesizeMp3(
         text: String,
         voiceName: String,
-        ratePercent: Int = 0
-    ): Result<ByteArray> {
+        ratePercent: Int = DEFAULT_RATE_PERCENT
+    ): Result<ByteArray> = withContext(Dispatchers.IO) {
         val cleaned = text.trim()
-        if (cleaned.isEmpty()) return Result.failure(IllegalArgumentException("Empty text"))
+        if (cleaned.isEmpty()) return@withContext Result.failure(IllegalArgumentException("Boş mətn səsləndirilə bilməz"))
+        if (!VOICE_NAME_REGEX.matches(voiceName)) {
+            return@withContext Result.failure(VoiceNotFoundException("Səs tapılmadı: $voiceName"))
+        }
 
-        val safeRate = ratePercent.coerceIn(-45, 50)
+        val safeRate = ratePercent.coerceIn(MIN_RATE_PERCENT, MAX_RATE_PERCENT)
         val first = synthesizeOnce(cleaned, voiceName, safeRate)
-        if (first.isSuccess) return first
+        if (first.isSuccess) return@withContext first
 
         val err = first.exceptionOrNull()
         if (err is ClockSkewRetryException) {
             Log.i(TAG, "Retrying Edge TTS after adjusting clock skew (${clockOffsetSeconds.get()}s)")
-            return synthesizeOnce(cleaned, voiceName, safeRate)
+            return@withContext synthesizeOnce(cleaned, voiceName, safeRate)
         }
-        return first
+        first
     }
-
-    private class ClockSkewRetryException(message: String) : Exception(message)
 
     private suspend fun synthesizeOnce(
         text: String,
@@ -196,7 +300,7 @@ object EdgeTtsClient {
                         if (data.size >= 128) {
                             cont.resume(Result.success(data))
                         } else {
-                            cont.resume(Result.failure(IllegalStateException("Edge TTS returned empty audio")))
+                            cont.resume(Result.failure(VoiceNotFoundException("Səs tapılmadı və ya boş audio qayıtdı: $voiceName")))
                         }
                     }
                 }
@@ -213,6 +317,11 @@ object EdgeTtsClient {
                             return
                         }
                     }
+                    if (code == 400 || code == 404) {
+                        Log.w(TAG, "Edge TTS voice rejected (HTTP $code): $voiceName")
+                        cont.resume(Result.failure(VoiceNotFoundException("Səs tapılmadı ($voiceName, HTTP $code)", t)))
+                        return
+                    }
                     val detail = if (code != null) "HTTP $code: ${t.message}" else (t.message ?: "Network error")
                     Log.w(TAG, "Edge TTS WebSocket failure: $detail")
                     cont.resume(Result.failure(IllegalStateException(detail, t)))
@@ -224,6 +333,8 @@ object EdgeTtsClient {
                 if (finished.compareAndSet(false, true) && cont.isActive) {
                     if (data.size >= 128) {
                         cont.resume(Result.success(data))
+                    } else if (code == 1007 || code == 1008 || reason.contains("voice", ignoreCase = true)) {
+                        cont.resume(Result.failure(VoiceNotFoundException("Səs tapılmadı: $voiceName ($reason)")))
                     } else {
                         cont.resume(Result.failure(IllegalStateException("Socket closed before audio ($code $reason)")))
                     }

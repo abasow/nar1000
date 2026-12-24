@@ -11936,6 +11936,1442 @@
           "explanationAz": "'Καταργώ' aoristi: κατήργησα."
         }
       ]
+    },
+    {
+      "unitId": "fr_u_a1_1",
+      "languageCode": "fr",
+      "cefrLevel": "A1",
+      "titleAz": "Être və Avoir + Şəxs Əvəzlikləri",
+      "overviewAz": "Fransız dilində ən vacib iki fel «être» (olmaq) və «avoir» (malik olmaq) felləridir. Yaş (J'ai 20 ans), aclıq (J'ai faim) və soyuq (J'ai froid) ifadələri «avoir» ilə qurulur!",
+      "sections": [
+        {
+          "headingAz": "1. İndiki Zaman Təsrifi",
+          "explanationAz": "Hər cümlədə şəxs əvəzliyi mütləq yazılmalıdır.",
+          "tableHeaders": [
+            "Şəxs",
+            "être (olmaq)",
+            "avoir (var)"
+          ],
+          "tableRows": [
+            [
+              "je / j'",
+              "suis",
+              "ai"
+            ],
+            [
+              "tu",
+              "es",
+              "as"
+            ],
+            [
+              "il / elle / on",
+              "est",
+              "a"
+            ],
+            [
+              "nous",
+              "sommes",
+              "avons"
+            ],
+            [
+              "vous",
+              "êtes",
+              "avez"
+            ],
+            [
+              "ils / elles",
+              "sont",
+              "ont"
+            ]
+          ]
+        }
+      ],
+      "analyzedSentences": [
+        {
+          "targetText": "Je suis étudiant et j'ai vingt ans.",
+          "translationAz": "Mən tələbəyəm və iyirmi yaşım var.",
+          "highlightToken": "suis / ai",
+          "breakdownAz": "Peşə üçün être, yaş üçün avoir işlənir."
+        }
+      ],
+      "drills": [
+        {
+          "id": "fr_g1_d1",
+          "promptAz": "Uyğun feli seçin:",
+          "sentenceTarget": "Je ___ étudiant à Bakou.",
+          "options": [
+            "suis",
+            "ai",
+            "es",
+            "sommes"
+          ],
+          "correctAnswer": "suis",
+          "explanationAz": "Kimlik və peşə «être» ilə verilir: Je suis."
+        },
+        {
+          "id": "fr_g1_d2",
+          "promptAz": "Yaş bildirmək üçün uyğun feli seçin:",
+          "sentenceTarget": "Elle ___ vingt-deux ans.",
+          "options": [
+            "a",
+            "est",
+            "as",
+            "ont"
+          ],
+          "correctAnswer": "a",
+          "explanationAz": "Fransız dilində yaş «avoir» ilə bildirilir: Elle a..."
+        }
+      ]
+    },
+    {
+      "unitId": "fr_u_a1_2",
+      "languageCode": "fr",
+      "cefrLevel": "A1",
+      "titleAz": "Artikllar (le / la / l' / les və un / une / des)",
+      "overviewAz": "Fransızcada hər ismin kişi (masculin) və ya qadın (féminin) cinsi var. Sait və səssiz h qarşısında le/la qısalaraq l' olur.",
+      "sections": [
+        {
+          "headingAz": "1. Müəyyən və Qeyri-müəyyən Artikllar",
+          "explanationAz": "Sözü həmişə artikli ilə birlikdə əzbərləyin.",
+          "tableHeaders": [
+            "Növ",
+            "Kişi",
+            "Qadın",
+            "Cəm"
+          ],
+          "tableRows": [
+            [
+              "Müəyyən",
+              "le / l'",
+              "la / l'",
+              "les"
+            ],
+            [
+              "Qeyri-müəyyən",
+              "un",
+              "une",
+              "des"
+            ]
+          ]
+        }
+      ],
+      "analyzedSentences": [
+        {
+          "targetText": "J'ai un livre et la table est grande.",
+          "translationAz": "Bir kitabım var və masa böyükdür.",
+          "highlightToken": "un / la",
+          "breakdownAz": "livre kişi (un), table qadın cinsidir (la)."
+        }
+      ],
+      "drills": [
+        {
+          "id": "fr_g2_d1",
+          "promptAz": "Düzgün artikli seçin:",
+          "sentenceTarget": "___ maison est belle.",
+          "options": [
+            "La",
+            "Le",
+            "Un",
+            "Les"
+          ],
+          "correctAnswer": "La",
+          "explanationAz": "maison qadın cinsli tək isimdir → La."
+        },
+        {
+          "id": "fr_g2_d2",
+          "promptAz": "Saitlə başlayan söz üçün seçin:",
+          "sentenceTarget": "J'aime ___ école.",
+          "options": [
+            "l'",
+            "le",
+            "la",
+            "des"
+          ],
+          "correctAnswer": "l'",
+          "explanationAz": "école saitlə başladığı üçün eliziya olunur → l'école."
+        }
+      ]
+    },
+    {
+      "unitId": "fr_u_a2_1",
+      "languageCode": "fr",
+      "cefrLevel": "A2",
+      "titleAz": "Passé Composé (Mürəkkəb Keçmiş Zaman)",
+      "overviewAz": "Tamamlanmış keçmiş hərəkətlər être və ya avoir köməkçi feli + participe passé ilə qurulur. Hərəkət felləri (aller, venir, partir, arriver) être alır.",
+      "sections": [
+        {
+          "headingAz": "1. Əsas Formula",
+          "explanationAz": "avoir + -é / -i / -u; être ilə isim cinsinə görə uzlaşma olur (-e, -s).",
+          "tableHeaders": [
+            "Köməkçi",
+            "Nümunə",
+            "Tərcümə"
+          ],
+          "tableRows": [
+            [
+              "avoir",
+              "J'ai mangé",
+              "Mən yedim"
+            ],
+            [
+              "avoir",
+              "Nous avons fini",
+              "Biz bitirdik"
+            ],
+            [
+              "être",
+              "Elle est allée",
+              "O (qadın) getdi"
+            ]
+          ]
+        }
+      ],
+      "analyzedSentences": [
+        {
+          "targetText": "Hier, je suis allé au cinéma et j'ai vu un film.",
+          "translationAz": "Dünən kinoya getdim və film izlədim.",
+          "highlightToken": "suis allé / ai vu",
+          "breakdownAz": "aller → être, voir → avoir."
+        }
+      ],
+      "drills": [
+        {
+          "id": "fr_g3_d1",
+          "promptAz": "Keçmiş zaman formasını seçin:",
+          "sentenceTarget": "Hier, nous ___ à Paris.",
+          "options": [
+            "sommes allés",
+            "avons allés",
+            "allons",
+            "étions aller"
+          ],
+          "correctAnswer": "sommes allés",
+          "explanationAz": "aller hərəkət feli olduğu üçün être alır."
+        }
+      ]
+    },
+    {
+      "unitId": "fr_u_a2_2",
+      "languageCode": "fr",
+      "cefrLevel": "A2",
+      "titleAz": "İnkar Formaları (ne ... pas / jamais / plus)",
+      "overviewAz": "Fransız dilində inkar təsrifli felin ətrafında iki hissədən ibarət olur: ne + fel + pas.",
+      "sections": [
+        {
+          "headingAz": "1. Əsas İnkar Qəlibləri",
+          "explanationAz": "Sait qarşısında ne → n' olur.",
+          "tableHeaders": [
+            "İnkar",
+            "Məna",
+            "Nümunə"
+          ],
+          "tableRows": [
+            [
+              "ne ... pas",
+              "deyil / -mir",
+              "Je ne parle pas."
+            ],
+            [
+              "ne ... jamais",
+              "heç vaxt",
+              "Il ne vient jamais."
+            ],
+            [
+              "ne ... plus",
+              "artıq yox",
+              "Elle n'habite plus ici."
+            ]
+          ]
+        }
+      ],
+      "analyzedSentences": [
+        {
+          "targetText": "Je n'aime pas le café froid.",
+          "translationAz": "Soyuq qəhvəni xoşlamıram.",
+          "highlightToken": "n'aime pas",
+          "breakdownAz": "aime saitlə başladığı üçün n' işlənir."
+        }
+      ],
+      "drills": [
+        {
+          "id": "fr_g4_d1",
+          "promptAz": "Düzgün inkarı seçin:",
+          "sentenceTarget": "Il ___ mange ___ de viande.",
+          "options": [
+            "ne ... pas",
+            "pas ... ne",
+            "non ... pas",
+            "ne ... non"
+          ],
+          "correctAnswer": "ne ... pas",
+          "explanationAz": "Standart inkar strukturu: ne + fel + pas."
+        }
+      ]
+    },
+    {
+      "unitId": "fr_u_b1_1",
+      "languageCode": "fr",
+      "cefrLevel": "B1",
+      "titleAz": "Imparfait vs Passé Composé",
+      "overviewAz": "Imparfait təsvir, vərdiş və davam edən arxa planı, Passé Composé isə qəfil baş verən və tamamlanmış hadisəni bildirir.",
+      "sections": [
+        {
+          "headingAz": "1. İstifadə Fərqi",
+          "explanationAz": "İmparfait sonluqları: -ais, -ais, -ait, -ions, -iez, -aient.",
+          "tableHeaders": [
+            "Zaman",
+            "Rol",
+            "Nümunə"
+          ],
+          "tableRows": [
+            [
+              "Imparfait",
+              "Vərdiş / fon",
+              "Quand j'étais petit..."
+            ],
+            [
+              "Passé Composé",
+              "Tamamlanmış hadisə",
+              "Soudain, il a plu."
+            ]
+          ]
+        }
+      ],
+      "analyzedSentences": [
+        {
+          "targetText": "Il pleuvait quand nous sommes sortis.",
+          "translationAz": "Biz çıxanda yağış yağırdı.",
+          "highlightToken": "pleuvait / sommes sortis",
+          "breakdownAz": "Fon (yağış) imparfait, hərəkət (çıxmaq) passé composé."
+        }
+      ],
+      "drills": [
+        {
+          "id": "fr_g5_d1",
+          "promptAz": "Fon hərəkətini seçin:",
+          "sentenceTarget": "Quand j'___ enfant, j'habitais à Lyon.",
+          "options": [
+            "étais",
+            "suis été",
+            "serai",
+            "sois"
+          ],
+          "correctAnswer": "étais",
+          "explanationAz": "Uşaqlıq təsviri Imparfait ilə verilir."
+        }
+      ]
+    },
+    {
+      "unitId": "fr_u_b1_2",
+      "languageCode": "fr",
+      "cefrLevel": "B1",
+      "titleAz": "Futur Simple (Gələcək Zaman)",
+      "overviewAz": "Məsdər formaya (-r) -ai, -as, -a, -ons, -ez, -ont sonluqları əlavə olunur (parlerai, finiras).",
+      "sections": [
+        {
+          "headingAz": "1. Qaydalı və Qaydasız Köklər",
+          "explanationAz": "être → ser-, avoir → aur-, aller → ir-, faire → fer-.",
+          "tableHeaders": [
+            "Fel",
+            "Kök",
+            "Nümunə"
+          ],
+          "tableRows": [
+            [
+              "parler",
+              "parler-",
+              "je parlerai"
+            ],
+            [
+              "être",
+              "ser-",
+              "tu seras"
+            ],
+            [
+              "avoir",
+              "aur-",
+              "il aura"
+            ]
+          ]
+        }
+      ],
+      "analyzedSentences": [
+        {
+          "targetText": "Demain, nous irons à la mer.",
+          "translationAz": "Sabah dənizə gedəcəyik.",
+          "highlightToken": "irons",
+          "breakdownAz": "aller felinin gələcək kökü ir-dir."
+        }
+      ],
+      "drills": [
+        {
+          "id": "fr_g6_d1",
+          "promptAz": "Gələcək zaman formasını seçin:",
+          "sentenceTarget": "L'année prochaine, je ___ à Nice.",
+          "options": [
+            "irai",
+            "vais",
+            "suis allé",
+            "allais"
+          ],
+          "correctAnswer": "irai",
+          "explanationAz": "aller → futur simple: j'irai."
+        }
+      ]
+    },
+    {
+      "unitId": "fr_u_b2_1",
+      "languageCode": "fr",
+      "cefrLevel": "B2",
+      "titleAz": "Subjonctif Présent (İstək və Şübhə Şəkli)",
+      "overviewAz": "Arzu, zərurət (il faut que), emosiya və ya şübhə ifadələrindən sonra Subjonctif işlənir.",
+      "sections": [
+        {
+          "headingAz": "1. Tipik Tətiklər",
+          "explanationAz": "«bien que», «il faut que», «je veux que» + Subjonctif.",
+          "tableHeaders": [
+            "İfadə",
+            "Nümunə",
+            "Tərcümə"
+          ],
+          "tableRows": [
+            [
+              "il faut que",
+              "Il faut que tu sois prêt.",
+              "Hazır olmalısan."
+            ],
+            [
+              "bien que",
+              "Bien qu'il fasse froid...",
+              "Soyuq olsa da..."
+            ]
+          ]
+        }
+      ],
+      "analyzedSentences": [
+        {
+          "targetText": "Il faut que vous parliez clairement.",
+          "translationAz": "Aydın danışmağınız lazımdır.",
+          "highlightToken": "parliez",
+          "breakdownAz": "il faut que ifadəsindən sonra subjonctif."
+        }
+      ],
+      "drills": [
+        {
+          "id": "fr_g7_d1",
+          "promptAz": "Subjonctif formasını seçin:",
+          "sentenceTarget": "Il faut que tu ___ patient.",
+          "options": [
+            "sois",
+            "es",
+            "seras",
+            "étais"
+          ],
+          "correctAnswer": "sois",
+          "explanationAz": "être felinin subjonctif forması: tu sois."
+        }
+      ]
+    },
+    {
+      "unitId": "fr_u_b2_2",
+      "languageCode": "fr",
+      "cefrLevel": "B2",
+      "titleAz": "Əvəzliklər (y və en)",
+      "overviewAz": "«y» məkanı və «à + əşya» birləşməsini, «en» isə «de + isim» və ya miqdarlı isimləri əvəz edir.",
+      "sections": [
+        {
+          "headingAz": "1. y vs en",
+          "explanationAz": "Hər ikisi feldən əvvəl yazılır.",
+          "tableHeaders": [
+            "Əvəzlik",
+            "Nəyi əvəz edir",
+            "Nümunə"
+          ],
+          "tableRows": [
+            [
+              "y",
+              "à / dans + məkan",
+              "J'y vais."
+            ],
+            [
+              "en",
+              "de / miqdar",
+              "J'en veux deux."
+            ]
+          ]
+        }
+      ],
+      "analyzedSentences": [
+        {
+          "targetText": "Tu vas à Paris ? Oui, j'y vais demain.",
+          "translationAz": "Parisə gedirsən? Bəli, sabah ora gedirəm.",
+          "highlightToken": "y",
+          "breakdownAz": "«à Paris» → «y»."
+        }
+      ],
+      "drills": [
+        {
+          "id": "fr_g8_d1",
+          "promptAz": "Doğru əvəzliyi seçin:",
+          "sentenceTarget": "Vous voulez du café ? Oui, j'___ veux.",
+          "options": [
+            "en",
+            "y",
+            "le",
+            "lui"
+          ],
+          "correctAnswer": "en",
+          "explanationAz": "Partitiv artikl (du café) «en» ilə əvəz olunur."
+        }
+      ]
+    },
+    {
+      "unitId": "fr_u_c1_1",
+      "languageCode": "fr",
+      "cefrLevel": "C1",
+      "titleAz": "Məntiq Bağlayıcıları (néanmoins, en revanche, par conséquent)",
+      "overviewAz": "C1 səviyyəsində rəsmi mətnlərdə fikirləri dəqiq və zərif bağlamaq üçün akademik bağlayıcılardan istifadə edilir.",
+      "sections": [
+        {
+          "headingAz": "1. Funksional Qruplar",
+          "explanationAz": "Ziddiyyət, müqayisə və nəticə bağlayıcıları.",
+          "tableHeaders": [
+            "Funksiya",
+            "Bağlayıcı",
+            "Tərcümə"
+          ],
+          "tableRows": [
+            [
+              "Ziddiyyət",
+              "néanmoins",
+              "bununla belə"
+            ],
+            [
+              "Müqayisə",
+              "en revanche",
+              "digər tərəfdən"
+            ],
+            [
+              "Nəticə",
+              "par conséquent",
+              "buna görə də"
+            ]
+          ]
+        }
+      ],
+      "analyzedSentences": [
+        {
+          "targetText": "Le coût est élevé ; en revanche, la qualité est remarquable.",
+          "translationAz": "Xərc yüksəkdir; digər tərəfdən keyfiyyət əladır.",
+          "highlightToken": "en revanche",
+          "breakdownAz": "İki təzadlı cəhəti balanslaşdırır."
+        }
+      ],
+      "drills": [
+        {
+          "id": "fr_g9_d1",
+          "promptAz": "Nəticə bildirən bağlayıcını seçin:",
+          "sentenceTarget": "Les données sont insuffisantes ; ___, nous reportons le vote.",
+          "options": [
+            "par conséquent",
+            "bien que",
+            "malgré",
+            "sauf"
+          ],
+          "correctAnswer": "par conséquent",
+          "explanationAz": "Səbəb-nəticə əlaqəsi: par conséquent."
+        }
+      ]
+    },
+    {
+      "unitId": "fr_u_c1_2",
+      "languageCode": "fr",
+      "cefrLevel": "C1",
+      "titleAz": "Conditionnel Passé (Keçmiş Şərt Şəkli)",
+      "overviewAz": "Reallaşmamış keçmiş ehtimal və peşmanlıq bildirmək üçün «Si + plus-que-parfait, conditionnel passé» işlənir.",
+      "sections": [
+        {
+          "headingAz": "1. Formula",
+          "explanationAz": "aurais / serais + participe passé.",
+          "tableHeaders": [
+            "Budaq",
+            "Əsas cümlə",
+            "Nümunə"
+          ],
+          "tableRows": [
+            [
+              "Si j'avais su",
+              "j'aurais agi",
+              "Bilsəydim, hərəkət edərdim."
+            ]
+          ]
+        }
+      ],
+      "analyzedSentences": [
+        {
+          "targetText": "Si j'avais étudié plus tôt, j'aurais réussi facilement.",
+          "translationAz": "Daha tez oxusaydım, asanlıqla keçərdim.",
+          "highlightToken": "aurais réussi",
+          "breakdownAz": "Gerçəkləşməmiş keçmiş nəticə."
+        }
+      ],
+      "drills": [
+        {
+          "id": "fr_g10_d1",
+          "promptAz": "Uyğun formanı seçin:",
+          "sentenceTarget": "Avec plus de temps, nous ___ mieux.",
+          "options": [
+            "aurions préparé",
+            "préparons",
+            "avions préparé",
+            "préparions"
+          ],
+          "correctAnswer": "aurions préparé",
+          "explanationAz": "Conditionnel passé: aurions préparé."
+        }
+      ]
+    },
+    {
+      "unitId": "fr_u_c2_1",
+      "languageCode": "fr",
+      "cefrLevel": "C2",
+      "titleAz": "İnversiya və Yüksək Üslub (Ritorika)",
+      "overviewAz": "Ədəbi və akademik fransızcada «à peine», «ainsi», «sans doute» ifadələrindən sonra fel-mübtəda inversiyası zəriflik verir.",
+      "sections": [
+        {
+          "headingAz": "1. İnversiya Nümunələri",
+          "explanationAz": "À peine fut-il entré que...",
+          "tableHeaders": [
+            "Giriş",
+            "İnversiya",
+            "Məna"
+          ],
+          "tableRows": [
+            [
+              "À peine",
+              "est-il arrivé",
+              "Çatar-çatmaz"
+            ],
+            [
+              "Ainsi",
+              "peut-on conclure",
+              "Beləliklə nəticə çıxarmaq olar"
+            ]
+          ]
+        }
+      ],
+      "analyzedSentences": [
+        {
+          "targetText": "Ainsi peut-on affirmer que la nuance enrichit la pensée.",
+          "translationAz": "Beləliklə demək olar ki, nüans düşüncəni zənginləşdirir.",
+          "highlightToken": "peut-on",
+          "breakdownAz": "«Ainsi» sonrasında zərif inversiya."
+        }
+      ],
+      "drills": [
+        {
+          "id": "fr_g11_d1",
+          "promptAz": "Rəsmi inversiyanı seçin:",
+          "sentenceTarget": "Ainsi ___ conclure cette analyse.",
+          "options": [
+            "peut-on",
+            "on peut",
+            "peut nous",
+            "nous peut"
+          ],
+          "correctAnswer": "peut-on",
+          "explanationAz": "Yüksək üslub: Ainsi peut-on."
+        }
+      ]
+    },
+    {
+      "unitId": "fr_u_c2_2",
+      "languageCode": "fr",
+      "cefrLevel": "C2",
+      "titleAz": "Concordance des Temps & Subjonctif Nüansları",
+      "overviewAz": "Mürəkkəb cümlələrdə zaman ardıcıllığı və «de sorte que», «pour peu que» kimi bağlayıcılarla incə modal nüanslar qurulur.",
+      "sections": [
+        {
+          "headingAz": "1. İncə Bağlayıcılar",
+          "explanationAz": "Məqsəd vs nəticə fərqi modusu dəyişir.",
+          "tableHeaders": [
+            "Bağlayıcı",
+            "Modus",
+            "Tərcümə"
+          ],
+          "tableRows": [
+            [
+              "pour peu que",
+              "Subjonctif",
+              "yetər ki"
+            ],
+            [
+              "de sorte que (nəticə)",
+              "Indicatif",
+              "belə ki"
+            ],
+            [
+              "de sorte que (məqsəd)",
+              "Subjonctif",
+              "elə ki / olsun deyə"
+            ]
+          ]
+        }
+      ],
+      "analyzedSentences": [
+        {
+          "targetText": "Pour peu que l'on écoute avec attention, chaque nuance apparaît.",
+          "translationAz": "Yetər ki diqqətlə dinlənsin, hər nüans görünür.",
+          "highlightToken": "Pour peu que",
+          "breakdownAz": "C2 zərif şərt konstruksiyası."
+        }
+      ],
+      "drills": [
+        {
+          "id": "fr_g12_d1",
+          "promptAz": "Məqsəd/şərt bildirən ifadəni seçin:",
+          "sentenceTarget": "___ l'on fasse preuve de rigueur, le texte gagne en clarté.",
+          "options": [
+            "Pour peu que",
+            "Bien après",
+            "En dépit",
+            "Quant à"
+          ],
+          "correctAnswer": "Pour peu que",
+          "explanationAz": "Pour peu que + subjonctif = yetər ki."
+        }
+      ]
+    },
+    {
+      "unitId": "ar_u_a1_1",
+      "languageCode": "ar",
+      "cefrLevel": "A1",
+      "titleAz": "Şəxs Əvəzlikləri və İsim Cümləsi (الجملة الاسمية)",
+      "overviewAz": "Ərəb dilində indiki zamanda 'olmaq' (to be) feli işlənmir. İki sözü yan-yana qoymaqla isim cümləsi qurulur: mübtəda (مبتدأ) + xəbər (خبر).",
+      "sections": [
+        {
+          "headingAz": "1. Əsas Şəxs Əvəzlikləri",
+          "explanationAz": "Ərəb dilində 'sən' və 'o' əvəzlikləri cinsə görə fərqlənir.",
+          "tableHeaders": [
+            "Ərəbcə",
+            "Oxunuş",
+            "Məna"
+          ],
+          "tableRows": [
+            [
+              "أَنَا / نَحْنُ",
+              "ana / naħnu",
+              "mən / biz"
+            ],
+            [
+              "أَنْتَ / أَنْتِ",
+              "anta / anti",
+              "sən (kişi) / sən (qadın)"
+            ],
+            [
+              "هُوَ / هِيَ",
+              "huwa / hiya",
+              "o (kişi) / o (qadın)"
+            ],
+            [
+              "أَنْتُمْ / هُمْ",
+              "antum / hum",
+              "siz / onlar"
+            ]
+          ]
+        },
+        {
+          "headingAz": "2. 'olmaq' Səssiz Bağlayıcısı",
+          "explanationAz": "Müəyyənlik artikli (الـ) mübtədaya qoşulur, xəbər isə qeyri-müəyyən (tənvinli) qalır.",
+          "tableHeaders": [
+            "Cümlə",
+            "Azərbaycanca"
+          ],
+          "tableRows": [
+            [
+              "الْكِتَابُ جَدِيدٌ",
+              "Kitab yenidir."
+            ],
+            [
+              "أَنَا طَالِبٌ",
+              "Mən tələbəyəm."
+            ]
+          ]
+        }
+      ],
+      "analyzedSentences": [
+        {
+          "targetText": "الْمَدِينَةُ جَمِيلَةٌ.",
+          "translationAz": "Şəhər gözəldir.",
+          "highlightToken": "",
+          "breakdownAz": "Qadın cinsindəki mübtəda ilə xəbər də ة sonluğu alır."
+        },
+        {
+          "targetText": "هُوَ مُعَلِّمٌ جَيِّدٌ.",
+          "translationAz": "O, yaxşı müəllimdir.",
+          "highlightToken": "",
+          "breakdownAz": "Sifət isimdən sonra gəlir."
+        }
+      ],
+      "drills": [
+        {
+          "id": "ar_g1_d1",
+          "promptAz": "«O (qadın) tələbədir» cümləsini seçin:",
+          "sentenceTarget": "",
+          "options": [
+            "هِيَ طَالِبَةٌ",
+            "هُوَ طَالِبَةٌ",
+            "أَنَا طَالِبٌ",
+            "نَحْنُ طُلَّابٌ"
+          ],
+          "correctAnswer": "هِيَ طَالِبَةٌ",
+          "explanationAz": "Qadın üçün هِيَ və طَالِبَةٌ işlənir."
+        }
+      ]
+    },
+    {
+      "unitId": "ar_u_a1_2",
+      "languageCode": "ar",
+      "cefrLevel": "A1",
+      "titleAz": "Müəyyənlik Artikli (الـ): Günəş və Ay Hərfləri",
+      "overviewAz": "Ərəb dilində 'الـ' artikli ismin əvvəlinə bitişik yazılır. 14 günəş hərfindən (حروف شمسية) əvvəl 'ل' oxunmur və növbəti hərf şaddə (qoşalaşma) ilə tələffüz olunur.",
+      "sections": [
+        {
+          "headingAz": "1. Ay və Günəş Fərqi",
+          "explanationAz": "Ay hərflərində 'l' aydın oxunur, günəş hərflərində assimilyasiya olur.",
+          "tableHeaders": [
+            "Tip",
+            "Nümunə",
+            "Oxunuş"
+          ],
+          "tableRows": [
+            [
+              "Ay hərfi (ق)",
+              "الْقَمَرُ",
+              "al-qamaru"
+            ],
+            [
+              "Günəş hərfi (ش)",
+              "الشَّمْسُ",
+              "ash-shamsu"
+            ],
+            [
+              "Günəş hərfi (س)",
+              "السَّلَامُ",
+              "as-salaamu"
+            ]
+          ]
+        }
+      ],
+      "analyzedSentences": [
+        {
+          "targetText": "الشَّمْسُ سَاطِعَةٌ وَالْقَمَرُ جَمِيلٌ.",
+          "translationAz": "Günəş parlaqdır və ay gözəldir.",
+          "highlightToken": "",
+          "breakdownAz": "الشَّمْسُ (ash-shams), الْقَمَرُ (al-qamar)."
+        }
+      ],
+      "drills": [
+        {
+          "id": "ar_g2_d1",
+          "promptAz": "Hansı sözdə 'الـ' artiklinin 'ل' səsi oxunmur?",
+          "sentenceTarget": "",
+          "options": [
+            "الشَّمْسُ",
+            "الْقَمَرُ",
+            "الْكِتَابُ",
+            "الْبَيْتُ"
+          ],
+          "correctAnswer": "الشَّمْسُ",
+          "explanationAz": "ش günəş hərfidir."
+        }
+      ]
+    },
+    {
+      "unitId": "ar_u_a2_1",
+      "languageCode": "ar",
+      "cefrLevel": "A2",
+      "titleAz": "Cins, Təklik, İkilik (مثنى) və Cəm",
+      "overviewAz": "Ərəb dilində isimlər tək, ikili (-ān / -ayn) və cəm formalarına malikdir. Çox sözün 'sınıq cəm' (جمع تكسير) deyilən kök daxili dəyişməsi var.",
+      "sections": [
+        {
+          "headingAz": "1. Say Kateqoriyaları",
+          "explanationAz": "İki əşya üçün ayrıca ikilik şəkilçisi işlənir.",
+          "tableHeaders": [
+            "Tək",
+            "İkilik",
+            "Cəm"
+          ],
+          "tableRows": [
+            [
+              "كِتَابٌ (kitab)",
+              "كِتَابَانِ (2 kitab)",
+              "كُتُبٌ (kitablar)"
+            ],
+            [
+              "بَيْتٌ (ev)",
+              "بَيْتَانِ (2 ev)",
+              "بُيُوتٌ (evlər)"
+            ],
+            [
+              "مُعَلِّمٌ (müəllim)",
+              "مُعَلِّمَانِ (2 müəllim)",
+              "مُعَلِّمُونَ (müəllimlər)"
+            ]
+          ]
+        }
+      ],
+      "analyzedSentences": [
+        {
+          "targetText": "عِنْدِي كِتَابَانِ وَثَلَاثَةُ أَقْلَامٍ.",
+          "translationAz": "Mənim iki kitabım və üç qələmim var.",
+          "highlightToken": "",
+          "breakdownAz": "كِتَابَانِ ikilik, أَقْلَامٍ sınıq cəmdir."
+        }
+      ],
+      "drills": [
+        {
+          "id": "ar_g3_d1",
+          "promptAz": "«İki kitab» ərəbcə necə deyilir?",
+          "sentenceTarget": "",
+          "options": [
+            "كِتَابَانِ",
+            "كِتَابٌ",
+            "كُتُبٌ",
+            "مَكْتَبٌ"
+          ],
+          "correctAnswer": "كِتَابَانِ",
+          "explanationAz": "İkilik şəkilçisi -َانِ əlavə olunur."
+        }
+      ]
+    },
+    {
+      "unitId": "ar_u_a2_2",
+      "languageCode": "ar",
+      "cefrLevel": "A2",
+      "titleAz": "İndiki Zaman (المضارع) və Öngörülən Prefikslər",
+      "overviewAz": "İndiki zaman fel kökünün əvvəlinə أَ (mən), نَ (biz), تَ (sən/o qadın), يَ (o kişi) prefiksləri artırmaqla düzəlir.",
+      "sections": [
+        {
+          "headingAz": "1. ك-ت-ب (yazmaq) Kökünün Təsrifi",
+          "explanationAz": "Hər şəxsin aydın prefiksi var.",
+          "tableHeaders": [
+            "Şəxs",
+            "Forma",
+            "Məna"
+          ],
+          "tableRows": [
+            [
+              "أَنَا",
+              "أَكْتُبُ",
+              "yazıram"
+            ],
+            [
+              "نَحْنُ",
+              "نَكْتُبُ",
+              "yazırıq"
+            ],
+            [
+              "أَنْتَ / هِيَ",
+              "تَكْتُبُ",
+              "yazırsan / yazır (qadın)"
+            ],
+            [
+              "هُوَ",
+              "يَكْتُبُ",
+              "yazır (kişi)"
+            ]
+          ]
+        }
+      ],
+      "analyzedSentences": [
+        {
+          "targetText": "نَحْنُ نَدْرُسُ الْعَرَبِيَّةَ كُلَّ يَوْمٍ.",
+          "translationAz": "Biz hər gün ərəb dilini öyrənirik.",
+          "highlightToken": "",
+          "breakdownAz": "نَ- prefiksi 'biz' bildirir."
+        }
+      ],
+      "drills": [
+        {
+          "id": "ar_g4_d1",
+          "promptAz": "«Mən oxuyuram» (ق-ر-أ):",
+          "sentenceTarget": "",
+          "options": [
+            "أَقْرَأُ",
+            "يَقْرَأُ",
+            "تَقْرَأُ",
+            "نَقْرَأُ"
+          ],
+          "correctAnswer": "أَقْرَأُ",
+          "explanationAz": "1-ci şəxs tək prefiksi أَ-dir."
+        }
+      ]
+    },
+    {
+      "unitId": "ar_u_b1_1",
+      "languageCode": "ar",
+      "cefrLevel": "B1",
+      "titleAz": "Keçmiş Zaman (الماضي) və İnkar (لَمْ / لَا)",
+      "overviewAz": "Keçmiş zaman sonluqlarla düzəlir (كَتَبْتُ — yazdım). İnkar üçün indiki zamanda لَا, keçmiş mənalı qısa inkar üçün لَمْ + məczum işlənir.",
+      "sections": [
+        {
+          "headingAz": "1. Keçmiş Zaman Sonluqları",
+          "explanationAz": "Bitişik əvəzlik şəkilçiləri felin sonuna qoşulur.",
+          "tableHeaders": [
+            "Şəxs",
+            "Forma",
+            "Məna"
+          ],
+          "tableRows": [
+            [
+              "أَنَا",
+              "ذَهَبْتُ",
+              "getdim"
+            ],
+            [
+              "أَنْتَ / أَنْتِ",
+              "ذَهَبْتَ / ذَهَبْتِ",
+              "getdin"
+            ],
+            [
+              "نَحْنُ",
+              "ذَهَبْنَا",
+              "getdik"
+            ],
+            [
+              "هُوَ / هِيَ",
+              "ذَهَبَ / ذَهَبَتْ",
+              "getdi"
+            ]
+          ]
+        }
+      ],
+      "analyzedSentences": [
+        {
+          "targetText": "لَمْ أَذْهَبْ إِلَى الْمَكْتَبِ أَمْسِ.",
+          "translationAz": "Dünən ofisə getmədim.",
+          "highlightToken": "",
+          "breakdownAz": "لَمْ + indiki zaman = keçmiş inkar."
+        }
+      ],
+      "drills": [
+        {
+          "id": "ar_g5_d1",
+          "promptAz": "«Biz getdik» hansıdır?",
+          "sentenceTarget": "",
+          "options": [
+            "ذَهَبْنَا",
+            "ذَهَبْتُ",
+            "ذَهَبَ",
+            "نَذْهَبُ"
+          ],
+          "correctAnswer": "ذَهَبْنَا",
+          "explanationAz": "-نَا 'biz' sonluğudur."
+        }
+      ]
+    },
+    {
+      "unitId": "ar_u_b1_2",
+      "languageCode": "ar",
+      "cefrLevel": "B1",
+      "titleAz": "İzafə (الإضافة) — Yiyəlik Birləşməsi",
+      "overviewAz": "İki ismi yiyəlik əlaqəsi ilə bağlamaq üçün birinci söz artiklsiz və tənvinsiz yazılır, ikinci söz isə məcrur (-i/-in) halda olur.",
+      "sections": [
+        {
+          "headingAz": "1. İzafə Qaydası",
+          "explanationAz": "Birinci sözə (مضاف) heç vaxt الـ qoşulmur.",
+          "tableHeaders": [
+            "Nümunə",
+            "Hərfi",
+            "Məna"
+          ],
+          "tableRows": [
+            [
+              "كِتَابُ الطَّالِبِ",
+              "kitab + tələbənin",
+              "tələbənin kitabı"
+            ],
+            [
+              "بَابُ الْبَيْتِ",
+              "qapı + evin",
+              "evin qapısı"
+            ],
+            [
+              "جَوَازُ سَفَرٍ",
+              "icazə + səfərin",
+              "pasport"
+            ]
+          ]
+        }
+      ],
+      "analyzedSentences": [
+        {
+          "targetText": "قَرَأْتُ رِسَالَةَ الصَّدِيقِ.",
+          "translationAz": "Dostun məktubunu oxudum.",
+          "highlightToken": "",
+          "breakdownAz": "رِسَالَةَ artiklsizdir, الصَّدِيقِ kəsrə ilə bitir."
+        }
+      ],
+      "drills": [
+        {
+          "id": "ar_g6_d1",
+          "promptAz": "«Müəllimin kitabı» düzgün izafə:",
+          "sentenceTarget": "",
+          "options": [
+            "كِتَابُ الْمُعَلِّمِ",
+            "الْكِتَابُ الْمُعَلِّمِ",
+            "كِتَابٌ مُعَلِّمٌ",
+            "مُعَلِّمٌ كِتَابُ"
+          ],
+          "correctAnswer": "كِتَابُ الْمُعَلِّمِ",
+          "explanationAz": "Muzaf artiklsiz olur."
+        }
+      ]
+    },
+    {
+      "unitId": "ar_u_b2_1",
+      "languageCode": "ar",
+      "cefrLevel": "B2",
+      "titleAz": "Gələcək Zaman (سَـ / سَوْفَ) və Nəsihət/Mənsubiyyət (أَنْ)",
+      "overviewAz": "Yaxın gələcək سَـ prefiksi, uzaq gələcək سَوْفَ hissəciyi ilə ifadə olunur. İstək/zərurət fellərindən sonra أَنْ + mənsub gəlir.",
+      "sections": [
+        {
+          "headingAz": "1. Gələcək və Modal Quruluşlar",
+          "explanationAz": "أَنْ özündən sonrakı felin sonunu fəthə (-a) edir.",
+          "tableHeaders": [
+            "Quruluş",
+            "Nümunə",
+            "Məna"
+          ],
+          "tableRows": [
+            [
+              "سَـ + fel",
+              "سَأُسَافِرُ",
+              "səyahət edəcəyəm"
+            ],
+            [
+              "سَوْفَ + fel",
+              "سَوْفَ نَنْجَحُ",
+              "uğur qazanacağıq"
+            ],
+            [
+              "أُرِيدُ أَنْ + fel",
+              "أُرِيدُ أَنْ أَتَعَلَّمَ",
+              "öyrənmək istəyirəm"
+            ]
+          ]
+        }
+      ],
+      "analyzedSentences": [
+        {
+          "targetText": "سَنُحَلِّلُ النَّتَائِجَ غَدًا.",
+          "translationAz": "Sabah nəticələri təhlil edəcəyik.",
+          "highlightToken": "",
+          "breakdownAz": "سَـ qısa gələcək prefiksidir."
+        }
+      ],
+      "drills": [
+        {
+          "id": "ar_g7_d1",
+          "promptAz": "«Səyahət edəcəyəm» forması:",
+          "sentenceTarget": "",
+          "options": [
+            "سَأُسَافِرُ",
+            "سَافَرْتُ",
+            "أُسَافِرُ أَمْسِ",
+            "لَمْ أُسَافِرْ"
+          ],
+          "correctAnswer": "سَأُسَافِرُ",
+          "explanationAz": "سَـ + indiki zaman."
+        }
+      ]
+    },
+    {
+      "unitId": "ar_u_b2_2",
+      "languageCode": "ar",
+      "cefrLevel": "B2",
+      "titleAz": "Bağlayıcı Əvəzliklər (الَّذِي / الَّتِي) və Bəhs Bağlayıcıları",
+      "overviewAz": "Müəyyən isimləri təsvir etmək üçün الَّذِي (kişi), الَّتِي (qadın), الَّذِينَ (cəm) işlənir.",
+      "sections": [
+        {
+          "headingAz": "1. Nisbi Əvəzliklər",
+          "explanationAz": "Qeyri-müəyyən isimdən sonra nisbi əvəzlik yazılmır.",
+          "tableHeaders": [
+            "Cins / Say",
+            "Əvəzlik",
+            "Nümunə"
+          ],
+          "tableRows": [
+            [
+              "Kişi tək",
+              "الَّذِي",
+              "الْكِتَابُ الَّذِي قَرَأْتُهُ"
+            ],
+            [
+              "Qadın tək",
+              "الَّتِي",
+              "الْمَدِينَةُ الَّتِي زُرْتُهَا"
+            ],
+            [
+              "Cəm (insan)",
+              "الَّذِينَ",
+              "الطُّلَّابُ الَّذِينَ نَجَحُوا"
+            ]
+          ]
+        }
+      ],
+      "analyzedSentences": [
+        {
+          "targetText": "هَذَا هُوَ التَّطْبِيقُ الَّذِي يُسَاعِدُنِي.",
+          "translationAz": "Mənə kömək edən tətbiq budur.",
+          "highlightToken": "",
+          "breakdownAz": "التَّطْبِيقُ kişi cinsi olduğu üçün الَّذِي."
+        }
+      ],
+      "drills": [
+        {
+          "id": "ar_g8_d1",
+          "promptAz": "الْمَدِينَةُ ____ زُرْتُهَا جَمِيلَةٌ.",
+          "sentenceTarget": "",
+          "options": [
+            "الَّتِي",
+            "الَّذِي",
+            "الَّذِينَ",
+            "هَذَا"
+          ],
+          "correctAnswer": "الَّتِي",
+          "explanationAz": "الْمَدِينَةُ qadın cinsidir."
+        }
+      ]
+    },
+    {
+      "unitId": "ar_u_c1_1",
+      "languageCode": "ar",
+      "cefrLevel": "C1",
+      "titleAz": "Fel Babları (الأوزان II–X) və Kök Sistemi",
+      "overviewAz": "Ərəb dilinin gücü 3 samitli kök sistemindədir. Eyni kök (م-ث-ل: ع-ل-م) müxtəlif bablara (vəznlərə) salınaraq yeni mənalar qazanır.",
+      "sections": [
+        {
+          "headingAz": "1. Əsas Bablar (ع-ل-م kökü ilə)",
+          "explanationAz": "Hər bab sistemli məna çaları əlavə edir.",
+          "tableHeaders": [
+            "Bab",
+            "Forma",
+            "Məna"
+          ],
+          "tableRows": [
+            [
+              "I (sadə)",
+              "عَلِمَ",
+              "bilmək"
+            ],
+            [
+              "II (gücləndirmə)",
+              "عَلَّمَ",
+              "öyrətmək"
+            ],
+            [
+              "V (qayıdış)",
+              "تَعَلَّمَ",
+              "öyrənmək"
+            ],
+            [
+              "X (tələb)",
+              "اِسْتَعْلَمَ",
+              "məlumat soruşmaq"
+            ]
+          ]
+        }
+      ],
+      "analyzedSentences": [
+        {
+          "targetText": "مُعَلِّمُنَا يُعَلِّمُنَا وَنَحْنُ نَتَعَلَّمُ.",
+          "translationAz": "Müəllimimiz bizə öyrədir və biz öyrənirik.",
+          "highlightToken": "",
+          "breakdownAz": "Bütün sözlər ع-ل-م kökündəndir."
+        }
+      ],
+      "drills": [
+        {
+          "id": "ar_g9_d1",
+          "promptAz": "Hansı söz «öyrənmək» deməkdir (V bab)?",
+          "sentenceTarget": "",
+          "options": [
+            "تَعَلَّمَ",
+            "عَلَّمَ",
+            "عَلِمَ",
+            "مَعْلُومَةٌ"
+          ],
+          "correctAnswer": "تَعَلَّمَ",
+          "explanationAz": "تَعَلَّمَ V babdır."
+        }
+      ]
+    },
+    {
+      "unitId": "ar_u_c1_2",
+      "languageCode": "ar",
+      "cefrLevel": "C1",
+      "titleAz": "Məchul Növ (المبني للمجهول) və Fəaliyyət İsimləri",
+      "overviewAz": "Xəbərlərdə və elmi mətnlərdə məchul növ saitləri dəyişməklə qurulur: كَتَبَ (yazdı) → كُتِبَ (yazıldı).",
+      "sections": [
+        {
+          "headingAz": "1. Məlum və Məchul",
+          "explanationAz": "Keçmiş məchulda ilk sait u (ضمة), sondan əvvəlki i (كسرة) olur.",
+          "tableHeaders": [
+            "Məlum",
+            "Məchul",
+            "Məna"
+          ],
+          "tableRows": [
+            [
+              "نَشَرَ",
+              "نُشِرَ",
+              "dərc edildi"
+            ],
+            [
+              "كَتَبَ",
+              "كُتِبَ",
+              "yazıldı"
+            ],
+            [
+              "يَكْتُبُ",
+              "يُكْتَبُ",
+              "yazılır"
+            ]
+          ]
+        }
+      ],
+      "analyzedSentences": [
+        {
+          "targetText": "نُشِرَ الْبَحْثُ فِي مَجَلَّةٍ دَوْلِيَّةٍ.",
+          "translationAz": "Tədqiqat beynəlxalq jurnalda dərc olundu.",
+          "highlightToken": "",
+          "breakdownAz": "نُشِرَ məchul formadır."
+        }
+      ],
+      "drills": [
+        {
+          "id": "ar_g10_d1",
+          "promptAz": "«Yazıldı» məchul forması:",
+          "sentenceTarget": "",
+          "options": [
+            "كُتِبَ",
+            "كَتَبَ",
+            "يَكْتُبُ",
+            "كَاتِبٌ"
+          ],
+          "correctAnswer": "كُتِبَ",
+          "explanationAz": "Keçmiş məchul qəlibi فُعِلَ-dir."
+        }
+      ]
+    },
+    {
+      "unitId": "ar_u_c2_1",
+      "languageCode": "ar",
+      "cefrLevel": "C2",
+      "titleAz": "Şərt Cümlələri (إِذَا / إِنْ / لَوْ)",
+      "overviewAz": "Ərəb dilində real şərt üçün إِذَا və إِنْ, qeyri-real/keçmiş təəssüf şərti üçün لَوْ (+ لَـ) işlənir.",
+      "sections": [
+        {
+          "headingAz": "1. Üç Şərt Hissəciyi",
+          "explanationAz": "Məna reallığına görə seçilir.",
+          "tableHeaders": [
+            "Hissəcik",
+            "Tip",
+            "Nümunə"
+          ],
+          "tableRows": [
+            [
+              "إِذَا",
+              "Real / gözlənilən",
+              "إِذَا دَرَسْتَ نَجَحْتَ"
+            ],
+            [
+              "لَوْ",
+              "Qeyri-real",
+              "لَوْ قَرَأْتُ لَفَهِمْتُ"
+            ]
+          ]
+        }
+      ],
+      "analyzedSentences": [
+        {
+          "targetText": "لَوِ اسْتَعْمَلْتَ الدَّلِيلَ لَأَقْنَعْتَهُمْ.",
+          "translationAz": "Əgər dəlildən istifadə etsəydin, onları inandırardın.",
+          "highlightToken": "",
+          "breakdownAz": "لَوْ cavab cümləsində لَـ tələb edir."
+        }
+      ],
+      "drills": [
+        {
+          "id": "ar_g11_d1",
+          "promptAz": "Qeyri-real şərt üçün hansı hissəcik işlənir?",
+          "sentenceTarget": "",
+          "options": [
+            "لَوْ",
+            "لَا",
+            "مِنْ",
+            "قَدْ"
+          ],
+          "correctAnswer": "لَوْ",
+          "explanationAz": "لَوْ qeyri-real şərt bildirir."
+        }
+      ]
+    },
+    {
+      "unitId": "ar_u_c2_2",
+      "languageCode": "ar",
+      "cefrLevel": "C2",
+      "titleAz": "Bəlağət (البلاغة), İycaz və Akademik Üslub",
+      "overviewAz": "Yüksək səviyyəli ərəb nitqində təkrar yerinə yığcamlıq (إيجاز), məna çaları dəqiqliyi (دلالة) və paralel struktur üstünlük təşkil edir.",
+      "sections": [
+        {
+          "headingAz": "1. Üslub Alətləri",
+          "explanationAz": "Klassik və müasir ədəbi mətndə nitqin təsirini artırır.",
+          "tableHeaders": [
+            "Anlayış",
+            "İzah"
+          ],
+          "tableRows": [
+            [
+              "إِيجَازٌ",
+              "Az sözlə geniş məna vermək"
+            ],
+            [
+              "بَصِيرَةٌ",
+              "Dərin və uzaqgörən fikir"
+            ],
+            [
+              "تَنَاسُقٌ",
+              "Cümlələr arasında ritmik harmoniya"
+            ]
+          ]
+        }
+      ],
+      "analyzedSentences": [
+        {
+          "targetText": "الْبَلَاغَةُ فِي الْإِيجَازِ.",
+          "translationAz": "Bəlağət yığcamlıqdadır.",
+          "highlightToken": "",
+          "breakdownAz": "Klassik ərəb bəlağət prinsipidir."
+        }
+      ],
+      "drills": [
+        {
+          "id": "ar_g12_d1",
+          "promptAz": "«Az sözlə dərin məna vermək» anlayışı:",
+          "sentenceTarget": "",
+          "options": [
+            "إِيجَازٌ",
+            "تَكْرَارٌ",
+            "غُمُوضٌ",
+            "تَأْخِيرٌ"
+          ],
+          "correctAnswer": "إِيجَازٌ",
+          "explanationAz": "إِيجَازٌ lakoniklik deməkdir."
+        }
+      ]
     }
   ]
 }

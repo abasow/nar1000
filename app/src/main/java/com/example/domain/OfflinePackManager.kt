@@ -58,7 +58,7 @@ class OfflinePackManager(
      * while each offline pack/level/chapter tracks its own real download state independently.
      */
     suspend fun seedCatalogAndStarterWordsIfNeeded(priorityLang: String = "en") = withContext(Dispatchers.IO) {
-        val offlineSchemaVersion = 8
+        val offlineSchemaVersion = 10
         val jsonText = context.assets.open("packs/packs_manifest.json").bufferedReader().use { it.readText() }
         val arr = JSONArray(jsonText)
         val manifestEntities = mutableListOf<DownloadedModuleEntity>()
@@ -112,7 +112,7 @@ class OfflinePackManager(
 
         // Per-CEFR-level Grammar & Listening packs so downloading A1 NEVER downloads A2-C2!
         val cefrLevels = listOf("A1", "A2", "B1", "B2", "C1", "C2")
-        val allSupportedLangs = listOf("en", "ru", "de", "tr", "es", "it", "el")
+        val allSupportedLangs = listOf("en", "ru", "de", "tr", "es", "it", "el", "fr", "ar")
         allSupportedLangs.forEach { lang ->
             cefrLevels.forEach { cefr ->
                 val lvlKey = cefr.lowercase()

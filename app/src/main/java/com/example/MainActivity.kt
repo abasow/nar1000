@@ -76,6 +76,8 @@ import com.example.ui.screens.OfflineManagerOverlay
 import com.example.ui.screens.PlacementOrZeroScreen
 import com.example.ui.screens.PracticeTabScreen
 import com.example.ui.screens.ProfileTabScreen
+import com.example.ui.screens.SentenceGameMode
+import com.example.ui.screens.SentenceGamePlayerOverlay
 import com.example.ui.screens.SleekVocabFlashcardOverlay
 import com.example.ui.screens.StackedMatchPairsOverlay
 import com.example.ui.screens.TopicCatalogMeta
@@ -237,6 +239,7 @@ private fun BulbulAppShell(
     var activeTopicFlashcards by remember { mutableStateOf<TopicGameSession?>(null) }
     var activeTopicMatchGame by remember { mutableStateOf<TopicGameSession?>(null) }
     var activeInteractiveGame by remember { mutableStateOf<Pair<TopicGameSession, TopicGameMode>?>(null) }
+    var activeSentenceGame by remember { mutableStateOf<Pair<SentenceGameMode, CefrLevel>?>(null) }
     var activeGrammarStudy by remember { mutableStateOf<Pair<com.example.data.content.GrammarRuleLesson, String?>?>(null) }
     var showOfflineManager by remember { mutableStateOf(false) }
     var showAdminPanel by remember { mutableStateOf(false) }
@@ -250,12 +253,13 @@ private fun BulbulAppShell(
         activeTopicFlashcards = null
         activeTopicMatchGame = null
         activeInteractiveGame = null
+        activeSentenceGame = null
         activeGrammarStudy = null
         aiVm.resetForLanguageChange()
     }
 
-    LaunchedEffect(statusMessage, downloadError, audioStatus.errorMessage) {
-        val audioErr = audioStatus.errorMessage
+    LaunchedEffect(statusMessage, downloadError, audioStatus.errorMessage, audioStatus.activeSource) {
+        val audioErr = audioStatus.errorMessage.takeIf { audioStatus.activeSource == com.example.core.AudioSourceKind.ERROR }
         val msg = when {
             downloadError == "NO_INTERNET" -> strings.internetRequiredMsg
             !downloadError.isNullOrBlank() -> downloadError
@@ -279,6 +283,7 @@ private fun BulbulAppShell(
     val flashSess = activeTopicFlashcards
     val matchSess = activeTopicMatchGame
     val interactivePair = activeInteractiveGame
+    val sentenceGamePair = activeSentenceGame
     val grammarStudyPair = activeGrammarStudy
     val pickerSess = activeTopicPicker
 
@@ -410,6 +415,25 @@ private fun BulbulAppShell(
                     },
                     onClose = { activeInteractiveGame = null },
                     uiLanguage = uiLanguage
+                )
+            }
+
+            sentenceGamePair != null -> {
+                val (sMode, sCefr) = sentenceGamePair
+                SentenceGamePlayerOverlay(
+                    mode = sMode,
+                    cefr = sCefr,
+                    uiLanguage = uiLanguage,
+                    learningLanguage = learningLanguage,
+                    audioManager = vm.audioManager,
+                    onCompleted = { correct, total, xp ->
+                        val ratio = if (total == 0) 1f else (correct.toFloat() / total.toFloat()).coerceIn(0.3f, 1f)
+                        val awardedXp = xp.coerceAtLeast(15)
+                        vm.recordTopicGameModeProgress("sentence_games_${learningLanguage.code}", sMode.id, ratio, awardedXp)
+                        vm.postMessage("${sMode.title(uiLanguage)}: $correct/$total (+$awardedXp XP)")
+                        activeSentenceGame = null
+                    },
+                    onClose = { activeSentenceGame = null }
                 )
             }
 
@@ -1186,6 +1210,9 @@ private fun BulbulAppShell(
                                                     )
                                                 }
                                             },
+                                            onLaunchSentenceGame = { mode, targetLvl ->
+                                                activeSentenceGame = mode to targetLvl
+                                            },
                                             onShowToast = { vm.postMessage(it) }
                                         )
 
@@ -1220,6 +1247,9 @@ private fun BulbulAppShell(
                                             onDarkModeChanged = { vm.setDarkMode(it) },
                                             onUpdateVoiceSettings = { accent, gender, neural ->
                                                 vm.updateVoiceSettings(accent, gender, neural)
+                                            },
+                                            onUpdateSpeechRate = { ratePct ->
+                                                vm.updateVoiceSettings(speechRatePercent = ratePct)
                                             },
                                             onPracticeWeakTopics = { lvl, topics ->
                                                 val drill = CurriculumCatalog.buildWeakTopicsDrill(learningLanguage, lvl, topics, uiLanguage)

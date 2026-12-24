@@ -703,4 +703,224 @@ internal object ExtraLanguagesScenesData {
             samples = listOf("Η ειλικρίνεια και η λογική δομή του λόγου πείθουν το κοινό.")
         )
     )
+
+    val frenchScenes: List<MovieSceneItem> = listOf(
+        scene(
+            id = "fr_scene_a1_greet", lang = LearningLanguage.FR, cefr = CefrLevel.A1,
+            titleAz = "İlk tanışlıq və salamlaşma", sourceTitle = "Bonjour Paris — Épisode 1",
+            type = SceneSourceType.SERIES, speed = SceneSpeechSpeed.SLOW, complexity = 1,
+            topic = "greetings", grammarTags = listOf("greetings", "etre"),
+            expressions = listOf("bonjour", "comment allez-vous", "enchanté", "au revoir"),
+            noteAz = "Rəsmi salamlaşmada 'vous', dostlar arasında 'tu' işlədilir.",
+            cues = listOf(
+                SceneSubtitleCue(0, 8, "Claire", "Bonjour ! Je m'appelle Claire. Et vous ?", "Salam! Mənim adım Klerdir. Bəs siz?",
+                    mapOf(w("bonjour", "salam", "ifadə"), w("m'appelle", "adım", "fel"))),
+                SceneSubtitleCue(8, 16, "Marc", "Enchanté Claire ! Je suis Marc, je viens de Bakou.", "Şadam Kler! Mən Markam, Bakıdan gəlirəm.",
+                    mapOf(w("enchanté", "tanış olmağıma şadam", "sifət")))
+            ),
+            questionAz = "Mark haradan gəlir?",
+            options = listOf("Bakıdan", "Parisdən", "Lyondan", "Romadan"), correct = "Bakıdan",
+            contLine = "Comment allez-vous aujourd'hui ?",
+            contPromptAz = "Öz adını və necə olduğunu fransızca yaz.",
+            samples = listOf("Bonjour, je vais très bien, merci !")
+        ),
+        scene(
+            id = "fr_scene_a1_cafe", lang = LearningLanguage.FR, cefr = CefrLevel.A1,
+            titleAz = "Kafedə sifariş", sourceTitle = "Café de Flore — Scène 2",
+            type = SceneSourceType.REAL_DIALOGUE, speed = SceneSpeechSpeed.SLOW, complexity = 1,
+            topic = "cafe", grammarTags = listOf("polite_requests", "articles"),
+            expressions = listOf("je voudrais", "s'il vous plaît", "l'addition"),
+            noteAz = "'Je voudrais' nəzakətli sifariş üçün ən geniş ifadədir.",
+            cues = listOf(
+                SceneSubtitleCue(0, 8, "Client", "Bonjour, je voudrais un café crème et un croissant, s'il vous plaît.", "Salam, zəhmət olmasa südlü qəhvə və kruasan istərdim.",
+                    mapOf(w("voudrais", "istərdim", "fel"), w("croissant", "kruasan", "isim"))),
+                SceneSubtitleCue(8, 16, "Serveur", "Avec plaisir ! Ce sera tout ?", "Məmnuniyyətlə! Başqa bir şey?",
+                    mapOf(w("plaisir", "məmnuniyyət", "isim")))
+            ),
+            questionAz = "Müştəri nə sifariş edir?",
+            options = listOf("Qəhvə və kruasan", "Çay və tort", "Şorba", "Su"), correct = "Qəhvə və kruasan",
+            contLine = "Et avec ceci, souhaitez-vous un verre d'eau ?",
+            contPromptAz = "Nəzakətli cavab ver.",
+            samples = listOf("Oui, un verre d'eau fraîche, s'il vous plaît.")
+        ),
+        scene(
+            id = "fr_scene_b1_work", lang = LearningLanguage.FR, cefr = CefrLevel.B1,
+            titleAz = "Layihə planlaşdırılması", sourceTitle = "Équipe Créative — B1",
+            type = SceneSourceType.REAL_DIALOGUE, speed = SceneSpeechSpeed.MEDIUM, complexity = 3,
+            topic = "career", grammarTags = listOf("passe_compose", "connectors"),
+            expressions = listOf("projet", "délai", "équipe", "proposer"),
+            noteAz = "İşgüzar fransız dilində 'proposer' və 'respecter le délai' çox işlənir.",
+            cues = listOf(
+                SceneSubtitleCue(0, 10, "Sophie", "Nous devons terminer la présentation avant vendredi.", "Təqdimatı cümə günündən əvvəl bitirməliyik.",
+                    mapOf(w("présentation", "təqdimat", "isim"), w("vendredi", "cümə", "isim"))),
+                SceneSubtitleCue(10, 20, "Paul", "D'accord, je prépare les graphiques dès demain matin.", "Razıyam, qrafikləri sabah səhərdən hazırlayıram.",
+                    mapOf(w("graphiques", "qrafiklər", "isim")))
+            ),
+            questionAz = "Təqdimat nə vaxta hazır olmalıdır?",
+            options = listOf("Cümə günündən əvvəl", "Gələn ay", "Sabah axşam", "Gələn il"), correct = "Cümə günündən əvvəl",
+            contLine = "Quelle partie préférez-vous prendre en charge ?",
+            contPromptAz = "B1 səviyyəsində qısa cavab ver.",
+            samples = listOf("Je peux m'occuper du résumé et de la conclusion.")
+        ),
+        scene(
+            id = "fr_scene_b2_tech", lang = LearningLanguage.FR, cefr = CefrLevel.B2,
+            titleAz = "Rəqəmsal məxfilik müzakirəsi", sourceTitle = "Débat Numérique — B2",
+            type = SceneSourceType.REAL_DIALOGUE, speed = SceneSpeechSpeed.MEDIUM, complexity = 4,
+            topic = "technology", grammarTags = listOf("subjonctif", "argumentation"),
+            expressions = listOf("confidentialité", "cependant", "innovation"),
+            noteAz = "'Bien que' və 'cependant' B2 müzakirələrində vacib bağlayıcılardır.",
+            cues = listOf(
+                SceneSubtitleCue(0, 10, "Luc", "L'innovation est utile, cependant la protection des données reste prioritaire.", "İnnovasiya faydalıdır, lakin məlumatların qorunması prioritet olaraq qalır.",
+                    mapOf(w("données", "məlumatlar", "isim"), w("prioritaire", "prioritet", "sifət")))
+            ),
+            questionAz = "Hansı məsələ prioritet hesab olunur?",
+            options = listOf("Məlumatların qorunması", "Daha çox reklam", "Yavaş internet", "Səssizlik"), correct = "Məlumatların qorunması",
+            contLine = "Comment équilibrer innovation et sécurité ?",
+            contPromptAz = "Fikrini bir fransız cümləsi ilə bildir.",
+            samples = listOf("Il faut innover tout en respectant la vie privée.")
+        ),
+        scene(
+            id = "fr_scene_c1_rhetoric", lang = LearningLanguage.FR, cefr = CefrLevel.C1,
+            titleAz = "Ritorika və dəqiq ifadə", sourceTitle = "Conférence Académique — C1",
+            type = SceneSourceType.REAL_DIALOGUE, speed = SceneSpeechSpeed.NATIVE, complexity = 5,
+            topic = "academic_rhetoric", grammarTags = listOf("c1_discourse", "nuance"),
+            expressions = listOf("clarté", "preuve", "nuance", "crédibilité"),
+            noteAz = "C1 səviyyəsində aydınlıq və incə nüans natiqin əsas gücüdür.",
+            cues = listOf(
+                SceneSubtitleCue(0, 11, "Oratrice", "Une argumentation convaincante repose sur la clarté et la rigueur des preuves.", "İnandırıcı arqumentasiya aydınlığa və dəlillərin möhkəmliyinə söykənir.",
+                    mapOf(w("clarté", "aydınlıq", "isim"), w("preuves", "dəlillər", "isim")))
+            ),
+            questionAz = "İnandırıcı arqumentasiya nəyə söykənir?",
+            options = listOf("Aydınlıq və dəlillər", "Uca səs", "Təkrarlar", "Şüarlar"), correct = "Aydınlıq və dəlillər",
+            contLine = "Qu'est-ce qui renforce le plus un discours ?",
+            contPromptAz = "C1 səviyyəsində şərh yaz.",
+            samples = listOf("La précision du vocabulaire et le respect de l'auditoire.")
+        ),
+        scene(
+            id = "fr_scene_c2_style", lang = LearningLanguage.FR, cefr = CefrLevel.C2,
+            titleAz = "Ədəbi üslub incəliyi", sourceTitle = "Atelier de Style — C2",
+            type = SceneSourceType.REAL_DIALOGUE, speed = SceneSpeechSpeed.NATIVE, complexity = 5,
+            topic = "rhetoric", grammarTags = listOf("literary_style"),
+            expressions = listOf("sobriété", "éloquence", "justesse"),
+            noteAz = "C2 üslubunda az sözlə dərin məna vermək əsasdır.",
+            cues = listOf(
+                SceneSubtitleCue(0, 11, "Auteur", "La véritable éloquence fuit l'emphase et privilégie la justesse.", "Əsl bəlağət şişirtmədən qaçır və dəqiqliyə üstünlük verir.",
+                    mapOf(w("éloquence", "bəlağət", "isim"), w("justesse", "dəqiqlik", "isim")))
+            ),
+            questionAz = "Əsl bəlağət nəyə üstünlük verir?",
+            options = listOf("Dəqiqliyə", "Şişirtməyə", "Uzun təkrarlara", "Tələskənliyə"), correct = "Dəqiqliyə",
+            contLine = "Comment reconnaît-on un style maîtrisé ?",
+            contPromptAz = "Qısa C2 fikri bildir.",
+            samples = listOf("Par l'équilibre entre sobriété et profondeur.")
+        )
+    )
+
+    val arabicScenes: List<MovieSceneItem> = listOf(
+        scene(
+            id = "ar_scene_a1_greet", lang = LearningLanguage.AR, cefr = CefrLevel.A1,
+            titleAz = "İlk tanışlıq və salamlaşma", sourceTitle = "لِقَاءٌ فِي الْقَاهِرَةِ — 1",
+            type = SceneSourceType.SERIES, speed = SceneSpeechSpeed.SLOW, complexity = 1,
+            topic = "greetings", grammarTags = listOf("greetings", "nominal_sentence"),
+            expressions = listOf("السَّلَامُ عَلَيْكُمْ", "صَبَاحُ الْخَيْرِ", "أَهْلًا وَسَهْلًا"),
+            noteAz = "Ərəb dilində indiki zamanda 'olmaq' feli işlənmir: أَنَا طَالِبٌ.",
+            cues = listOf(
+                SceneSubtitleCue(0, 8, "أحمد", "السَّلَامُ عَلَيْكُمْ! اِسْمِي أَحْمَدُ، أَنَا مِنْ بَاكُو.", "Salam! Mənim adım Əhməddir, Bakıdanam.",
+                    mapOf(w("اسْمِي", "mənim adım", "isim"), w("بَاكُو", "Bakı", "isim"))),
+                SceneSubtitleCue(8, 16, "سارة", "وَعَلَيْكُمُ السَّلَامُ! أَهْلًا وَسَهْلًا بِكَ يَا أَحْمَدُ.", "Əleykum salam! Xoş gəlmisən, Əhməd.",
+                    mapOf(w("أَهْلًا", "xoş gəldin", "ifadə")))
+            ),
+            questionAz = "Əhməd haradandır?",
+            options = listOf("Bakıdan", "Qahirədən", "Dubaydan", "Əmmandan"), correct = "Bakıdan",
+            contLine = "كَيْفَ حَالُكَ الْيَوْمَ؟",
+            contPromptAz = "Ərəbcə necə olduğunu cavabla.",
+            samples = listOf("أَنَا بِخَيْرٍ، شُكْرًا جَزِيلًا.")
+        ),
+        scene(
+            id = "ar_scene_a1_cafe", lang = LearningLanguage.AR, cefr = CefrLevel.A1,
+            titleAz = "Kafedə qəhvə sifarişi", sourceTitle = "مَقْهَى بُلْبُل — 2",
+            type = SceneSourceType.REAL_DIALOGUE, speed = SceneSpeechSpeed.SLOW, complexity = 1,
+            topic = "cafe", grammarTags = listOf("polite_requests", "food"),
+            expressions = listOf("مِنْ فَضْلِكَ", "قَهْوَةٌ", "شُكْرًا"),
+            noteAz = "'مِنْ فَضْلِكَ' (zəhmət olmasa) qadına müraciətdə 'مِنْ فَضْلِكِ' olur.",
+            cues = listOf(
+                SceneSubtitleCue(0, 8, "ضيف", "شَايٌ بِالنَّعْنَاعِ وَكُوبُ مَاءٍ مِنْ فَضْلِكَ.", "Zəhmət olmasa nanəli çay və bir stəkan su.",
+                    mapOf(w("شَايٌ", "çay", "isim"), w("مَاءٍ", "su", "isim"))),
+                SceneSubtitleCue(8, 16, "نادل", "تَفَضَّلْ! أَيُّ شَيْءٍ آخَرَ؟", "Buyurun! Başqa bir şey?",
+                    mapOf(w("تَفَضَّلْ", "buyurun", "fel")))
+            ),
+            questionAz = "Qonaq nə sifariş edir?",
+            options = listOf("Nanəli çay və su", "Qəhvə və tort", "Şorba", "Süd"), correct = "Nanəli çay və su",
+            contLine = "هَلْ تُرِيدُ سُكَّرًا مَعَ الشَّايِ؟",
+            contPromptAz = "Şəkərli və ya şəkərsiz olduğunu yaz.",
+            samples = listOf("لَا، بِدُونِ سُكَّرٍ مِنْ فَضْلِكَ.")
+        ),
+        scene(
+            id = "ar_scene_b1_work", lang = LearningLanguage.AR, cefr = CefrLevel.B1,
+            titleAz = "Layihə və komanda işi", sourceTitle = "فَرِيقُ الْعَمَلِ — B1",
+            type = SceneSourceType.REAL_DIALOGUE, speed = SceneSpeechSpeed.MEDIUM, complexity = 3,
+            topic = "career", grammarTags = listOf("past_tense", "idafa"),
+            expressions = listOf("مَشْرُوعٌ", "فَرِيقٌ", "مَوْعِدٌ", "قَرَارٌ"),
+            noteAz = "İzafə birləşməsində (فَرِيقُ الْعَمَلِ) ilk sözə 'الـ' qoşulmur.",
+            cues = listOf(
+                SceneSubtitleCue(0, 10, "ليلى", "أَنْجَزْنَا الْمَشْرُوعَ قَبْلَ الْمَوْعِدِ بِيَوْمٍ وَاحِدٍ.", "Layihəni müddətdən bir gün əvvəl bitirdik.",
+                    mapOf(w("الْمَشْرُوعَ", "layihəni", "isim"), w("الْمَوْعِدِ", "müddət", "isim")))
+            ),
+            questionAz = "Layihə nə vaxt tamamlanıb?",
+            options = listOf("Müddətdən bir gün əvvəl", "Bir ay gec", "Sabah", "Ləğv edilib"), correct = "Müddətdən bir gün əvvəl",
+            contLine = "مَا هِيَ الْخُطْوَةُ التَّالِيَةُ؟",
+            contPromptAz = "Növbəti addımı ərəbcə ifadə et.",
+            samples = listOf("سَنُرَاجِعُ النَّتَائِجَ مَعَ الْفَرِيقِ غَدًا.")
+        ),
+        scene(
+            id = "ar_scene_b2_tech", lang = LearningLanguage.AR, cefr = CefrLevel.B2,
+            titleAz = "Texnologiya və təhlükəsizlik", sourceTitle = "حِوَارٌ تِقْنِيٌّ — B2",
+            type = SceneSourceType.REAL_DIALOGUE, speed = SceneSpeechSpeed.MEDIUM, complexity = 4,
+            topic = "technology", grammarTags = listOf("future", "relative_pronouns"),
+            expressions = listOf("تِقْنِيَةٌ", "خُصُوصِيَّةٌ", "مَسْؤُولِيَّةٌ"),
+            noteAz = "'الَّذِي' kişi, 'الَّتِي' qadın cinsi nisbi əvəzliyidir.",
+            cues = listOf(
+                SceneSubtitleCue(0, 10, "كريم", "التِّقْنِيَةُ تُسَهِّلُ حَيَاتَنَا، لَكِنَّ خُصُوصِيَّةَ الْمَعْلُومَاتِ مَسْؤُولِيَّةٌ مُشْتَرَكَةٌ.", "Texnologiya həyatımızı asanlaşdırır, lakin məlumat məxfiliyi ortaq məsuliyyətdir.",
+                    mapOf(w("خُصُوصِيَّةَ", "məxfilik", "isim"), w("مَسْؤُولِيَّةٌ", "məsuliyyət", "isim")))
+            ),
+            questionAz = "Kərim nəyi ortaq məsuliyyət adlandırır?",
+            options = listOf("Məlumat məxfiliyini", "Oyunları", "Reklamı", "Tələskənliyi"), correct = "Məlumat məxfiliyini",
+            contLine = "كَيْفَ نَحْمِي بَيَانَاتِنَا؟",
+            contPromptAz = "Ərəbcə bir təklif yaz.",
+            samples = listOf("يَجِبُ اسْتِخْدَامُ كَلِمَاتِ مُرُورٍ قَوِيَّةٍ.")
+        ),
+        scene(
+            id = "ar_scene_c1_rhetoric", lang = LearningLanguage.AR, cefr = CefrLevel.C1,
+            titleAz = "Akademik obyektivlik", sourceTitle = "نَدْوَةٌ عِلْمِيَّةٌ — C1",
+            type = SceneSourceType.REAL_DIALOGUE, speed = SceneSpeechSpeed.NATIVE, complexity = 5,
+            topic = "academic_rhetoric", grammarTags = listOf("verb_forms", "passive"),
+            expressions = listOf("مَوْضُوعِيَّةٌ", "دَلِيلٌ", "اِسْتِنْتَاجٌ"),
+            noteAz = "C1 mətnlərində məchul növ (نُشِرَ، كُتِبَ) geniş istifadə olunur.",
+            cues = listOf(
+                SceneSubtitleCue(0, 11, "دكتور", "لَا يُمَكِّنُ بِنَاءُ اسْتِنْتَاجٍ سَلِيمٍ دُونَ دَلِيلٍ وَمَوْضُوعِيَّةٍ.", "Dəlil və obyektivlik olmadan düzgün nəticə qurmaq mümkün deyil.",
+                    mapOf(w("دَلِيلٍ", "dəlil", "isim"), w("مَوْضُوعِيَّةٍ", "obyektivlik", "isim")))
+            ),
+            questionAz = "Düzgün nəticə üçün nə vacibdir?",
+            options = listOf("Dəlil və obyektivlik", "Təsadüf", "Tələskənlik", "Təkrar"), correct = "Dəlil və obyektivlik",
+            contLine = "مَا أَهَمُّ شَرْطٍ فِي الْبَحْثِ الْعِلْمِيِّ؟",
+            contPromptAz = "Elmi tədqiqat şərtini ərəbcə yaz.",
+            samples = listOf("الدِّقَّةُ فِي التَّحْلِيلِ وَمِصْدَاقِيَّةُ الْمَصَادِرِ.")
+        ),
+        scene(
+            id = "ar_scene_c2_style", lang = LearningLanguage.AR, cefr = CefrLevel.C2,
+            titleAz = "Bəlağət və yığcamlıq", sourceTitle = "فَنُّ الْبَلَاغَةِ — C2",
+            type = SceneSourceType.REAL_DIALOGUE, speed = SceneSpeechSpeed.NATIVE, complexity = 5,
+            topic = "rhetoric", grammarTags = listOf("rhetoric", "conditional"),
+            expressions = listOf("بَلَاغَةٌ", "إِيجَازٌ", "بَصِيرَةٌ"),
+            noteAz = "Klassik prinsip: 'الْبَلَاغَةُ فِي الْإِيجَازِ' — Bəlağət yığcamlıqdadır.",
+            cues = listOf(
+                SceneSubtitleCue(0, 11, "أديب", "لَوْ كَانَ الْكَلَامُ كَثِيرًا لَفَقَدَ بَرِيقَهُ؛ الْبَلَاغَةُ فِي الْإِيجَازِ.", "Söz çox olsaydı parlaqlığını itirərdi; bəlağət yığcamlıqdadır.",
+                    mapOf(w("الْبَلَاغَةُ", "bəlağət", "isim"), w("الْإِيجَازِ", "yığcamlıq", "isim")))
+            ),
+            questionAz = "Ədəbi prinsipə görə bəlağət nədədir?",
+            options = listOf("Yığcamlıqda", "Uzunçuluqda", "Qarışıqlıqda", "Yüksək səsdə"), correct = "Yığcamlıqda",
+            contLine = "كَيْفَ تَتَجَلَّى فَصَاحَةُ الْكَاتِبِ؟",
+            contPromptAz = "C2 səviyyəsində qısa cavab yaz.",
+            samples = listOf("فِي دِقَّةِ الدَّلَالَةِ وَتَنَاسُقِ الْعِبَارَاتِ.")
+        )
+    )
 }

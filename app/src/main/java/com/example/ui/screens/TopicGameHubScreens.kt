@@ -88,6 +88,8 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.RecordVoiceOver
 import com.example.core.AudioSpeechManager
+import com.example.ui.components.WordIllustrationCard
+import com.example.ui.components.WordVisualCatalog
 import com.example.core.PronunciationResult
 import com.example.data.content.CurriculumLesson
 import com.example.data.content.ExerciseItem
@@ -640,49 +642,29 @@ fun SleekVocabFlashcardOverlay(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // Visual Topic Card (clean real gradient + icon/emoji art + next chevron)
+                // Visual Word Illustration Card (mirrors Alphabet Letter Study card style)
+                val wordEmoji = remember(item.id, item.targetText, item.translationAz) {
+                    WordVisualCatalog.emojiForWord(
+                        targetText = item.targetText,
+                        translation = "${item.translationAz} ${item.translationEn}",
+                        topic = item.topic,
+                        fallbackEmoji = session.topicMeta.emoji
+                    )
+                }
                 Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(220.dp)
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(
-                            Brush.linearGradient(
-                                colors = listOf(
-                                    session.topicMeta.cardColor,
-                                    session.topicMeta.cardColor.copy(alpha = 0.72f)
-                                )
-                            )
-                        )
-                        .clickable { audioManager.speak(item.targetText, learningLanguage, 0.95f) }
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Surface(
-                        color = Color.White.copy(alpha = 0.88f),
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.align(Alignment.TopStart).padding(14.dp)
-                    ) {
-                        Text(
-                            text = item.cefrLevel,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = TopicInkDark,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                        )
-                    }
-
-                    Column(
-                        modifier = Modifier.align(Alignment.Center),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(text = session.topicMeta.emoji, fontSize = 68.sp)
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = session.topicMeta.title(uiLanguage),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = TopicInkDark
-                        )
-                    }
+                    WordIllustrationCard(
+                        emoji = wordEmoji,
+                        accentColor = session.topicMeta.cardColor,
+                        badgeText = item.cefrLevel,
+                        caption = session.topicMeta.title(uiLanguage),
+                        cardSize = 212.dp,
+                        emojiSize = 96.sp,
+                        onClick = { audioManager.speak(item.targetText, learningLanguage, 1.0f) },
+                        modifier = Modifier.testTag("flashcard_word_illustration")
+                    )
 
                     if (currentIndex < items.lastIndex) {
                         IconButton(
@@ -1147,7 +1129,7 @@ object TopicExerciseBuilder {
                         itemId = item.id,
                         promptMap = UiLanguage.entries.associateWith { UiLocalizer.promptChooseWord(item.translation(it), it) },
                         targetText = locTrans,
-                        audioText = item.targetText,
+                        audioText = "",
                         options = opts,
                         correctAnswer = item.targetText,
                         explanationMap = UiLanguage.entries.associateWith { "${item.targetText} — ${item.translation(it)}" },

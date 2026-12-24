@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.HistoryEdu
 import androidx.compose.material.icons.filled.Lightbulb
@@ -135,14 +136,26 @@ fun PracticeTabScreen(
     audioManager: AudioSpeechManager,
     aiViewModel: PracticeAiViewModel,
     onLaunchQuiz: (mode: String, cefr: CefrLevel, title: String) -> Unit,
+    onLaunchSentenceGame: (SentenceGameMode, CefrLevel) -> Unit = { _, _ -> },
     onShowToast: (String) -> Unit
 ) {
     var subTab by remember { mutableIntStateOf(0) }
 
+    val gamesTabLabel = when (uiLanguage) {
+        UiLanguage.AZ, UiLanguage.TR -> "Oyunlar"
+        UiLanguage.EN -> "Games"
+        UiLanguage.RU -> "Игры"
+        UiLanguage.DE -> "Spiele"
+        UiLanguage.FR -> "Jeux"
+        UiLanguage.ES -> "Juegos"
+        UiLanguage.IT -> "Giochi"
+    }
+
     val tabs = listOf(
         PracticeTabSpec(strings.quizzesTitle, Icons.Default.Quiz, FlameOrange),
         PracticeTabSpec(strings.speakingSection, Icons.Default.Mic, SkyAzure),
-        PracticeTabSpec(strings.aiDialogueSection, Icons.Default.Forum, RoyalPurple)
+        PracticeTabSpec(strings.aiDialogueSection, Icons.Default.Forum, RoyalPurple),
+        PracticeTabSpec(gamesTabLabel, Icons.Default.Extension, EmeraldPrimary)
     )
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -163,6 +176,7 @@ fun PracticeTabScreen(
                     text = {
                         Text(
                             text = spec.label,
+                            style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -177,7 +191,13 @@ fun PracticeTabScreen(
         when (subTab) {
             0 -> QuizzesHubView(strings, learningLanguage, progress, openMistakes.size, onLaunchQuiz, onShowToast)
             1 -> SpeakingPracticeView(strings, uiLanguage, learningLanguage, audioManager, aiViewModel)
-            else -> AiRoleplayChatView(strings, uiLanguage, learningLanguage, audioManager, aiViewModel)
+            2 -> AiRoleplayChatView(strings, uiLanguage, learningLanguage, audioManager, aiViewModel)
+            else -> SentenceGamesHubView(
+                uiLanguage = uiLanguage,
+                learningLanguage = learningLanguage,
+                defaultCefr = CefrLevel.fromCode(progress.currentLevel),
+                onLaunchGame = onLaunchSentenceGame
+            )
         }
     }
 }
@@ -524,6 +544,16 @@ private fun SpeakingPracticeView(
                 "Μελετάω ελληνικά κάθε πρωί με χαρά.",
                 "Η καθημερινή εξάσκηση χτίζει αυτοπεποίθηση στην ομιλία."
             )
+            LearningLanguage.FR -> listOf(
+                "Excusez-moi, pourriez-vous m'indiquer la gare la plus proche ?",
+                "J'étudie le français chaque matin avec beaucoup de plaisir.",
+                "Une pratique régulière renforce la confiance à l'oral."
+            )
+            LearningLanguage.AR -> listOf(
+                "عَفْوًا، هَلْ يُمْكِنُكَ مُسَاعَدَتِي فِي الْعُثُورِ عَلَى أَقْرَبِ مَحَطَّةِ قِطَارٍ؟",
+                "أَتَعَلَّمُ اللُّغَةَ الْعَرَبِيَّةَ كُلَّ صَبَاحٍ بِشَغَفٍ.",
+                "التَّدْرِيبُ الْمُسْتَمِرُّ يَبْنِي الثِّقَةَ فِي الْمُحَادَثَةِ."
+            )
         }
     }
     var phraseIdx by remember(learningLanguage) { mutableIntStateOf(0) }
@@ -587,6 +617,8 @@ private fun SpeakingPracticeView(
                                 LearningLanguage.ES -> "🇪🇸"
                                 LearningLanguage.IT -> "🇮🇹"
                                 LearningLanguage.EL -> "🇬🇷"
+                                LearningLanguage.FR -> "🇫🇷"
+                                LearningLanguage.AR -> "🇸🇦"
                             }
                             Text(
                                 text = "$langFlag ${learningLanguage.displayName(uiLanguage)} • ${displayIdx + 1}/${phrases.size}",
@@ -631,7 +663,16 @@ private fun SpeakingPracticeView(
                     Text(
                         text = when (audioStatus.activeSource) {
                             AudioSourceKind.EDGE_TTS_LIVE, AudioSourceKind.EDGE_TTS_CACHE -> "Neural Edge TTS"
-                            AudioSourceKind.DEVICE_TTS -> "Cihaz TTS"
+                            AudioSourceKind.DEVICE_TTS -> when (uiLanguage) {
+                                UiLanguage.AZ -> "Cihaz TTS"
+                                UiLanguage.EN -> "Device TTS"
+                                UiLanguage.RU -> "TTS устройства"
+                                UiLanguage.DE -> "Geräte-TTS"
+                                UiLanguage.TR -> "Cihaz TTS"
+                                UiLanguage.FR -> "TTS de l'appareil"
+                                UiLanguage.ES -> "TTS del dispositivo"
+                                UiLanguage.IT -> "TTS del dispositivo"
+                            }
                             AudioSourceKind.LOCAL_ASSET -> "MP3 Audio"
                             else -> "Edge Neural TTS"
                         },
@@ -873,7 +914,16 @@ private fun AiRoleplayChatView(
                                 )
                                 Spacer(Modifier.height(4.dp))
                                 Text(
-                                    text = "Yuxarıdakı ssenarilərdən birini seçib BÜLBÜL AI ilə canlı söhbətə başla!",
+                                    text = when (uiLanguage) {
+                                        UiLanguage.AZ -> "Yuxarıdakı ssenarilərdən birini seçib BÜLBÜL AI ilə canlı söhbətə başla!"
+                                        UiLanguage.EN -> "Choose one of the scenarios above to start a live chat with BÜLBÜL AI!"
+                                        UiLanguage.RU -> "Выберите один из сценариев выше, чтобы начать диалог с BÜLBÜL AI!"
+                                        UiLanguage.DE -> "Wähle oben ein Szenario aus, um einen Live-Chat mit BÜLBÜL AI zu starten!"
+                                        UiLanguage.TR -> "Yukarıdaki senaryolardan birini seçip BÜLBÜL AI ile canlı sohbete başla!"
+                                        UiLanguage.FR -> "Choisis un scénario ci-dessus pour démarrer une discussion avec BÜLBÜL AI !"
+                                        UiLanguage.ES -> "¡Elige un escenario arriba para iniciar una charla con BÜLBÜL AI!"
+                                        UiLanguage.IT -> "Scegli uno scenario sopra per iniziare una chat con BÜLBÜL AI!"
+                                    },
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )

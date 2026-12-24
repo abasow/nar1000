@@ -239,6 +239,104 @@ internal object ExtraLanguagesMediaData {
             )
         )
 
+        LearningLanguage.FR -> listOf(
+            VideoLessonItem("fr_vid_a1_greet", lang, CefrLevel.A1, "Salutations et Prononciation", "", "Greetings",
+                listOf(
+                    cue(0, "Bonjour ! Je m'appelle Claire, enchantée.", "Salam! Mənim adım Klerdir, şadam.", "Hello! My name is Claire, nice to meet you.", "Привет! Меня зовут Клэр, приятно познакомиться.", "Hallo! Ich heiße Claire, freut mich."),
+                    cue(5, "Comment allez-vous aujourd'hui ?", "Bu gün necəsiniz?", "How are you today?", "Как у вас сегодня дела?", "Wie geht es Ihnen heute?")
+                ),
+                listOf(PronunciationFocusItem("Bonjour", "/bɔ̃.ʒuʁ/", "'on' burun saiti /ɔ̃/ kimi səslənir.", "Pronounce 'on' as a nasal vowel /ɔ̃/.", "Произносите 'on' как носовой гласный /ɔ̃/.", "'on' als Nasalvokal /ɔ̃/ aussprechen.")),
+                listOf(mcQuiz("frvq_1", "fr_vid_a1_greet", CefrLevel.A1, "greetings",
+                    "Danışanın adı nədir?", "What is the speaker's name?", "Как зовут говорящую?", "Wie heißt die Sprecherin?",
+                    "Claire", "Je m'appelle Claire", listOf("Claire", "Marie", "Sophie", "Paul"), "'Je m'appelle Claire' deyilir.", "Audio says 'Je m'appelle Claire'."))
+            ),
+            VideoLessonItem("fr_vid_a2_cafe", lang, CefrLevel.A2, "Commander au Café", "", "Food & Cafe",
+                listOf(
+                    cue(0, "Je voudrais un café et un croissant, s'il vous plaît.", "Zəhmət olmasa bir qəhvə və bir kruasan istərdim.", "I would like a coffee and a croissant, please.", "Я хотел бы кофе и круассан, пожалуйста.", "Ich hätte gern einen Kaffee und ein Croissant, bitte.")
+                ),
+                listOf(PronunciationFocusItem("s'il vous plaît", "/sil vu plɛ/", "Sözlər axıcı birləşərək tələffüz olunur, sondakı 't' oxunmur.", "Link smoothly; final 't' is silent.", "Связывайте плавно; конечная 't' немая.", "Flüssig verbinden; 't' am Ende stumm.")),
+                listOf(mcQuiz("frvq_2", "fr_vid_a2_cafe", CefrLevel.A2, "food",
+                    "Müştəri nə sifariş edir?", "What does the guest order?", "Что заказывает гость?", "Was bestellt der Gast?",
+                    "Un café et un croissant", "un café et un croissant", listOf("Un café et un croissant", "Un thé", "Une soupe", "De l'eau"), "Qəhvə və kruasan sifariş edir.", "Coffee and croissant."))
+            ),
+            VideoLessonItem("fr_vid_b1_work", lang, CefrLevel.B1, "Entretien d'Embauche", "", "Career & Work",
+                listOf(cue(0, "J'ai travaillé avec une équipe internationale pendant trois ans.", "Üç il beynəlxalq komanda ilə işləmişəm.", "I worked with an international team for three years.", "Я три года работал в международной команде.", "Ich habe drei Jahre in einem internationalen Team gearbeitet.")),
+                emptyList(),
+                listOf(mcQuiz("frvq_3", "fr_vid_b1_work", CefrLevel.B1, "career",
+                    "Neçə il beynəlxalq komanda ilə işləyib?", "How many years?", "Сколько лет?", "Wie viele Jahre?",
+                    "Trois ans", "pendant trois ans", listOf("Trois ans", "Un an", "Dix ans", "Six mois"), "'trois ans' = üç il.", "Three years."))
+            ),
+            VideoLessonItem("fr_vid_b2_tech", lang, CefrLevel.B2, "Technologie et Apprentissage", "", "Technology",
+                listOf(cue(0, "La régularité permet de renforcer durablement la mémoire.", "Müntəzəmlik yaddaşı uzun müddət gücləndirir.", "Consistency strengthens memory long-term.", "Регулярность надолго укрепляет память.", "Regelmäßigkeit stärkt das Gedächtnis.")),
+                emptyList(),
+                listOf(mcQuiz("frvq_4", "fr_vid_b2_tech", CefrLevel.B2, "technology",
+                    "Yaddaşı nə gücləndirir?", "What strengthens memory?", "Что укрепляет память?", "Was stärkt das Gedächtnis?",
+                    "La régularité", "La régularité", listOf("La régularité", "La fatigue", "La précipitation", "Le hasard"), "Müntəzəmlik.", "Consistency."))
+            ),
+            VideoLessonItem("fr_vid_c1_media", lang, CefrLevel.C1, "Argumentation Académique", "", "Academic Style",
+                listOf(cue(0, "La clarté des preuves renforce immédiatement la crédibilité du débat.", "Dəlillərin aydınlığı müzakirənin etibarlılığını dərhal artırır.", "Clear evidence immediately reinforces debate credibility.", "Ясность аргументов усиливает доверие к дискуссии.", "Klare Belege stärken die Glaubwürdigkeit.")),
+                emptyList(),
+                listOf(mcQuiz("frvq_5", "fr_vid_c1_media", CefrLevel.C1, "academic",
+                    "Müzakirənin etibarlılığını nə artırır?", "What boosts credibility?", "Что усиливает доверие?", "Was stärkt Glaubwürdigkeit?",
+                    "La clarté des preuves", "clarté des preuves", listOf("La clarté des preuves", "Le bruit", "L'hésitation", "La répétition"), "Dəlillərin aydınlığı.", "Clear evidence."))
+            ),
+            VideoLessonItem("fr_vid_c2_style", lang, CefrLevel.C2, "Éloquence et Nuances", "", "Rhetoric",
+                listOf(cue(0, "L'élégance du style réside dans la justesse précise du mot choisi.", "Üslubun zərifliyi seçilmiş sözün dəqiqliyindədir.", "Elegance of style lies in choosing the exact right word.", "Изящество стиля — в точности выбранного слова.", "Stilistische Eleganz liegt in der Wortgenauigkeit.")),
+                emptyList(),
+                listOf(mcQuiz("frvq_6", "fr_vid_c2_style", CefrLevel.C2, "rhetoric",
+                    "Üslubun zərifliyi nədədir?", "Where does elegance lie?", "В чём изящество стиля?", "Worin liegt Eleganz?",
+                    "La justesse du mot", "justesse précise du mot", listOf("La justesse du mot", "La longueur", "La confusion", "Le volume"), "Sözün dəqiqliyində.", "Precision of the word."))
+            )
+        )
+
+        LearningLanguage.AR -> listOf(
+            VideoLessonItem("ar_vid_a1_greet", lang, CefrLevel.A1, "التَّحِيَّةُ وَالنُّطْقُ", "", "Greetings",
+                listOf(
+                    cue(0, "السَّلَامُ عَلَيْكُمْ! اِسْمِي سَامِي، أَهْلًا وَسَهْلًا.", "Salam! Mənim adım Samidir, xoş gəlmisiniz.", "Hello! My name is Sami, welcome.", "Здравствуйте! Меня зовут Сами, добро пожаловать.", "Hallo! Ich heiße Sami, willkommen."),
+                    cue(5, "كَيْفَ حَالُكَ الْيَوْمَ؟ أَنَا بِخَيْرٍ شُكْرًا.", "Bu gün necəsən? Yaxşıyam, təşəkkür edirəm.", "How are you today? I am fine, thanks.", "Как дела сегодня? Я в порядке, спасибо.", "Wie geht es dir heute? Mir geht es gut, danke.")
+                ),
+                listOf(PronunciationFocusItem("السَّلَامُ", "/as.sa.ˈlaː.mu/", "س günəş hərfidir, buna görə 'ل' oxunmur və 's' qoşa tələffüz olunur.", "Because س is a sun letter, assimilate ل and double s.", "س — солнечная буква, ل ассимилируется.", "س ist ein Sonnenbuchstabe, ل wird assimiliert.")),
+                listOf(mcQuiz("arvq_1", "ar_vid_a1_greet", CefrLevel.A1, "greetings",
+                    "Danışanın adı nədir?", "What is the speaker's name?", "Как зовут говорящего?", "Wie heißt der Sprecher?",
+                    "سَامِي", "اِسْمِي سَامِي", listOf("سَامِي", "عَلِي", "خَالِد", "عُمَر"), "'اِسْمِي سَامِي' deyilir.", "Audio says Sami."))
+            ),
+            VideoLessonItem("ar_vid_a2_cafe", lang, CefrLevel.A2, "فِي الْمَقْهَى", "", "Food & Cafe",
+                listOf(cue(0, "أُرِيدُ قَهْوَةً عَرَبِيَّةً وَكُوبَ مَاءٍ مِنْ فَضْلِكَ.", "Zəhmət olmasa ərəb qəhvəsi və bir stəkan su istəyirəm.", "I would like Arabic coffee and a glass of water, please.", "Я хочу арабский кофе и стакан воды, пожалуйста.", "Ich möchte arabischen Kaffee und ein Glas Wasser, bitte.")),
+                emptyList(),
+                listOf(mcQuiz("arvq_2", "ar_vid_a2_cafe", CefrLevel.A2, "food",
+                    "Müştəri nə istəyir?", "What does the guest want?", "Что хочет гость?", "Was möchte der Gast?",
+                    "قَهْوَةً وَمَاءً", "قَهْوَةً عَرَبِيَّةً وَكُوبَ مَاءٍ", listOf("قَهْوَةً وَمَاءً", "شَايً", "حَلِيبً", "عَصِيرً"), "Qəhvə və su.", "Coffee and water."))
+            ),
+            VideoLessonItem("ar_vid_b1_work", lang, CefrLevel.B1, "مُقَابَلَةُ الْعَمَلِ", "", "Career & Work",
+                listOf(cue(0, "أَنْجَزْنَا الْمَشْرُوعَ قَبْلَ الْمَوْعِدِ مَعَ فَرِيقٍ مُتَعَاوِنٍ.", "Əməkdaşlıq edən komanda ilə layihəni vaxtından əvvəl tamamladıq.", "We finished the project ahead of schedule with a collaborative team.", "Мы завершили проект раньше срока с дружной командой.", "Wir haben das Projekt vorzeitig im Team abgeschlossen.")),
+                emptyList(),
+                listOf(mcQuiz("arvq_3", "ar_vid_b1_work", CefrLevel.B1, "career",
+                    "Layihə nə vaxt tamamlanıb?", "When was the project finished?", "Когда завершён проект?", "Wann war das Projekt fertig?",
+                    "قَبْلَ الْمَوْعِدِ", "قَبْلَ الْمَوْعِدِ", listOf("قَبْلَ الْمَوْعِدِ", "غَدًا", "بَعْدَ شَهْرٍ", "أَمْسِ"), "Vaxtından əvvəl.", "Ahead of schedule."))
+            ),
+            VideoLessonItem("ar_vid_b2_tech", lang, CefrLevel.B2, "التِّقْنِيَةُ وَالتَّعَلُّمُ", "", "Technology",
+                listOf(cue(0, "تُسَاعِدُ الْمُرَاجَعَةُ الْمُسْتَمِرَّةُ عَلَى تَثْبِيتِ الْمَعْلُومَاتِ.", "Davamlı təkrar məlumatların möhkəmlənməsinə kömək edir.", "Continuous review helps retain information.", "Постоянное повторение закрепляет знания.", "Ständiges Wiederholen festigt Wissen.")),
+                emptyList(),
+                listOf(mcQuiz("arvq_4", "ar_vid_b2_tech", CefrLevel.B2, "technology",
+                    "Məlumatların möhkəmlənməsinə nə kömək edir?", "What helps retention?", "Что помогает запоминанию?", "Was hilft beim Behalten?",
+                    "الْمُرَاجَعَةُ الْمُسْتَمِرَّةُ", "الْمُرَاجَعَةُ الْمُسْتَمِرَّةُ", listOf("الْمُرَاجَعَةُ الْمُسْتَمِرَّةُ", "التَّوَقُّفُ", "الْعَجَلَةُ", "النِّسْيَانُ"), "Davamlı təkrar.", "Continuous review."))
+            ),
+            VideoLessonItem("ar_vid_c1_media", lang, CefrLevel.C1, "الْبَحْثُ وَالْأَدِلَّةُ", "", "Academic Style",
+                listOf(cue(0, "الْمَوْضُوعِيَّةُ وَالدَّلِيلُ الْقَاطِعُ أَسَاسُ النِّقَاشِ الْعِلْمِيِّ.", "Obyektivlik və qəti dəlil elmi müzakirənin əsasıdır.", "Objectivity and solid evidence form scientific debate.", "Объективность и доказательства — основа дискуссии.", "Objektivität und Beweise sind die Grundlage.")),
+                emptyList(),
+                listOf(mcQuiz("arvq_5", "ar_vid_c1_media", CefrLevel.C1, "academic",
+                    "Elmi müzakirənin əsası nədir?", "What anchors debate?", "Что является основой?", "Was ist die Grundlage?",
+                    "الْمَوْضُوعِيَّةُ وَالدَّلِيلُ", "الْمَوْضُوعِيَّةُ وَالدَّلِيلُ", listOf("الْمَوْضُوعِيَّةُ وَالدَّلِيلُ", "الصَّوْتُ الْعَالِي", "التَّخْمِينُ", "الْغُمُوضُ"), "Obyektivlik və dəlil.", "Objectivity and evidence."))
+            ),
+            VideoLessonItem("ar_vid_c2_style", lang, CefrLevel.C2, "الْبَلَاغَةُ وَالْإِيجَازُ", "", "Rhetoric",
+                listOf(cue(0, "الْبَلَاغَةُ فِي الْإِيجَازِ وَدِقَّةِ الدَّلَالَةِ.", "Bəlağət yığcamlıqda və məna çalarının dəqiqliyindədir.", "Eloquence lies in conciseness and semantic precision.", "Красноречие — в лаконичности и точности смысла.", "Eloquenz liegt in Prägnanz und Wortgenauigkeit.")),
+                emptyList(),
+                listOf(mcQuiz("arvq_6", "ar_vid_c2_style", CefrLevel.C2, "rhetoric",
+                    "Bəlağət nədədir?", "Where does eloquence lie?", "В чём красноречие?", "Worin liegt Eloquenz?",
+                    "الْإِيجَازُ", "فِي الْإِيجَازِ", listOf("الْإِيجَازُ", "التَّكْرَارُ", "الْإِطَالَةُ", "الْغُمُوضُ"), "Yığcamlıqda.", "Conciseness."))
+            )
+        )
+
         else -> emptyList()
     }
 
@@ -325,6 +423,48 @@ internal object ExtraLanguagesMediaData {
             ListeningLessonItem("el_l_c2_1", lang, CefrLevel.C2, "Ύφος και Λόγος",
                 "Η ακρίβεια της διατύπωσης αποκαλύπτει το βάθος της σκέψης.", "το βάθος της σκέψης",
                 mcQuiz("ell_c2_1", "el_l_c2_1", CefrLevel.C2, "rhetoric", "İfadə dəqiqliyi nəyi göstərir?", "What does precision reveal?", "Что раскрывает точность?", "Was zeigt Präzision?", "Το βάθος της σκέψης", "βάθος της σκέψης", listOf("Το βάθος της σκέψης", "Τη βιασύνη", "Τη σύγχυση", "Τον θόρυβο"), "Düşüncənin dərinliyini.", "Depth of thought."))
+        )
+
+        LearningLanguage.FR -> listOf(
+            ListeningLessonItem("fr_l_a1_1", lang, CefrLevel.A1, "Le Petit-Déjeuner",
+                "Bonjour ! Le matin, je prends un café et du pain frais.", "un café et du pain frais",
+                mcQuiz("frl_a1_1", "fr_l_a1_1", CefrLevel.A1, "food", "Səhər nə içir/yeyir?", "What in the morning?", "Что утром?", "Was morgens?", "Café et pain", "café et du pain frais", listOf("Café et pain", "Thé", "Soupe", "Glace"), "Qəhvə və təzə çörək.", "Coffee and fresh bread.")),
+            ListeningLessonItem("fr_l_a2_1", lang, CefrLevel.A2, "La Météo",
+                "Demain il fera beau et doux à Paris.", "il fera beau et doux",
+                mcQuiz("frl_a2_1", "fr_l_a2_1", CefrLevel.A2, "weather", "Sabah hava necə olacaq?", "Tomorrow's weather?", "Погода завтра?", "Wetter morgen?", "Beau et doux", "beau et doux", listOf("Beau et doux", "Pluvieux", "Froid", "Orageux"), "Gözəl və mülayim.", "Nice and mild.")),
+            ListeningLessonItem("fr_l_b1_1", lang, CefrLevel.B1, "Club de Lecture",
+                "Notre groupe se réunit chaque mardi à dix-huit heures.", "chaque mardi à dix-huit heures",
+                mcQuiz("frl_b1_1", "fr_l_b1_1", CefrLevel.B1, "hobbies", "Qrup nə vaxt görüşür?", "When does the club meet?", "Когда встреча?", "Wann Treffen?", "Mardi à 18h", "mardi à dix-huit heures", listOf("Mardi à 18h", "Lundi", "Vendredi", "Dimanche"), "Çərşənbə axşamı saat 18:00-da.", "Tuesdays at 6 PM.")),
+            ListeningLessonItem("fr_l_b2_1", lang, CefrLevel.B2, "Vie Urbaine",
+                "Les nouveaux parcs ont nettement amélioré la qualité de l'air.", "la qualité de l'air",
+                mcQuiz("frl_b2_1", "fr_l_b2_1", CefrLevel.B2, "environment", "Yeni parklar nəyi yaxşılaşdırıb?", "What improved?", "Что улучшилось?", "Was verbesserte sich?", "La qualité de l'air", "qualité de l'air", listOf("La qualité de l'air", "Le bruit", "Le trafic", "Les prix"), "Havanın keyfiyyətini.", "Air quality.")),
+            ListeningLessonItem("fr_l_c1_1", lang, CefrLevel.C1, "Énergie Durable",
+                "Les investissements dans les énergies propres progressent rapidement.", "énergies propres",
+                mcQuiz("frl_c1_1", "fr_l_c1_1", CefrLevel.C1, "science", "Sərmayələr nəyə yönəlir?", "Where are investments growing?", "Куда растут инвестиции?", "Wohin fließt Geld?", "Énergies propres", "énergies propres", listOf("Énergies propres", "Charbon", "Trafic", "Déchets"), "Təmiz enerjiyə.", "Clean energy.")),
+            ListeningLessonItem("fr_l_c2_1", lang, CefrLevel.C2, "Style et Précision",
+                "La nuance exacte donne toute sa force à une argumentation sobre.", "nuance exacte",
+                mcQuiz("frl_c2_1", "fr_l_c2_1", CefrLevel.C2, "rhetoric", "Təmkinli arqumentasiyaya güc verən nədir?", "What strengthens argument?", "Что усиливает аргумент?", "Was stärkt Argumente?", "La nuance exacte", "nuance exacte", listOf("La nuance exacte", "La répétition", "La hâte", "Le bruit"), "Dəqiq nüans.", "Exact nuance."))
+        )
+
+        LearningLanguage.AR -> listOf(
+            ListeningLessonItem("ar_l_a1_1", lang, CefrLevel.A1, "فِي الصَّبَاحِ",
+                "صَبَاحُ الْخَيْرِ! أَشْرَبُ الشَّايَ وَآكُلُ الْخُبْزَ وَالْجُبْنَ.", "أَشْرَبُ الشَّايَ وَآكُلُ الْخُبْزَ",
+                mcQuiz("arl_a1_1", "ar_l_a1_1", CefrLevel.A1, "food", "Səhər nə içir?", "What does he drink?", "Что пьёт?", "Was trinkt er?", "الشَّايُ", "أَشْرَبُ الشَّايَ", listOf("الشَّايُ", "الْحَلِيبُ", "الْمَاءُ", "الْعَصِيرُ"), "Çay içir.", "Tea.")),
+            ListeningLessonItem("ar_l_a2_1", lang, CefrLevel.A2, "حَالَةُ الطَّقْسِ",
+                "غَدًا سَيَكُونُ الطَّقْسُ مُشْمِسًا وَمُعْتَدِلًا.", "الطَّقْسُ مُشْمِسٌ وَمُعْتَدِلٌ",
+                mcQuiz("arl_a2_1", "ar_l_a2_1", CefrLevel.A2, "weather", "Sabah hava necə olacaq?", "Tomorrow's weather?", "Погода завтра?", "Wetter morgen?", "مُشْمِسٌ وَمُعْتَدِلٌ", "مُشْمِسًا وَمُعْتَدِلًا", listOf("مُشْمِسٌ وَمُعْتَدِلٌ", "مُمْطِرٌ", "بَارِدٌ", "عَاصِفٌ"), "Günəşli və mülayim.", "Sunny and mild.")),
+            ListeningLessonItem("ar_l_b1_1", lang, CefrLevel.B1, "نَادِي الْقِرَاءَةِ",
+                "يَجْتَمِعُ النَّادِي كُلَّ يَوْمِ خَمِيسٍ السَّاعَةَ السَّادِسَةَ.", "كُلَّ يَوْمِ خَمِيسٍ",
+                mcQuiz("arl_b1_1", "ar_l_b1_1", CefrLevel.B1, "education", "Klub nə vaxt toplanır?", "When does it meet?", "Когда встреча?", "Wann Treffen?", "يَوْمُ الْخَمِيسِ", "يَوْمِ خَمِيسٍ", listOf("يَوْمُ الْخَمِيسِ", "يَوْمُ الْإِثْنَيْنِ", "يَوْمُ الْأَحَدِ", "يَوْمُ الثُّلَاثَاءِ"), "Cümə axşamı.", "Thursday.")),
+            ListeningLessonItem("ar_l_b2_1", lang, CefrLevel.B2, "الْمَدِينَةُ الْخَضْرَاءُ",
+                "سَاهَمَتِ الْحَدَائِقُ الْجَدِيدَةُ فِي تَحْسِينِ جَوْدَةِ الْهَوَاءِ.", "تَحْسِينُ جَوْدَةِ الْهَوَاءِ",
+                mcQuiz("arl_b2_1", "ar_l_b2_1", CefrLevel.B2, "environment", "Yeni parklar nəyi yaxşılaşdırıb?", "What improved?", "Что улучшилось?", "Was verbesserte sich?", "جَوْدَةُ الْهَوَاءِ", "جَوْدَةِ الْهَوَاءِ", listOf("جَوْدَةُ الْهَوَاءِ", "الِازْدِحَامُ", "الْأَسْعَارُ", "الضَّوْضَاءُ"), "Havanın keyfiyyətini.", "Air quality.")),
+            ListeningLessonItem("ar_l_c1_1", lang, CefrLevel.C1, "الطَّاقَةُ الْمُسْتَدَامَةُ",
+                "شَهِدَتِ الطَّاقَةُ الْمُتَجَدِّدَةُ نُمُوًّا مَلْحُوظًا هَذَا الْعَامَ.", "نُمُوًّا مَلْحُوظًا",
+                mcQuiz("arl_c1_1", "ar_l_c1_1", CefrLevel.C1, "science", "Bərpaolunan enerji nə qeydə alıb?", "What happened?", "Что произошло?", "Was geschah?", "نُمُوٌّ مَلْحُوظٌ", "نُمُوًّا مَلْحُوظًا", listOf("نُمُوٌّ مَلْحُوظٌ", "تَرَاجُعٌ", "تَوَقُّفٌ", "رُكُودٌ"), "Nəzərəçarpan artım.", "Notable growth.")),
+            ListeningLessonItem("ar_l_c2_1", lang, CefrLevel.C2, "عُمْقُ الدَّلَالَةِ",
+                "دِقَّةُ الِاخْتِيَارِ اللُّغَوِيِّ تُبْرِزُ عُمْقَ الْفِكْرِ وَوُضُوحَهُ.", "عُمْقَ الْفِكْرِ وَوُضُوحَهُ",
+                mcQuiz("arl_c2_1", "ar_l_c2_1", CefrLevel.C2, "rhetoric", "Dəqiq dil seçimi nəyi önə çıxarır?", "What does word choice show?", "Что показывает точность?", "Was zeigt Wortwahl?", "عُمْقُ الْفِكْرِ", "عُمْقَ الْفِكْرِ", listOf("عُمْقُ الْفِكْرِ", "التَّكَلُّفُ", "الْعَجَلَةُ", "الْغُمُوضُ"), "Fikrin dərinliyini.", "Depth of thought."))
         )
 
         else -> emptyList()

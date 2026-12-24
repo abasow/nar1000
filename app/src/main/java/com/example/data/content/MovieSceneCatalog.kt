@@ -80,6 +80,8 @@ object MovieSceneCatalog {
         LearningLanguage.ES -> ExtraLanguagesScenesData.spanishScenes
         LearningLanguage.IT -> ExtraLanguagesScenesData.italianScenes
         LearningLanguage.EL -> ExtraLanguagesScenesData.greekScenes
+        LearningLanguage.FR -> ExtraLanguagesScenesData.frenchScenes
+        LearningLanguage.AR -> ExtraLanguagesScenesData.arabicScenes
     }
 
     fun findById(sceneId: String): MovieSceneItem? =
@@ -87,7 +89,9 @@ object MovieSceneCatalog {
             ExtraLanguagesScenesData.turkishScenes +
             ExtraLanguagesScenesData.spanishScenes +
             ExtraLanguagesScenesData.italianScenes +
-            ExtraLanguagesScenesData.greekScenes)
+            ExtraLanguagesScenesData.greekScenes +
+            ExtraLanguagesScenesData.frenchScenes +
+            ExtraLanguagesScenesData.arabicScenes)
             .firstOrNull { it.id == sceneId }
 
     private val englishScenes: List<MovieSceneItem> = listOf(

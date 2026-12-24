@@ -110,7 +110,9 @@ object GrammarAndMediaCatalog {
                 LearningLanguage.TR to "Bülbül Kafe'ye hoş geldiniz! Bugün ne sipariş etmek istersiniz?",
                 LearningLanguage.ES to "¡Bienvenido al Café Bülbül! ¿Qué le gustaría pedir hoy?",
                 LearningLanguage.IT to "Benvenuto al Caffè Bülbül! Cosa desidera ordinare oggi?",
-                LearningLanguage.EL to "Καλώς ήρθατε στο Καφέ Bülbül! Τι θα θέλατε να παραγγείλετε σήμερα;"
+                LearningLanguage.EL to "Καλώς ήρθατε στο Καφέ Bülbül! Τι θα θέλατε να παραγγείλετε σήμερα;",
+                LearningLanguage.FR to "Bienvenue au Café Bülbül ! Que souhaitez-vous commander aujourd'hui ?",
+                LearningLanguage.AR to "أَهْلًا وَسَهْلًا بِكَ فِي مَقْهَى بُلْبُل! مَاذَا تُرِيدُ أَنْ تَطْلُبَ الْيَوْمَ؟"
             ),
             level = CefrLevel.A1
         ),
@@ -124,7 +126,9 @@ object GrammarAndMediaCatalog {
                 LearningLanguage.TR to "Katıldığınız için teşekkürler! Deneyiminizden ve güçlü yönlerinizden kısaca bahseder misiniz?",
                 LearningLanguage.ES to "¡Gracias por acompañarnos! ¿Podría presentar brevemente su experiencia y fortalezas?",
                 LearningLanguage.IT to "Grazie per essere qui! Può presentare brevemente la sua esperienza e i suoi punti di forza?",
-                LearningLanguage.EL to "Ευχαριστούμε που είστε εδώ! Μπορείτε να μας πείτε λίγα λόγια για την εμπειρία σας;"
+                LearningLanguage.EL to "Ευχαριστούμε που είστε εδώ! Μπορείτε να μας πείτε λίγα λόγια για την εμπειρία σας;",
+                LearningLanguage.FR to "Merci d'être parmi nous ! Pouvez-vous présenter brièvement votre expérience et vos points forts ?",
+                LearningLanguage.AR to "شُكْرًا لِحُضُورِكَ! هَلْ يُمْكِنُكَ التَّحَدُّثُ بِاخْتِصَارٍ عَنْ خِبْرَتِكَ وَنِقَاطِ قُوَّتِكَ؟"
             ),
             level = CefrLevel.B1
         ),
@@ -138,7 +142,9 @@ object GrammarAndMediaCatalog {
                 LearningLanguage.TR to "Merhaba! Pasaportunuzu ve biniş kartınızı görebilir miyim lütfen?",
                 LearningLanguage.ES to "¡Hola! ¿Puedo ver su pasaporte y tarjeta de embarque, por favor?",
                 LearningLanguage.IT to "Salve! Posso vedere il suo passaporto e la carta d'imbarco, per favore?",
-                LearningLanguage.EL to "Γεια σας! Μπορώ να δω το διαβατήριό σας και την κάρτα επιβίβασης, παρακαλώ;"
+                LearningLanguage.EL to "Γεια σας! Μπορώ να δω το διαβατήριό σας και την κάρτα επιβίβασης, παρακαλώ;",
+                LearningLanguage.FR to "Bonjour ! Puis-je voir votre passeport et votre carte d'embarquement, s'il vous plaît ?",
+                LearningLanguage.AR to "مَرْحَبًا! هَلْ يُمْكِنُنِي رُؤْيَةُ جَوَازِ السَّفَرِ وَبِطَاقَةِ الصُّعُودِ، مِنْ فَضْلِكَ؟"
             ),
             level = CefrLevel.A2
         )

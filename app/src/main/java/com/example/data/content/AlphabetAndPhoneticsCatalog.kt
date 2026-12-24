@@ -47,6 +47,8 @@ object AlphabetAndPhoneticsCatalog {
         LearningLanguage.ES -> StarterCoursesData.packs["es_es"]?.letters.orEmpty()
         LearningLanguage.IT -> StarterCoursesData.packs["it"]?.letters.orEmpty()
         LearningLanguage.EL -> GreekAlphabetData.letters
+        LearningLanguage.FR -> FrenchAlphabetData.letters
+        LearningLanguage.AR -> ArabicAlphabetData.letters
     }
 
     fun ruleGroupsFor(language: LearningLanguage): List<PhoneticRuleGroup> = when (language) {
@@ -67,6 +69,8 @@ object AlphabetAndPhoneticsCatalog {
             buildGroups(rules, rules.map { it.groupKey }.distinct())
         }
         LearningLanguage.EL -> GreekAlphabetData.ruleGroups
+        LearningLanguage.FR -> FrenchAlphabetData.ruleGroups
+        LearningLanguage.AR -> ArabicAlphabetData.ruleGroups
     }
 
     fun totalRulesCount(language: LearningLanguage): Int =

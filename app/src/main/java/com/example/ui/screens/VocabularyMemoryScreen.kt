@@ -290,6 +290,11 @@ private fun alphabetForLanguage(lang: LearningLanguage): List<String> = when (la
         "Α", "Β", "Γ", "Δ", "Ε", "Ζ", "Η", "Θ", "Ι", "Κ", "Λ", "Μ",
         "Ν", "Ξ", "Ο", "Π", "Ρ", "Σ", "Τ", "Υ", "Φ", "Χ", "Ψ", "Ω"
     )
+    LearningLanguage.FR -> ('A'..'Z').map { it.toString() } + listOf("Ç", "É", "È", "Ê", "Œ")
+    LearningLanguage.AR -> listOf(
+        "ا", "ب", "ت", "ث", "ج", "ح", "خ", "د", "ذ", "ر", "ز", "س", "ش", "ص",
+        "ض", "ط", "ظ", "ع", "غ", "ف", "ق", "ك", "ل", "م", "ن", "ه", "و", "ي"
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)

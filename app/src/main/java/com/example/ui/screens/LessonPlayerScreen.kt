@@ -72,6 +72,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.core.AudioSpeechManager
@@ -88,6 +89,8 @@ import com.example.ui.components.BulbulMascot
 import com.example.ui.components.BulbulTactileButton
 import com.example.ui.components.MascotEmotion
 import com.example.ui.components.NaturalAudioControlBar
+import com.example.ui.components.WordIllustrationCard
+import com.example.ui.components.WordVisualCatalog
 import com.example.ui.theme.AmberGold
 import com.example.ui.theme.AmberGoldDark
 import com.example.ui.theme.BerryCoral
@@ -490,7 +493,7 @@ fun LessonExercisePlayer(
                 if (briefing != null && !isExamMode && !isSpeedQuizMode) {
                     AssistChip(
                         onClick = { showBriefing = true },
-                        label = { Text("Qayda") },
+                        label = { Text(com.example.i18n.UiLocalizer.labels(uiLanguage).rules) },
                         leadingIcon = { Icon(Icons.AutoMirrored.Filled.MenuBook, null, Modifier.size(16.dp)) }
                     )
                 }
@@ -572,6 +575,41 @@ fun LessonExercisePlayer(
 
                 Spacer(Modifier.height(10.dp))
 
+                // Vivid word illustration card for lesson vocabulary exercises (mirrors Alphabet Study cards)
+                if (!isExamMode && !isSpeedQuizMode &&
+                    (ex.type == ExerciseType.MULTIPLE_CHOICE || ex.type == ExerciseType.SPEAKING_REPEAT)
+                ) {
+                    val wordCandidate = ex.targetText.trim()
+                    val isShortWord = wordCandidate.isNotBlank() && wordCandidate.split(' ').size <= 3 && !wordCandidate.contains(" + ")
+                    if (isShortWord) {
+                        val matchedEmoji = remember(ex.id, wordCandidate) {
+                            WordVisualCatalog.emojiForWord(
+                                targetText = wordCandidate,
+                                translation = ex.prompt(uiLanguage),
+                                topic = ex.topic,
+                                fallbackEmoji = ""
+                            )
+                        }
+                        if (matchedEmoji.isNotBlank()) {
+                            Box(
+                                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                WordIllustrationCard(
+                                    emoji = matchedEmoji,
+                                    accentColor = SkyAzure,
+                                    badgeText = ex.cefrLevel.ifBlank { null },
+                                    cardSize = 132.dp,
+                                    emojiSize = 62.sp,
+                                    onClick = if (ex.audioText.isNotBlank()) {
+                                        { audioManager.speak(ex.audioText, learningLanguage, 1.0f) }
+                                    } else null
+                                )
+                            }
+                        }
+                    }
+                }
+
                 // Upgraded Natural Neural Voice Control Bar
                 if (ex.audioText.isNotBlank()) {
                     NaturalAudioControlBar(
@@ -579,7 +617,7 @@ fun LessonExercisePlayer(
                         learningLanguage = learningLanguage,
                         audioManager = audioManager,
                         strings = strings,
-                        showVoiceToggles = !isExamMode && !isSpeedQuizMode,
+                        showVoiceToggles = false,
                         englishAccent = englishAccent,
                         voiceGender = voiceGender,
                         onChangeAccent = onChangeAccent,
@@ -793,8 +831,18 @@ fun LessonExercisePlayer(
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)
                             ) {
+                                val keywordHint = when (uiLanguage) {
+                                    UiLanguage.AZ -> "Açar söz: \"${ex.targetText}\" — bu sözü işlədərək öz qısa cümləni yaz. Məna və qrammatika baxımından düzgün alternativlər qəbul edilir!"
+                                    UiLanguage.EN -> "Keyword: \"${ex.targetText}\" — write a short sentence using this word. Any grammatically sound equivalent is accepted!"
+                                    UiLanguage.RU -> "Ключевое слово: «${ex.targetText}» — составьте короткое предложение. Принимаются любые грамматически верные варианты!"
+                                    UiLanguage.DE -> "Schlüsselwort: „${ex.targetText}“ — schreibe einen kurzen Satz damit. Korrekte Alternativen werden akzeptiert!"
+                                    UiLanguage.TR -> "Anahtar kelime: \"${ex.targetText}\" — bu kelimeyle kısa bir cümle yaz. Doğru alternatifler kabul edilir!"
+                                    UiLanguage.FR -> "Mot-clé : « ${ex.targetText} » — écris une courte phrase. Les variantes correctes sont acceptées !"
+                                    UiLanguage.ES -> "Palabra clave: «${ex.targetText}» — escribe una frase corta. ¡Se aceptan alternativas correctas!"
+                                    UiLanguage.IT -> "Parola chiave: «${ex.targetText}» — scrivi una breve frase. Sono accettate alternative corrette!"
+                                }
                                 Text(
-                                    text = "Açar söz: \"${ex.targetText}\" — bu sözü işlədərək öz qısa cümləni yaz. Məna və qrammatika baxımından düzgün alternativlər qəbul edilir!",
+                                    text = keywordHint,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = RoyalPurple,
                                     modifier = Modifier.padding(12.dp)
@@ -1088,16 +1136,31 @@ private fun LessonBriefingStudyScreen(
                         fontWeight = FontWeight.ExtraBold
                     )
                     briefing.vocabulary.forEach { v ->
+                        val wordEmoji = remember(v.word, v.translationAz) {
+                            WordVisualCatalog.emojiForWord(
+                                targetText = v.word,
+                                translation = "${v.translationAz} ${v.translationEn}",
+                                topic = title
+                            )
+                        }
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(16.dp),
                             color = MaterialTheme.colorScheme.surface,
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
+                                WordIllustrationCard(
+                                    emoji = wordEmoji,
+                                    accentColor = SkyAzure,
+                                    cardSize = 54.dp,
+                                    emojiSize = 28.sp,
+                                    onClick = { audioManager.speak(v.word, learningLanguage, 1.0f) }
+                                )
+                                Spacer(Modifier.width(12.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Text(
@@ -1116,7 +1179,7 @@ private fun LessonBriefingStudyScreen(
                                         }
                                     }
                                     Text(
-                                        text = v.translationAz,
+                                        text = v.translation(uiLanguage),
                                         style = MaterialTheme.typography.bodyMedium
                                     )
                                     if (v.grammarTag.isNotBlank()) {
@@ -1172,7 +1235,7 @@ private fun LessonBriefingStudyScreen(
                             style = MaterialTheme.typography.bodyLarge,
                             fontWeight = FontWeight.Medium
                         )
-                        if (briefing.readingTranslationAz.isNotBlank()) {
+                        if (briefing.readingTranslationAz.isNotBlank() && (uiLanguage == UiLanguage.AZ || uiLanguage == UiLanguage.TR)) {
                             Spacer(Modifier.height(6.dp))
                             Text(
                                 text = briefing.readingTranslationAz,
@@ -1186,7 +1249,7 @@ private fun LessonBriefingStudyScreen(
                             learningLanguage = learningLanguage,
                             audioManager = audioManager,
                             strings = strings,
-                            showVoiceToggles = true,
+                            showVoiceToggles = false,
                             englishAccent = englishAccent,
                             voiceGender = voiceGender,
                             onChangeAccent = onChangeAccent,

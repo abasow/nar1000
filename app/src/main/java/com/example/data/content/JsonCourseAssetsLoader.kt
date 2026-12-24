@@ -110,6 +110,8 @@ object JsonCourseAssetsLoader {
         LearningLanguage.EN -> "Hello! Let's practice today's topic together."
         LearningLanguage.RU -> "Привет! Давай вместе попрактикуем сегодняшнюю тему."
         LearningLanguage.DE -> "Hallo! Lass uns das heutige Thema gemeinsam üben."
+        LearningLanguage.FR -> "Bonjour ! Pratiquons ensemble le sujet d'aujourd'hui en français. Comment veux-tu commencer ?"
+        LearningLanguage.AR -> "مَرْحَبًا! لِنَتَدَرَّبْ مَعًا عَلَى مَوْضُوعِ الْيَوْمِ بِاللُّغَةِ الْعَرَبِيَّةِ. كَيْفَ تُرِيدُ أَنْ نَبْدَأَ؟"
     }
 
     fun loadCurriculumChapters(lang: LearningLanguage): List<CurriculumChapter> {
@@ -468,5 +470,7 @@ object JsonCourseAssetsLoader {
         LearningLanguage.ES -> 12000
         LearningLanguage.IT -> 12000
         LearningLanguage.TR -> 11109
+        LearningLanguage.FR -> 12000
+        LearningLanguage.AR -> 11339
     }
 }
