@@ -26,6 +26,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -33,6 +34,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import com.example.R
 import java.util.Locale
 
@@ -163,14 +165,38 @@ object WordVisualCatalog {
             )
         ),
         VisualRule(
+            emoji = "🔗",
+            exactWords = setOf(
+                "because", "since", "çünki", "çünkü", "weil", "denn",
+                "потому", "поскольку", "porque", "perché", "parce",
+                "επειδή", "γιατί", "لأن", "لأنه", "لأنها"
+            ),
+            phrases = setOf("потому что", "parce que", "due to")
+        ),
+        VisualRule(
+            emoji = "🌟",
+            exactWords = setOf(
+                "believe", "belief", "faith", "trust", "inan", "inanmaq", "inanmak", "inanç",
+                "glauben", "glaube", "верить", "вера", "creer", "credere", "croire",
+                "πιστεύω", "πίστη", "يؤمن", "أصدق", "أؤمن", "إيمان"
+            )
+        ),
+        VisualRule(
+            emoji = "💭",
+            exactWords = setOf(
+                "dialogue", "dialog", "dialoq", "diyalog",
+                "диалог", "diálogo", "dialogo", "διάλογος", "حوار"
+            )
+        ),
+        VisualRule(
             emoji = "💬",
             exactWords = setOf(
-                "chat", "chats", "chatting", "dialogue", "dialog", "conversation", "communication",
-                "söhbət", "dialoq", "rabitə", "ünsiyyət", "kommunikasiya", "müzakirə", "mesaj", "message", "messages",
-                "sohbet", "iletişim", "diyalog", "gespräch", "kommunikation", "nachricht",
-                "беседа", "диалог", "общение", "связь", "сообщение", "чат",
-                "conversación", "comunicación", "diálogo", "mensaje", "conversazione", "messaggio",
-                "discussion", "entretien", "συνομιλία", "διάλογος", "επικοινωνία", "محادثة", "تواصل", "رسالة"
+                "chat", "chats", "chatting", "conversation", "communication",
+                "söhbət", "rabitə", "ünsiyyət", "kommunikasiya", "müzakirə", "mesaj", "message", "messages",
+                "sohbet", "iletişim", "gespräch", "unterhaltung", "kommunikation", "nachricht",
+                "беседа", "общение", "разговор", "связь", "сообщение", "чат",
+                "conversación", "comunicación", "mensaje", "conversazione", "messaggio",
+                "discussion", "entretien", "συνομιλία", "συζήτηση", "επικοινωνία", "محادثة", "تواصل", "رسالة"
             ),
             phrases = setOf("söhbət etmək", "danışıq aparmaq", "fikir mübadiləsi"),
             forbiddenHints = setOf("pişik", "kedi", "cat", "кошка", "кот", "gato", "gatto", "katze")
@@ -1472,68 +1498,420 @@ object WordVisualCatalog {
         return fallbackEmoji
     }
 
-    private data class DrawableRule(
-        @DrawableRes val resId: Int,
+    private data class IllustrationRule(
+        val imageKey: String,
         val phrases: Set<String> = emptySet(),
         val exactWords: Set<String> = emptySet(),
-        val forbiddenHints: Set<String> = emptySet()
+        val forbiddenHints: Set<String> = emptySet(),
+        val enOnlyExactWords: Set<String> = emptySet()
     )
 
-    private val DRAWABLE_RULES: List<DrawableRule> = listOf(
-        DrawableRule(
-            resId = R.drawable.img_cartoon_hello_1798089333698,
-            phrases = setOf("good morning", "sabahın xeyir", "sabahınız xeyir", "доброе утро", "guten morgen", "buenos días", "buongiorno"),
-            exactWords = setOf("hello", "salam", "merhaba", "hallo", "привет", "здравствуйте", "hola", "ciao", "bonjour", "γεια", "مرحبا", "مرحباً"),
-            forbiddenHints = setOf("qıf", "χαρά", "hələlik", "see you")
+    private val ILLUSTRATION_RULES: List<IllustrationRule> = listOf(
+        // Greetings & polite phrases
+        IllustrationRule(
+            imageKey = "hello",
+            phrases = setOf("good morning", "sabahın xeyir", "sabahınız xeyir", "günaydın", "доброе утро", "guten morgen", "buenos días", "buongiorno", "bonjour", "καλημέρα", "صباح الخير"),
+            exactWords = setOf("hello", "hi", "hey", "salam", "merhaba", "hallo", "привет", "здравствуйте", "hola", "ciao", "bonjour", "γεια", "مرحبا", "مرحباً"),
+            forbiddenHints = setOf("qıf", "χαρά", "hələlik", "see you", "goodbye", "farewell")
         ),
-        DrawableRule(
-            resId = R.drawable.img_cartoon_goodbye_1798089333789,
-            phrases = setOf("see you", "γεια χαρά", "sağ olun", "salamat qalın", "güle güle", "hoşça kal", "auf wiedersehen", "до свидания", "au revoir", "مع السلامة"),
+        IllustrationRule(
+            imageKey = "goodbye",
+            phrases = setOf("see you", "see you later", "γεια χαρά", "sağ olun", "salamat qalın", "güle güle", "hoşça kal", "auf wiedersehen", "до свидания", "au revoir", "مع السلامة", "hasta luego", "a presto"),
             exactWords = setOf("goodbye", "bye", "farewell", "hələlik", "əlvida", "görüşərik", "hoşçakal", "tschüss", "пока", "adiós", "arrivederci", "αντίο"),
             forbiddenHints = setOf("merci", "thank", "təşəkkür", "momento", "pronto", "ora", "idareten", "παρόν", "while")
         ),
-        DrawableRule(
-            resId = R.drawable.img_cartoon_how_are_you_1798089334710,
-            phrases = setOf("how are you", "как дела", "wie geht", "nasılsın", "comment allez", "cómo estás", "come stai"),
-            exactWords = setOf("necəsən", "necəsiniz", "conversation", "dialogue", "dialoq"),
-            forbiddenHints = setOf("parlato", "spoken")
+        IllustrationRule(
+            imageKey = "how_are_you",
+            phrases = setOf("how are you", "как дела", "wie geht", "nasılsın", "nasılsınız", "comment allez", "comment vas", "cómo estás", "come stai", "πώς είσαι", "كيف حالك"),
+            exactWords = setOf("necəsən", "necəsiniz"),
+            forbiddenHints = setOf("parlato", "spoken", "dialogue", "dialog", "dialoq", "conversation", "söhbət")
         ),
-        DrawableRule(
-            resId = R.drawable.img_cartoon_good_ok_1798089334063,
-            exactWords = setOf("ok", "okay", "good", "yaxşı", "yaxşıyam", "хорошо", "gut", "bueno", "bene", "bien"),
+        IllustrationRule(
+            imageKey = "because",
+            phrases = setOf("потому что", "parce que", "due to", "buna göre", "buna görə"),
+            exactWords = setOf("because", "çünki", "çünkü", "weil", "denn", "потому", "поскольку", "porque", "perché", "parce", "επειδή", "γιατί", "لأن", "لأنه", "لأنها")
+        ),
+        IllustrationRule(
+            imageKey = "believe",
+            exactWords = setOf("believe", "belief", "inan", "inanmaq", "inanmak", "inanç", "glauben", "glaube", "верить", "вера", "creer", "credere", "croire", "πιστεύω", "πίστη", "يؤمن", "أصدق", "أؤمن", "إيمان")
+        ),
+        IllustrationRule(
+            imageKey = "dialogue",
+            exactWords = setOf("dialogue", "dialog", "dialoq", "diyalog", "диалог", "diálogo", "dialogo", "διάλογος", "حوار")
+        ),
+        IllustrationRule(
+            imageKey = "conversation",
+            phrases = setOf("söhbət etmək", "danışıq aparmaq", "fikir mübadiləsi"),
+            exactWords = setOf("conversation", "chat", "chatting", "söhbət", "sohbet", "gespräch", "unterhaltung", "разговор", "беседа", "conversación", "charla", "conversazione", "chiacchierata", "discussion", "entretien", "συζήτηση", "συνομιλία", "κουβέντα", "محادثة", "حديث"),
+            forbiddenHints = setOf("pişik", "kedi", "cat", "кошка", "кот", "gato", "gatto", "katze")
+        ),
+        IllustrationRule(
+            imageKey = "thank_you",
+            phrases = setOf("thank you", "thanks a lot", "çox sağ ol", "sağ ol", "çok teşekkür", "teşekkür ederim", "vielen dank", "muchas gracias", "mille grazie", "merci beaucoup", "σας ευχαριστώ"),
+            exactWords = setOf("thanks", "thank", "təşəkkür", "təşəkkürlər", "teşekkür", "teşekkürler", "danke", "спасибо", "gracias", "grazie", "merci", "ευχαριστώ", "شكرا", "شكراً"),
+            forbiddenHints = setOf("welcome", "problem", "fine", "yaxşıyam")
+        ),
+        IllustrationRule(
+            imageKey = "sorry",
+            phrases = setOf("excuse me", "i am sorry", "üzr istəyirəm", "özür dilerim", "pardon me", "es tut mir leid", "lo siento", "mi scusi", "je suis désolé", "με συγχωρείτε", "من فضلك"),
+            exactWords = setOf("sorry", "excuse", "apology", "bağışla", "bağışlayın", "üzr", "özür", "pardon", "entschuldigung", "извините", "прости", "простите", "perdón", "disculpe", "scusa", "scusi", "désolé", "συγγνώμη", "آسف", "عفوا", "عفواً"),
+            forbiddenHints = setOf("no problem", "problem deyil", "sin problema", "nessun problema")
+        ),
+        // Core answers & evaluations
+        IllustrationRule(
+            imageKey = "yes",
+            exactWords = setOf("yes", "yeah", "bəli", "hə", "evet", "ja", "да", "sí", "sì", "oui", "ναι", "نعم"),
+            forbiddenHints = setOf("no", "not", "deyil", "xeyr")
+        ),
+        IllustrationRule(
+            imageKey = "no",
+            exactWords = setOf("no", "nope", "xeyr", "yox", "hayır", "nein", "нет", "non", "όχι", "لا"),
+            forbiddenHints = setOf("problem", "problem deyil", "no problem", "sin problema", "pas de problème")
+        ),
+        IllustrationRule(
+            imageKey = "good_ok",
+            exactWords = setOf("ok", "okay", "good", "fine", "yaxşı", "yaxşıyam", "iyi", "хорошо", "gut", "bueno", "bene", "bien", "καλός", "καλά", "جيد", "تمام"),
             forbiddenHints = setOf(
                 "supermarket", "hipermarket", "υπεραγορά", "delicious", "ləzzətli", "mal", "wares", "goods",
-                "supervisor", "manager", "müdir", "goodbye", "farewell", "əlvida", "salamat",
+                "supervisor", "manager", "müdir", "goodbye", "farewell", "əlvida", "salamat", "morning", "sabahın",
                 "please", "zəhmət", "xahiş", "lütfen", "bitte", "пожалуйста", "thank", "təşəkkür", "sağ ol",
                 "best", "better", "daha", "ən", "ox", "arrow", "bağırsaq", "intestine", "cord",
-                "être", "aimé", "que", "más", "ahora", "parecido", "meno", "male", "iyi ki",
-                "come on", "enough", "bəs", "indi", "красотка", "basta", "hurlant", "well", "puits", "بِئْر", "قَلِيب"
+                "être", "aimé", "que", "más", "ahora", "parecido", "meno", "male", "iyi ki", "bad", "pis deyil",
+                "come on", "enough", "bəs", "indi", "красотка", "basta", "hurlant", "well", "puits", "بِئْر", "قَلِيب", "night", "gecə"
             )
         ),
-        DrawableRule(
-            resId = R.drawable.img_cartoon_man_1798089335055,
-            exactWords = setOf("man", "kişi", "mann", "мужчина", "hombre", "uomo", "homme", "άντρας", "رجل"),
+        IllustrationRule(
+            imageKey = "bad",
+            exactWords = setOf("bad", "pis", "kötü", "schlecht", "плохой", "плохо", "malo", "cattivo", "mauvais", "κακός", "سيئ", "سيء"),
+            forbiddenHints = setOf("not", "deyil", "неплохо", "nicht", "no", "non")
+        ),
+        // Pronouns & spatial
+        IllustrationRule(
+            imageKey = "pronoun_i",
+            exactWords = setOf("me", "myself", "mən", "ben", "ich", "я", "yo", "io", "je", "moi", "εγώ", "أنا"),
+            enOnlyExactWords = setOf("i"),
+            forbiddenHints = setOf("fine", "am", "from", "sorry", "do", "live", "name", "love", "understand", "not", "this", "that")
+        ),
+        IllustrationRule(
+            imageKey = "pronoun_you",
+            exactWords = setOf("you", "sən", "siz", "sen", "du", "dich", "ты", "вы", "tú", "usted", "tu", "vous", "εσύ", "أنت", "أنتم"),
+            forbiddenHints = setOf("thank", "how", "see", "welcome", "where", "and", "bəs", "nice", "meet", "name", "do", "speak", "fine", "sorry")
+        ),
+        IllustrationRule(
+            imageKey = "here",
+            exactWords = setOf("here", "burada", "burda", "hier", "здесь", "тут", "aquí", "acá", "qui", "qua", "ici", "εδώ", "هنا"),
+            forbiddenHints = setOf("where", "there", "harada", "orada")
+        ),
+        // People & family
+        IllustrationRule(
+            imageKey = "man",
+            phrases = setOf("mr.", "mister"),
+            exactWords = setOf("man", "mr", "kişi", "bəy", "bey", "adam", "erkek", "mann", "herr", "мужчина", "hombre", "señor", "uomo", "signore", "homme", "monsieur", "άντρας", "άνδρας", "κύριος", "رجل", "سيد"),
             forbiddenHints = setOf(
                 "şəxs", "ümumi şəxs", "pronoun", "əvəzlik", "tanış olmağa şadam", "manner", "tərz",
                 "sonuncu", "axırıncı", "final", "last", "attack", "sensiblen", "mənim", "my",
                 "jack", "hive", "valet", "ruche", "salesman", "vendeur", "countryman",
                 "erkək", "male", "mâle", "varón", "мужик", "простолюдин", "commoner"
             )
+        ),
+        IllustrationRule(
+            imageKey = "woman",
+            phrases = setOf("ms.", "mrs."),
+            exactWords = setOf("woman", "ms", "mrs", "lady", "qadın", "xanım", "kadın", "hanım", "frau", "женщина", "госпожа", "mujer", "señora", "donna", "signora", "femme", "madame", "γυναίκα", "κυρία", "امرأة", "سيدة"),
+            forbiddenHints = setOf("çanta", "çantası", "handbag", "purse", "mother", "ana")
+        ),
+        IllustrationRule(
+            imageKey = "girl",
+            exactWords = setOf("girl", "qız", "kız", "mädchen", "девочка", "девушка", "niña", "chica", "ragazza", "fille", "κορίτσι", "فتاة", "بنت"),
+            forbiddenHints = setOf("kız kardeş", "sister", "bacı")
+        ),
+        IllustrationRule(
+            imageKey = "child",
+            exactWords = setOf("child", "kid", "boy", "uşaq", "oğlan", "çocuk", "kind", "junge", "ребёнок", "ребенок", "мальчик", "niño", "chico", "bambino", "ragazzo", "enfant", "garçon", "παιδί", "αγόρι", "طفل", "ولد"),
+            forbiddenHints = setOf("sister", "daughter", "qız", "girl")
+        ),
+        IllustrationRule(
+            imageKey = "family",
+            exactWords = setOf("family", "ailə", "aile", "familie", "семья", "familia", "famiglia", "famille", "οικογένεια", "عائلة", "أسرة")
+        ),
+        IllustrationRule(
+            imageKey = "mother",
+            exactWords = setOf("mother", "mom", "mum", "ana", "anne", "mutter", "mama", "мама", "мать", "madre", "mamá", "mamma", "mère", "maman", "μητέρα", "μαμά", "أم", "والدة")
+        ),
+        IllustrationRule(
+            imageKey = "father",
+            exactWords = setOf("father", "dad", "daddy", "ata", "baba", "vater", "papa", "папа", "отец", "padre", "papá", "papà", "père", "πατέρας", "μπαμπάς", "أب", "والد")
+        ),
+        IllustrationRule(
+            imageKey = "sister",
+            phrases = setOf("kız kardeş"),
+            exactWords = setOf("sister", "bacı", "abla", "schwester", "сестра", "hermana", "sorella", "sœur", "soeur", "αδελφή", "αδερφή", "أخت")
+        ),
+        IllustrationRule(
+            imageKey = "brother",
+            phrases = setOf("erkek kardeş"),
+            exactWords = setOf("brother", "qardaş", "abi", "bruder", "брат", "hermano", "fratello", "frère", "αδελφός", "αδερφός", "أخ")
+        ),
+        IllustrationRule(
+            imageKey = "friend",
+            exactWords = setOf("friend", "friends", "dost", "arkadaş", "freund", "freundin", "друг", "подруга", "amigo", "amiga", "amico", "amica", "ami", "amie", "φίλος", "φίλη", "صديق", "صديقة")
+        ),
+        // Places & everyday objects
+        IllustrationRule(
+            imageKey = "house",
+            exactWords = setOf("house", "home", "ev", "haus", "heim", "дом", "casa", "hogar", "maison", "σπίτι", "بيت", "منزل")
+        ),
+        IllustrationRule(
+            imageKey = "school",
+            exactWords = setOf("school", "məktəb", "okul", "schule", "школа", "escuela", "colegio", "scuola", "école", "σχολείο", "مدرسة")
+        ),
+        IllustrationRule(
+            imageKey = "book",
+            exactWords = setOf("book", "kitab", "kitap", "buch", "книга", "libro", "livre", "βιβλίο", "كتاب"),
+            forbiddenHints = setOf("notebook", "dəftər", "defter", "heft", "тетрадь", "cuaderno", "quaderno", "cahier", "τετράδιο", "دفتر")
+        ),
+        IllustrationRule(
+            imageKey = "laptop",
+            exactWords = setOf("laptop", "computer", "noutbuk", "kompüter", "bilgisayar", "dizüstü", "rechner", "компьютер", "ноутбук", "ordenador", "portátil", "computadora", "portatile", "ordinateur", "υπολογιστής", "حاسوب", "كمبيوتر")
+        ),
+        IllustrationRule(
+            imageKey = "phone",
+            exactWords = setOf("phone", "smartphone", "telephone", "telefon", "smartfon", "handy", "телефон", "смартфон", "teléfono", "móvil", "telefono", "cellulare", "téléphone", "τηλέφωνο", "هاتف", "جوال"),
+            forbiddenHints = setOf("my phone", "this is", "that is")
+        ),
+        IllustrationRule(
+            imageKey = "car",
+            exactWords = setOf("car", "automobile", "maşın", "avtomobil", "araba", "otomobil", "auto", "wagen", "машина", "автомобиль", "coche", "carro", "macchina", "voiture", "αυτοκίνητο", "سيارة"),
+            forbiddenHints = setOf("paltaryuyan", "qabyuyan", "washing", "dishwasher")
+        ),
+        // Food & drink
+        IllustrationRule(
+            imageKey = "water",
+            exactWords = setOf("water", "su", "wasser", "вода", "agua", "acqua", "eau", "νερό", "ماء", "مياه")
+        ),
+        IllustrationRule(
+            imageKey = "milk",
+            exactWords = setOf("milk", "süd", "süt", "milch", "молоко", "leche", "latte", "lait", "γάλα", "حليب", "لبن")
+        ),
+        IllustrationRule(
+            imageKey = "bread",
+            exactWords = setOf("bread", "çörək", "ekmek", "brot", "хлеб", "pan", "pane", "pain", "ψωμί", "خبز")
+        ),
+        IllustrationRule(
+            imageKey = "apple",
+            exactWords = setOf("apple", "alma", "elma", "apfel", "яблоко", "manzana", "mela", "pomme", "μήλο", "تفاح", "تفاحة")
+        ),
+        // Time & nature
+        IllustrationRule(
+            imageKey = "day",
+            exactWords = setOf("day", "sun", "gün", "günəş", "güneş", "tag", "sonne", "день", "солнце", "día", "sol", "giorno", "sole", "jour", "soleil", "ημέρα", "μέρα", "ήλιος", "يوم", "شمس"),
+            forbiddenHints = setOf("good", "today", "birthday", "every", "morning", "xeyir", "doğum")
+        ),
+        IllustrationRule(
+            imageKey = "night",
+            exactWords = setOf("night", "moon", "gecə", "gece", "nacht", "mond", "ночь", "луна", "noche", "luna", "notte", "nuit", "lune", "νύχτα", "φεγγάρι", "ليل", "ليلة", "قمر"),
+            forbiddenHints = setOf("good", "tonight", "midnight", "month", "xeyir")
+        ),
+        // Everyday objects & furniture
+        IllustrationRule(
+            imageKey = "pen",
+            exactWords = setOf("pen", "ballpoint", "qələm", "qələmi", "kalem", "kuli", "stift", "kugelschreiber", "ручка", "bolígrafo", "pluma", "penna", "stylo", "στυλό", "قلم"),
+            forbiddenHints = setOf("feather", "tük", "open", "aç", "pencil", "karandaş")
+        ),
+        IllustrationRule(
+            imageKey = "keys",
+            exactWords = setOf("key", "keys", "açar", "açarlar", "anahtar", "anahtarlar", "schlüssel", "ключ", "ключи", "llave", "llaves", "chiave", "chiavi", "clé", "clés", "κλειδί", "κλειδιά", "مفتاح", "مفاتيح"),
+            forbiddenHints = setOf("keyboard", "klaviatura", "music", "musiqi", "answer", "cavab", "important", "vacib")
+        ),
+        IllustrationRule(
+            imageKey = "wallet",
+            exactWords = setOf("wallet", "purse", "pulqabı", "cüzdan", "portemonnaie", "geldbörse", "кошелёк", "кошелек", "бумажник", "cartera", "billetera", "portafoglio", "portefeuille", "πορτοφόλι", "محفظة")
+        ),
+        IllustrationRule(
+            imageKey = "glasses",
+            exactWords = setOf("glasses", "eyeglasses", "spectacles", "eynək", "eynəyi", "gözlük", "brille", "очки", "gafas", "anteojos", "occhiali", "lunettes", "γυαλιά", "نظارة", "نظارات"),
+            forbiddenHints = setOf("water", "milk", "wine", "su", "süd", "şərab", "stəkan", "bardak", "cup", "fincan", "glass", "şüşə")
+        ),
+        IllustrationRule(
+            imageKey = "umbrella",
+            exactWords = setOf("umbrella", "çətir", "şemsiye", "regenschirm", "schirm", "зонт", "зонтик", "paraguas", "ombrello", "parapluie", "ομπρέλα", "مظلة")
+        ),
+        IllustrationRule(
+            imageKey = "chair",
+            exactWords = setOf("chair", "stul", "oturacaq", "sandalye", "stuhl", "стул", "кресло", "silla", "sedia", "chaise", "καρέκλα", "كرسي"),
+            forbiddenHints = setOf("wheelchair", "əlil", "armchair")
+        ),
+        IllustrationRule(
+            imageKey = "table",
+            exactWords = setOf("table", "desk", "masa", "stol", "tisch", "стол", "mesa", "tavolo", "tavola", "τραπέζι", "طاولة", "مكتب"),
+            forbiddenHints = setOf("timetable", "schedule", "cədvəl", "multiply", "content", "contents", "coffee", "qəhvə")
+        ),
+        IllustrationRule(
+            imageKey = "door",
+            exactWords = setOf("door", "qapı", "kapı", "tür", "дверь", "puerta", "porta", "porte", "πόρτα", "باب"),
+            forbiddenHints = setOf("outdoor", "indoor", "next", "qonşu")
+        ),
+        IllustrationRule(
+            imageKey = "window",
+            exactWords = setOf("window", "pəncərə", "pencere", "fenster", "окно", "ventana", "finestra", "fenêtre", "παράθυρο", "نافذة", "شباك")
+        ),
+        IllustrationRule(
+            imageKey = "bed",
+            exactWords = setOf("bed", "çarpayı", "yataq", "yatak", "bett", "кровать", "постель", "cama", "letto", "lit", "κρεβάτι", "سرير"),
+            forbiddenHints = setOf("bedroom", "yataq otağı", "room", "otaq")
+        ),
+        // Places, transport & money
+        IllustrationRule(
+            imageKey = "park",
+            exactWords = setOf("park", "garden", "bağ", "bağça", "bahçe", "garten", "парк", "сад", "parque", "jardín", "parco", "giardino", "jardin", "πάρκο", "κήπος", "حديقة", "منتزه"),
+            forbiddenHints = setOf("parking", "car", "maşın", "dayanacaq", "otopark")
+        ),
+        IllustrationRule(
+            imageKey = "bus",
+            exactWords = setOf("bus", "avtobus", "otobüs", "автобус", "autobús", "autobus", "λεωφορείο", "حافلة", "أتوبيس", "باص")
+        ),
+        IllustrationRule(
+            imageKey = "train",
+            exactWords = setOf("train", "qatar", "tren", "zug", "поезд", "treno", "τρένο", "قطار"),
+            forbiddenHints = setOf("training", "məşq", "təlim", "gym", "station", "vağzal")
+        ),
+        IllustrationRule(
+            imageKey = "city",
+            exactWords = setOf("city", "town", "şəhər", "şehir", "kent", "stadt", "город", "ciudad", "città", "ville", "πόλη", "مدينة")
+        ),
+        IllustrationRule(
+            imageKey = "shop",
+            exactWords = setOf("shop", "store", "market", "mağaza", "dükan", "dükkan", "laden", "geschäft", "магазин", "лавка", "tienda", "negozio", "magasin", "boutique", "μαγαζί", "κατάστημα", "متجر", "دكان", "محل"),
+            forbiddenHints = setOf("shopping", "online", "onlayn", "coffee", "qəhvə", "supermarket")
+        ),
+        IllustrationRule(
+            imageKey = "money",
+            exactWords = setOf("money", "cash", "pul", "nəğd", "para", "nakit", "geld", "bargeld", "деньги", "наличные", "dinero", "efectivo", "soldi", "denaro", "argent", "χρήματα", "λεφτά", "مال", "نقود", "فلوس"),
+            forbiddenHints = setOf("tip", "pulu", "çay pulu", "change", "xırda", "wallet", "pulqabı")
+        ),
+        // Professions, health & celebrations
+        IllustrationRule(
+            imageKey = "doctor",
+            exactWords = setOf("doctor", "physician", "həkim", "doktor", "arzt", "ärztin", "врач", "доктор", "médico", "medico", "dottore", "médecin", "γιατρός", "ιατρός", "طبيب", "دكتور")
+        ),
+        IllustrationRule(
+            imageKey = "teacher",
+            exactWords = setOf("teacher", "professor", "müəllim", "müəllimə", "öğretmen", "lehrer", "lehrerin", "учитель", "учительница", "преподаватель", "profesor", "maestro", "insegnante", "professore", "professeur", "enseignant", "δάσκαλος", "καθηγητής", "معلم", "معلمة", "أستاذ")
+        ),
+        IllustrationRule(
+            imageKey = "hospital",
+            exactWords = setOf("hospital", "clinic", "xəstəxana", "klinika", "hastane", "krankenhaus", "klinik", "больница", "госпиталь", "клиника", "ospedale", "hôpital", "νοσοκομείο", "مستشفى", "عيادة")
+        ),
+        IllustrationRule(
+            imageKey = "gift",
+            exactWords = setOf("gift", "present", "hədiyyə", "hediye", "geschenk", "подарок", "презент", "regalo", "cadeau", "δώρο", "هدية"),
+            forbiddenHints = setOf("now", "indi", "hazır", "current", "presente")
+        ),
+        IllustrationRule(
+            imageKey = "party",
+            exactWords = setOf("party", "celebration", "şənlik", "bayram", "parti", "kutlama", "feier", "fest", "вечеринка", "праздник", "fiesta", "celebración", "festa", "fête", "πάρτι", "γιορτή", "حفلة", "عيد"),
+            forbiddenHints = setOf("birthday", "ad günü", "political", "siyasi")
+        ),
+        // Time, travel, weather & goals
+        IllustrationRule(
+            imageKey = "time",
+            exactWords = setOf("time", "clock", "watch", "hour", "vaxt", "zaman", "saat", "uhr", "zeit", "время", "часы", "час", "tiempo", "reloj", "hora", "tempo", "orologio", "temps", "horloge", "heure", "ώρα", "χρόνος", "ρολόι", "وقت", "ساعة"),
+            forbiddenHints = setOf("first", "last", "next", "dəfə", "kez", "mal", "vez", "volta", "fois", "مرة", "weather", "hava", "now", "indi")
+        ),
+        IllustrationRule(
+            imageKey = "airport",
+            exactWords = setOf("airport", "airplane", "plane", "flight", "havalimanı", "təyyarə", "uçuş", "havaalanı", "uçak", "flughafen", "flugzeug", "flug", "аэропорт", "самолёт", "самолет", "рейс", "aeropuerto", "avión", "vuelo", "aeroporto", "aereo", "volo", "aéroport", "avion", "vol", "αεροδρόμιο", "αεροπλάνο", "πτήση", "مطار", "طائرة", "رحلة")
+        ),
+        IllustrationRule(
+            imageKey = "weather_cloudy",
+            exactWords = setOf("cloud", "clouds", "cloudy", "bulud", "buludlu", "bulut", "bulutlu", "wolke", "bewölkt", "облако", "туча", "облачно", "nube", "nublado", "nuvola", "nuvoloso", "nuage", "nuageux", "σύννεφο", "συννεφιά", "غيمة", "سحابة", "غائم"),
+            forbiddenHints = setOf("rain", "yağış", "yağmur", "regen", "дождь", "pioggia", "pluie")
+        ),
+        IllustrationRule(
+            imageKey = "rain",
+            exactWords = setOf("rain", "rainy", "raining", "yağış", "yağışlı", "yağmur", "yağmurlu", "regen", "regnen", "regnerisch", "дождь", "дождливый", "lluvia", "llover", "pioggia", "piovoso", "pluie", "pluvieux", "βροχή", "βροχερός", "مطر", "ممطر"),
+            forbiddenHints = setOf("umbrella", "çətir", "şemsiye")
+        ),
+        IllustrationRule(
+            imageKey = "goal",
+            exactWords = setOf("goal", "target", "aim", "hədəf", "məqsəd", "hedef", "amaç", "ziel", "цель", "мишень", "meta", "objetivo", "obiettivo", "scopo", "but", "objectif", "στόχος", "هدف", "غاية"),
+            forbiddenHints = setOf("football", "futbol", "score", "qol")
+        ),
+        // More food & drinks
+        IllustrationRule(
+            imageKey = "soup",
+            exactWords = setOf("soup", "şorba", "çorba", "suppe", "суп", "sopa", "zuppa", "soupe", "potage", "σούπα", "حساء", "شوربة")
+        ),
+        IllustrationRule(
+            imageKey = "cheese",
+            exactWords = setOf("cheese", "pendir", "peynir", "käse", "сыр", "queso", "formaggio", "fromage", "τυρί", "جبن", "جبنة")
+        ),
+        IllustrationRule(
+            imageKey = "rice",
+            exactWords = setOf("rice", "düyü", "plov", "pirinç", "pilav", "reis", "рис", "arroz", "riso", "riz", "ρύζι", "أرز", "رز")
+        ),
+        IllustrationRule(
+            imageKey = "tomato",
+            exactWords = setOf("tomato", "tomatoes", "pomidor", "domates", "tomate", "помидор", "томат", "pomodoro", "ντομάτα", "طماطم", "بندورة")
+        ),
+        IllustrationRule(
+            imageKey = "coffee",
+            exactWords = setOf("coffee", "qəhvə", "kahve", "kaffee", "кофе", "café", "caffè", "καφές", "قهوة"),
+            forbiddenHints = setOf("shop", "house", "table", "masa", "mağaza")
+        ),
+        IllustrationRule(
+            imageKey = "tea",
+            exactWords = setOf("tea", "çay", "tee", "чай", "té", "tè", "thé", "τσάι", "شاي"),
+            forbiddenHints = setOf("pulu", "tip", "bahşiş", "spoon", "qaşıq", "river", "nehir", "fluss", "река", "río", "fiume", "rivière", "ποτάμι", "نهر")
+        ),
+        // Expanded pack: geography, home, study, core actions & professions
+        IllustrationRule(
+            imageKey = "country",
+            exactWords = setOf("country", "world", "earth", "globe", "ölkə", "dünya", "ülke", "land", "welt", "страна", "мир", "país", "mundo", "paese", "mondo", "pays", "monde", "χώρα", "κόσμος", "بلد", "دولة", "عالم")
+        ),
+        IllustrationRule(
+            imageKey = "room",
+            exactWords = setOf("room", "otaq", "oda", "zimmer", "raum", "комната", "habitación", "cuarto", "stanza", "camera", "chambre", "pièce", "δωμάτιο", "غرفة"),
+            forbiddenHints = setOf("bathroom", "hamam", "vanna", "bedroom", "yataq", "living", "qonaq")
+        ),
+        IllustrationRule(
+            imageKey = "notebook",
+            exactWords = setOf("notebook", "notepad", "journal", "dəftər", "defter", "heft", "notizbuch", "тетрадь", "блокнот", "cuaderno", "quaderno", "cahier", "τετράδιο", "دفتر", "كراسة")
+        ),
+        IllustrationRule(
+            imageKey = "speak",
+            exactWords = setOf("speak", "talk", "say", "danış", "danışmaq", "konuş", "konuşmak", "sprechen", "reden", "говорить", "сказать", "hablar", "decir", "parlare", "dire", "parler", "μιλάω", "λέω", "تحدث", "تكلم")
+        ),
+        IllustrationRule(
+            imageKey = "understand",
+            exactWords = setOf("understand", "comprehend", "know", "anla", "anlamaq", "başa", "anlamak", "verstehen", "понимать", "понять", "entender", "comprender", "capire", "comprendre", "καταλαβαίνω", "فهم", "أفهم"),
+            forbiddenHints = setOf("don", "not", "bilmirəm", "bilməmək", "no", "non")
+        ),
+        IllustrationRule(
+            imageKey = "street",
+            exactWords = setOf("street", "road", "avenue", "küçə", "yol", "cadde", "sokak", "straße", "weg", "улица", "дорога", "calle", "strada", "via", "rue", "δρόμος", "οδός", "شارع", "طريق")
+        ),
+        IllustrationRule(
+            imageKey = "engineer",
+            exactWords = setOf("engineer", "mühəndis", "mühendis", "ingenieur", "инженер", "ingeniero", "ingegnere", "ingénieur", "μηχανικός", "مهندس")
         )
     )
 
     /**
-     * Resolves a bundled 3D Pixar/clay cartoon drawable illustration strictly by whole phrase
+     * Resolves a bundled 2D flat vector flashcard illustration strictly by whole phrase
      * or whole token on sanitized short text (never substring-matching inside definitions or
      * cross-language homographs).
      */
-    @DrawableRes
-    fun drawableForWord(
+    /**
+     * Resolves a bundled WebP illustration key (stored inside `assets/word_visuals_pack.zip`)
+     * strictly by whole phrase or whole token on sanitized short text.
+     */
+    fun imageKeyForWord(
         targetText: String,
         translation: String = "",
         topic: String = "",
         language: String = ""
-    ): Int? {
+    ): String? {
         val langCode = language.trim().lowercase(Locale.ROOT)
         val cleanTarget = PAREN_REGEX.replace(targetText.trim(), " ").lowercase(Locale.ROOT)
         val transGlosses = sanitizeGlosses(translation)
@@ -1548,18 +1926,22 @@ object WordVisualCatalog {
         val combinedClean = (listOf(cleanTarget) + transGlosses).joinToString(" ")
 
         // 1. Exact phrase match (only on short entries so sentences don't hijack!)
-        for (rule in DRAWABLE_RULES) {
+        for (rule in ILLUSTRATION_RULES) {
             if (rule.forbiddenHints.isNotEmpty() && allTokens.any { it in rule.forbiddenHints }) continue
             if (rule.phrases.any { phr -> containsWholePhrase(combinedClean, phr) }) {
-                return rule.resId
+                return rule.imageKey
             }
         }
         // 2. Exact whole-token match (single-word target or single-word AZ gloss only!)
         if (targetTokens.size <= 2) {
-            for (rule in DRAWABLE_RULES) {
+            val isEnTarget = langCode.isEmpty() || langCode == "en"
+            for (rule in ILLUSTRATION_RULES) {
                 if (rule.forbiddenHints.isNotEmpty() && allTokens.any { it in rule.forbiddenHints }) continue
                 if (safeTargetTokens.any { it in rule.exactWords } || soloTransGlosses.any { it in rule.exactWords }) {
-                    return rule.resId
+                    return rule.imageKey
+                }
+                if (isEnTarget && rule.enOnlyExactWords.isNotEmpty() && targetTokens.size == 1 && targetTokens.first() in rule.enOnlyExactWords) {
+                    return rule.imageKey
                 }
             }
         }
@@ -1574,8 +1956,8 @@ object WordVisualCatalog {
 }
 
 /**
- * Clean, elevated rounded cartoon illustration card displaying a real 3D clay/Pixar
- * illustration when matched, or a lively pastel cartoon-styled art card otherwise.
+ * Clean, elevated rounded flashcard illustration card displaying a minimalist 2D flat vector
+ * illustration on pure white when matched, or a cohesive minimalist white icon card otherwise.
  */
 @Composable
 fun WordIllustrationCard(
@@ -1583,58 +1965,58 @@ fun WordIllustrationCard(
     accentColor: Color,
     badgeText: String? = null,
     caption: String? = null,
+    imageKey: String? = null,
     @DrawableRes drawableRes: Int? = null,
     cardSize: Dp = 172.dp,
     emojiSize: TextUnit = 82.sp,
     onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    val surfaceBg = Brush.verticalGradient(
-        colors = listOf(
-            Color(0xFFFAF9F7),
-            accentColor.copy(alpha = 0.22f)
-        )
-    )
+    val packFile = rememberWordVisualFile(imageKey)
+    val hasVisual = packFile != null || drawableRes != null
+    val hasDrawable = hasVisual
+    val previewPainter = if (drawableRes != null && LocalInspectionMode.current) {
+        painterResource(id = drawableRes)
+    } else {
+        null
+    }
     Surface(
-        shape = RoundedCornerShape(28.dp),
-        color = Color(0xFFFAF9F7),
-        shadowElevation = 6.dp,
-        border = BorderStroke(1.5.dp, accentColor.copy(alpha = 0.34f)),
+        shape = RoundedCornerShape(24.dp),
+        color = Color.White,
+        shadowElevation = 2.dp,
+        border = BorderStroke(
+            width = 1.5.dp,
+            color = Color(0xFFE2E8F0)
+        ),
         modifier = modifier
             .size(cardSize)
-            .clip(RoundedCornerShape(28.dp))
+            .clip(RoundedCornerShape(24.dp))
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(surfaceBg),
+                .background(Color.White),
             contentAlignment = Alignment.Center
         ) {
-            if (drawableRes != null) {
-                Image(
-                    painter = painterResource(id = drawableRes),
+            if (packFile != null || drawableRes != null) {
+                AsyncImage(
+                    model = packFile ?: drawableRes,
                     contentDescription = caption ?: emoji,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
+                    placeholder = previewPainter,
+                    error = previewPainter,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(10.dp)
                 )
             } else {
-                // Soft cartoon bubble shapes behind the central visual
+                // Soft minimal circular tint on pure white to match flat vector flashcard deck
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     drawCircle(
-                        color = accentColor.copy(alpha = 0.14f),
-                        radius = size.minDimension * 0.40f,
-                        center = Offset(size.width * 0.5f, size.height * 0.5f)
-                    )
-                    drawCircle(
-                        color = Color.White.copy(alpha = 0.55f),
-                        radius = size.minDimension * 0.12f,
-                        center = Offset(size.width * 0.80f, size.height * 0.22f)
-                    )
-                    drawCircle(
-                        color = accentColor.copy(alpha = 0.18f),
-                        radius = size.minDimension * 0.08f,
-                        center = Offset(size.width * 0.18f, size.height * 0.78f)
+                        color = accentColor.copy(alpha = 0.08f),
+                        radius = size.minDimension * 0.34f,
+                        center = Offset(size.width * 0.5f, size.height * 0.48f)
                     )
                 }
                 Column(
@@ -1653,7 +2035,7 @@ fun WordIllustrationCard(
                             text = caption,
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF334155),
+                            color = Color(0xFF1E293B),
                             maxLines = 1,
                             textAlign = TextAlign.Center
                         )
@@ -1663,7 +2045,7 @@ fun WordIllustrationCard(
 
             if (!badgeText.isNullOrBlank()) {
                 Surface(
-                    color = if (drawableRes != null) Color(0xCC0F172A) else accentColor.copy(alpha = 0.20f),
+                    color = if (hasDrawable) Color(0xCC0F172A) else accentColor.copy(alpha = 0.16f),
                     shape = RoundedCornerShape(9.dp),
                     modifier = Modifier
                         .align(Alignment.TopStart)
@@ -1673,7 +2055,7 @@ fun WordIllustrationCard(
                         text = badgeText,
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.ExtraBold,
-                        color = if (drawableRes != null) Color.White else Color(0xFF0F172A),
+                        color = if (hasDrawable) Color.White else Color(0xFF0F172A),
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                     )
                 }
@@ -1683,8 +2065,8 @@ fun WordIllustrationCard(
 }
 
 /**
- * Wide cartoon illustration banner for sentence exercises and lessons so screens never
- * fall back to blank slate boxes.
+ * Wide flashcard illustration banner for sentence exercises and lessons using crisp flat vector
+ * art on pure white when available, or a matching clean minimalist white card otherwise.
  */
 @Composable
 fun CartoonConceptBanner(
@@ -1698,59 +2080,58 @@ fun CartoonConceptBanner(
     onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    val drawableRes = WordVisualCatalog.drawableForWord(targetText, translation, topic)
+    val imageKey = WordVisualCatalog.imageKeyForWord(targetText, translation, topic)
+    val packFile = rememberWordVisualFile(imageKey)
     val emoji = WordVisualCatalog.emojiForWord(targetText, translation, topic)
-    val pastelBg = WordVisualCatalog.pastelBackgroundFor("$targetText|$translation")
 
     Surface(
         shape = RoundedCornerShape(24.dp),
-        color = pastelBg,
-        shadowElevation = 4.dp,
-        border = BorderStroke(1.5.dp, accentColor.copy(alpha = 0.32f)),
+        color = Color.White,
+        shadowElevation = 2.dp,
+        border = BorderStroke(
+            width = 1.5.dp,
+            color = Color(0xFFE2E8F0)
+        ),
         modifier = modifier
             .height(height)
             .clip(RoundedCornerShape(24.dp))
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
     ) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            if (drawableRes != null) {
-                Image(
-                    painter = painterResource(id = drawableRes),
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.White),
+            contentAlignment = Alignment.Center
+        ) {
+            if (packFile != null) {
+                AsyncImage(
+                    model = packFile,
                     contentDescription = translation.ifBlank { targetText },
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-            } else {
-                Box(
+                    contentScale = ContentScale.Fit,
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(
-                            Brush.linearGradient(
-                                colors = listOf(pastelBg, accentColor.copy(alpha = 0.22f))
-                            )
+                        .padding(
+                            start = 12.dp,
+                            end = 12.dp,
+                            top = 10.dp,
+                            bottom = if (overlayText.isNullOrBlank()) 10.dp else 52.dp
                         )
                 )
+            } else {
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     drawCircle(
-                        color = Color.White.copy(alpha = 0.50f),
-                        radius = size.minDimension * 0.44f,
-                        center = Offset(size.width * 0.5f, size.height * 0.46f)
-                    )
-                    drawCircle(
-                        color = accentColor.copy(alpha = 0.16f),
-                        radius = size.minDimension * 0.18f,
-                        center = Offset(size.width * 0.14f, size.height * 0.24f)
-                    )
-                    drawCircle(
-                        color = accentColor.copy(alpha = 0.14f),
-                        radius = size.minDimension * 0.22f,
-                        center = Offset(size.width * 0.88f, size.height * 0.76f)
+                        color = accentColor.copy(alpha = 0.08f),
+                        radius = size.minDimension * 0.36f,
+                        center = Offset(
+                            size.width * 0.5f,
+                            if (overlayText.isNullOrBlank()) size.height * 0.5f else size.height * 0.42f
+                        )
                     )
                 }
                 Text(
                     text = emoji,
                     fontSize = if (overlayText.isNullOrBlank()) 78.sp else 54.sp,
-                    modifier = Modifier.padding(bottom = if (overlayText.isNullOrBlank()) 0.dp else 34.dp)
+                    modifier = Modifier.padding(bottom = if (overlayText.isNullOrBlank()) 0.dp else 36.dp)
                 )
             }
 

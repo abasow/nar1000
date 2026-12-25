@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import com.example.widget.BulbulStreakWidgetProvider
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "bulbul_prefs")
 
@@ -146,6 +147,7 @@ class PreferencesManager(private val context: Context) {
 
     suspend fun setUiLanguage(lang: String) {
         context.dataStore.edit { it[Keys.UI_LANG] = lang }
+        BulbulStreakWidgetProvider.updateAll(context)
     }
 
     suspend fun setActiveLearningLang(lang: String) {
@@ -198,6 +200,7 @@ class PreferencesManager(private val context: Context) {
             }
             p[Keys.LAST_STUDY_MS] = nowMs
         }
+        BulbulStreakWidgetProvider.updateAll(context)
     }
 
     suspend fun awardBadge(badgeId: String) {
@@ -257,6 +260,7 @@ class PreferencesManager(private val context: Context) {
             val mergedBadges = ((p[Keys.BADGES] ?: "").split(",").filter { it.isNotBlank() } + badges).distinct()
             p[Keys.BADGES] = mergedBadges.joinToString(",")
         }
+        BulbulStreakWidgetProvider.updateAll(context)
     }
 
     suspend fun setVoiceSettings(

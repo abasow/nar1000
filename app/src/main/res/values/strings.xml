@@ -1,3 +1,9 @@
 <resources>
     <string name="app_name">BÜLBÜL</string>
+    <string name="widget_streak_label">BÜLBÜL Seriya</string>
+    <string name="widget_streak_description">Günlük seriyanı və maskotun əhvalını ana ekranda izləyin.</string>
+    <string name="widget_streak_badge_default">GÜNLÜK SERİYA</string>
+    <string name="widget_streak_subtitle_default">Bu gün dərslərə başla!</string>
+    <string name="widget_owl_cd">Bülbül maskotu</string>
+    <string name="widget_flame_cd">Seriya alovu</string>
 </resources>

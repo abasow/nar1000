@@ -515,15 +515,18 @@ private fun DictionaryView(
                                 Text("${safeCardIdx + 1} / ${vocabList.size}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             Spacer(Modifier.height(14.dp))
+                            val cardForms = com.example.core.ReadablePronunciation.resolveForms(word.word, word.forms, word.usageNote, learningLanguage)
+                            val cardDisplay = com.example.core.ReadablePronunciation.formatDisplayWithArticle(word.word, cardForms, learningLanguage)
                             Text(
-                                text = word.word,
+                                text = cardDisplay,
                                 style = MaterialTheme.typography.headlineMedium,
                                 fontWeight = FontWeight.ExtraBold,
                                 textAlign = TextAlign.Center
                             )
                             val reading = com.example.core.ReadablePronunciation.format(word.word, word.ipa, learningLanguage)
                             if (reading.isNotBlank()) {
-                                Text("$reading • ${word.partOfSpeech}", style = MaterialTheme.typography.bodySmall, color = SkyAzure)
+                                val cardPos = com.example.i18n.UiLocalizer.localizePartOfSpeech(word.partOfSpeech, uiLanguage, cardForms)
+                                Text("$reading • $cardPos", style = MaterialTheme.typography.bodySmall, color = SkyAzure)
                             }
                             Spacer(Modifier.height(12.dp))
                             if (cardRevealed) {
@@ -595,8 +598,10 @@ private fun DictionaryView(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f)) {
+                            val rowForms = com.example.core.ReadablePronunciation.resolveForms(word.word, word.forms, word.usageNote, learningLanguage)
+                            val rowDisplay = com.example.core.ReadablePronunciation.formatDisplayWithArticle(word.word, rowForms, learningLanguage)
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(word.word, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                Text(rowDisplay, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                 Spacer(Modifier.width(6.dp))
                                 Surface(
                                     color = MaterialTheme.colorScheme.secondaryContainer,
@@ -620,7 +625,8 @@ private fun DictionaryView(
                             }
                             val rowReading = com.example.core.ReadablePronunciation.format(word.word, word.ipa, learningLanguage)
                             if (rowReading.isNotBlank()) {
-                                Text("$rowReading • ${word.partOfSpeech}", style = MaterialTheme.typography.bodySmall, color = SkyAzure)
+                                val rowPos = com.example.i18n.UiLocalizer.localizePartOfSpeech(word.partOfSpeech, uiLanguage, rowForms)
+                                Text("$rowReading • $rowPos", style = MaterialTheme.typography.bodySmall, color = SkyAzure)
                             }
                             Text(localizedTrans, style = MaterialTheme.typography.bodyMedium)
                         }
@@ -695,9 +701,11 @@ private fun WordDetailModal(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Column(modifier = Modifier.widthIn(max = 620.dp)) {
+            val detailForms = com.example.core.ReadablePronunciation.resolveForms(word.word, word.forms, word.usageNote, learningLanguage)
+            val detailDisplay = com.example.core.ReadablePronunciation.formatDisplayWithArticle(word.word, detailForms, learningLanguage)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onClose) { Icon(Icons.Default.Close, contentDescription = strings.backBtn) }
-                Text(word.word, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
+                Text(detailDisplay, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
                 IconButton(
                     onClick = onToggleFavorite,
                     modifier = Modifier.testTag("word_detail_favorite_btn")
@@ -724,7 +732,8 @@ private fun WordDetailModal(
             }
             val detailReading = com.example.core.ReadablePronunciation.format(word.word, word.ipa, learningLanguage)
             if (detailReading.isNotBlank()) {
-                Text("$detailReading • ${word.partOfSpeech} • ${word.topic}", style = MaterialTheme.typography.titleSmall, color = SkyAzure)
+                val detailPos = com.example.i18n.UiLocalizer.localizePartOfSpeech(word.partOfSpeech, uiLanguage, detailForms)
+                Text("$detailReading • $detailPos • ${word.topic}", style = MaterialTheme.typography.titleSmall, color = SkyAzure)
             }
             Spacer(Modifier.height(10.dp))
 

@@ -127,6 +127,7 @@ class MainActivity : ComponentActivity() {
         configureAppCheck(this, intent)
         super.onCreate(savedInstanceState)
         CurriculumCatalog.init(this)
+        com.example.ui.components.WordVisualPackManager.ensureExtractedAsync(this)
         enableEdgeToEdge()
         setContent {
             BulbulRootApp()
@@ -245,6 +246,49 @@ private fun BulbulAppShell(
     var showOfflineManager by remember { mutableStateOf(false) }
     var showAdminPanel by remember { mutableStateOf(false) }
     var showCoursesHub by remember { mutableStateOf(false) }
+    var cryingDialogDismissedDate by remember { mutableStateOf("") }
+    var streakNotifSentDate by remember { mutableStateOf("") }
+
+    val todayIso = remember {
+        java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+    }
+    val isStreakAtRisk = prefs.streak > 0 &&
+        prefs.lastStudyDate.isNotBlank() &&
+        prefs.lastStudyDate != todayIso
+    val showCryingStreakDialog = isStreakAtRisk &&
+        cryingDialogDismissedDate != todayIso &&
+        prefs.onboardingCompleted &&
+        progress.placementCompleted &&
+        selectedTab == 0 &&
+        activeSession == null &&
+        activeMovieScene == null &&
+        activeChapterAiChat == null &&
+        activeTopicPicker == null &&
+        activeTopicFlashcards == null &&
+        activeTopicMatchGame == null &&
+        activeInteractiveGame == null &&
+        activeSentenceGame == null &&
+        activeCrossword == null &&
+        activeGrammarStudy == null &&
+        !showOfflineManager &&
+        !showAdminPanel &&
+        !showCoursesHub
+
+    LaunchedEffect(isStreakAtRisk, prefs.reminderEnabled, todayIso, uiLanguage) {
+        if (isStreakAtRisk && prefs.reminderEnabled && streakNotifSentDate != todayIso) {
+            val copy = com.example.ui.components.streakWarningCopy(uiLanguage, prefs.streak)
+            com.example.core.ReminderNotificationHelper.showCryingStreakReminder(
+                context = context,
+                title = copy.notifTitle,
+                body = copy.notifBody
+            )
+            streakNotifSentDate = todayIso
+        }
+    }
+
+    LaunchedEffect(prefs.streak, prefs.lastStudyDate, prefs.uiLanguage, todayIso) {
+        com.example.widget.BulbulStreakWidgetProvider.updateAll(context)
+    }
 
     LaunchedEffect(learningLanguage) {
         activeSession = null
@@ -428,11 +472,12 @@ private fun BulbulAppShell(
                     learningLanguage = learningLanguage,
                     audioManager = vm.audioManager,
                     topicItems = cwSess?.words.orEmpty(),
+                    isChapterScoped = cwSess != null,
                     onCompleted = { solved, total, xp ->
                         val ratio = if (total == 0) 1f else (solved.toFloat() / total.toFloat()).coerceIn(0.4f, 1f)
                         val sessionKey = cwSess?.sessionKey ?: "sentence_games_${learningLanguage.code}"
                         vm.recordTopicGameModeProgress(sessionKey, TopicGameMode.CROSSWORD.id, ratio, xp)
-                        vm.postMessage("Krossvord: $solved/$total (+$xp XP)")
+                        vm.postMessage("${com.example.i18n.UiLocalizer.gameModeTitle("crossword", uiLanguage)}: $solved/$total (+$xp XP)")
                         activeCrossword = null
                     },
                     onClose = { activeCrossword = null }
@@ -1015,7 +1060,10 @@ private fun BulbulAppShell(
                                                                             topic = chapter.topic,
                                                                             translationEn = bv.translationEn.ifBlank { dbWord?.translationEn.orEmpty() },
                                                                             translationRu = bv.translationRu.ifBlank { dbWord?.translationRu.orEmpty() },
-                                                                            translationDe = bv.translationDe.ifBlank { dbWord?.translationDe.orEmpty() }
+                                                                            translationDe = bv.translationDe.ifBlank { dbWord?.translationDe.orEmpty() },
+                                                                            forms = dbWord?.let {
+                                                                                com.example.core.ReadablePronunciation.resolveForms(it.word, it.forms, it.usageNote, learningLanguage)
+                                                                            }.orEmpty()
                                                                         )
                                                                     )
                                                                 }
@@ -1023,26 +1071,23 @@ private fun BulbulAppShell(
                                                         }
                                                     }.distinctBy { it.targetText.lowercase() }
 
-                                                    // Enrich with real topic-matched words from our 12,000-word Room dictionary
+                                                    // Enrich only with strictly topic-matched words from the dictionary (never dump unrelated generic/alphabetical words).
                                                     val chapterTitleAz = chapter.title(UiLanguage.AZ)
-                                                    val mappedDbTopic = TopicCatalogMeta.mapChapterTopicToDbTopic(
-                                                        chapter.topic.ifBlank { chapterTitleAz }
-                                                    ).let { candidate ->
-                                                        if (candidate == "Daily Life" && chapterTitleAz.isNotBlank()) {
-                                                            TopicCatalogMeta.mapChapterTopicToDbTopic(chapterTitleAz)
-                                                        } else candidate
-                                                    }
-                                                    val extraRoomRows = vm.loadWordsForTopic(
-                                                        topic = mappedDbTopic,
-                                                        cefr = chapter.cefrLevel.code,
-                                                        limit = 16
-                                                    ).ifEmpty {
-                                                        vm.loadWordsForTopic(
-                                                            topic = mappedDbTopic,
-                                                            cefr = "ALL",
-                                                            limit = 16
-                                                        )
-                                                    }
+                                                    val strictAliases = TopicCatalogMeta.strictDbTopicAliasesForChapter(chapter.topic)
+                                                    val extraRoomRows = if (strictAliases.isNotEmpty() && chapterVocab.size < 18) {
+                                                        val targetExtra = (20 - chapterVocab.size).coerceAtLeast(6)
+                                                        vm.loadWordsForTopicAliases(
+                                                            aliases = strictAliases,
+                                                            cefr = chapter.cefrLevel.code,
+                                                            limit = targetExtra
+                                                        ).ifEmpty {
+                                                            vm.loadWordsForTopicAliases(
+                                                                aliases = strictAliases,
+                                                                cefr = "ALL",
+                                                                limit = targetExtra
+                                                            )
+                                                        }
+                                                    } else emptyList()
                                                     val existingKeys = chapterVocab.map { it.targetText.lowercase() }.toSet()
                                                     val enriched = (chapterVocab + extraRoomRows.filter {
                                                         it.word.lowercase() !in existingKeys && it.translationAz.isNotBlank()
@@ -1059,7 +1104,10 @@ private fun BulbulAppShell(
                                                             topic = v.topic,
                                                             translationEn = v.translationEn,
                                                             translationRu = v.translationRu,
-                                                            translationDe = v.translationDe
+                                                            translationDe = v.translationDe,
+                                                            forms = com.example.core.ReadablePronunciation.resolveForms(
+                                                                v.word, v.forms, v.usageNote, LearningLanguage.fromCode(v.language)
+                                                            )
                                                         )
                                                     }).take(28)
 
@@ -1104,7 +1152,10 @@ private fun BulbulAppShell(
                                                             topic = v.topic,
                                                             translationEn = v.translationEn,
                                                             translationRu = v.translationRu,
-                                                            translationDe = v.translationDe
+                                                            translationDe = v.translationDe,
+                                                            forms = com.example.core.ReadablePronunciation.resolveForms(
+                                                                v.word, v.forms, v.usageNote, LearningLanguage.fromCode(v.language)
+                                                            )
                                                         )
                                                     }
                                                     if (studyItems.isNotEmpty()) {
@@ -1207,7 +1258,10 @@ private fun BulbulAppShell(
                                                             topic = v.topic,
                                                             translationEn = v.translationEn,
                                                             translationRu = v.translationRu,
-                                                            translationDe = v.translationDe
+                                                            translationDe = v.translationDe,
+                                                            forms = com.example.core.ReadablePronunciation.resolveForms(
+                                                                v.word, v.forms, v.usageNote, LearningLanguage.fromCode(v.language)
+                                                            )
                                                         )
                                                     }
                                                     if (studyItems.isNotEmpty()) {
@@ -1241,7 +1295,10 @@ private fun BulbulAppShell(
                                                             topic = v.topic,
                                                             translationEn = v.translationEn,
                                                             translationRu = v.translationRu,
-                                                            translationDe = v.translationDe
+                                                            translationDe = v.translationDe,
+                                                            forms = com.example.core.ReadablePronunciation.resolveForms(
+                                                                v.word, v.forms, v.usageNote, LearningLanguage.fromCode(v.language)
+                                                            )
                                                         )
                                                     }
                                                     if (studyItems.isNotEmpty()) {
@@ -1286,12 +1343,13 @@ private fun BulbulAppShell(
                                                 scope.launch {
                                                     val qs = vm.getQuizQuestions(mode, targetLvl, uiLanguage)
                                                     val isExam = (mode == "exam")
+                                                    val isMistakesReview = (mode == "mistakes")
                                                     activeSession = ActiveExerciseSession(
                                                         title = title,
                                                         exercises = qs,
                                                         isCefrExam = isExam,
                                                         examCefrLevel = if (isExam) targetLvl else null,
-                                                        isSpeedQuiz = true,
+                                                        isSpeedQuiz = !isMistakesReview,
                                                         isExamMode = isExam,
                                                         questionTimeSeconds = if (isExam) 15 else 10
                                                     )
@@ -1351,7 +1409,13 @@ private fun BulbulAppShell(
                                                 }
                                             },
                                             onToggleReminder = { enabled ->
-                                                vm.toggleReminder(enabled, strings.appTitle, strings.mascotSleepReminder)
+                                                val copy = com.example.ui.components.streakWarningCopy(uiLanguage, prefs.streak.coerceAtLeast(1))
+                                                vm.toggleReminder(
+                                                    enabled = enabled,
+                                                    title = if (isStreakAtRisk) copy.notifTitle else strings.appTitle,
+                                                    body = if (isStreakAtRisk) copy.notifBody else strings.mascotSleepReminder,
+                                                    useCryingMascot = isStreakAtRisk
+                                                )
                                             },
                                             onUpdateProfile = { name, uri -> vm.updateProfileDetails(name, uri) },
                                             onOpenOfflineManager = {
@@ -1387,6 +1451,19 @@ private fun BulbulAppShell(
                 onSelectFullLanguage = { vm.setActiveLearningLang(it) },
                 onDismiss = { showCoursesHub = false },
                 uiLanguage = uiLanguage
+            )
+        }
+        if (showCryingStreakDialog) {
+            com.example.ui.components.CryingStreakDialog(
+                streakDays = prefs.streak,
+                uiLanguage = uiLanguage,
+                onSaveStreak = {
+                    cryingDialogDismissedDate = todayIso
+                    selectedTab = 0
+                },
+                onDismiss = {
+                    cryingDialogDismissedDate = todayIso
+                }
             )
         }
     }

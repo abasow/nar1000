@@ -106,7 +106,8 @@ data class ExerciseItem(
     val topic: String,
     val cefrLevel: String,
     val mcqOptions: List<String> = emptyList(),
-    val mcqPromptMap: Map<UiLanguage, String> = emptyMap()
+    val mcqPromptMap: Map<UiLanguage, String> = emptyMap(),
+    val reviewStageKey: String = ""
 ) {
     fun prompt(ui: UiLanguage): String {
         promptMap[ui]?.takeIf { it.isNotBlank() }?.let { return it }
@@ -1169,28 +1170,208 @@ object CurriculumCatalog {
 
         if (mode == "mistakes") {
             val allowedByItemId = allAllowedExercises.associateBy { it.itemId }
-            val matchedAllowedMistakes = langMistakes.mapNotNull { m ->
+            val byRound = linkedMapOf<com.example.domain.ReviewStage, MutableList<ExerciseItem>>()
+            com.example.domain.ReviewStage.FULL_WORD_STAGES.forEach { byRound[it] = mutableListOf() }
+
+            langMistakes.filter { !it.resolved }.forEachIndexed { idx, m ->
                 val matchedEx = allowedByItemId[m.itemId]
-                if (matchedEx != null) {
-                    toSpeedQuizExercise(
-                        ex = matchedEx.copy(
-                            id = "mistake_${matchedEx.id}",
-                            promptMap = multiUi(
-                                "Əvvəlki səhvini düzəlt:\n${matchedEx.prompt(UiLanguage.AZ)}",
-                                "Fix your previous mistake:\n${matchedEx.prompt(UiLanguage.EN)}",
-                                "Исправьте прошлую ошибку:\n${matchedEx.prompt(UiLanguage.RU)}",
-                                "Korrigiere deinen Fehler:\n${matchedEx.prompt(UiLanguage.DE)}"
+                val rawTarget = matchedEx?.targetText?.takeIf {
+                    it.isNotBlank() && !it.contains("___") && it.length <= 42
+                } ?: matchedEx?.correctAnswer?.takeIf {
+                    it.isNotBlank() && !it.contains("___") && it.length <= 42
+                } ?: m.correctAnswer
+                val hasAudio = (matchedEx?.audioText?.isNotBlank() == true) || rawTarget.isNotBlank()
+                val reqStages = com.example.domain.ReviewMasteryEngine.requiredStages(m, hasAudio)
+                val remStages = com.example.domain.ReviewMasteryEngine.remainingStages(m, hasAudio)
+                val distractorSource = matchedEx?.let { ex ->
+                    allAllowedExercises.filter { it.cefrLevel == ex.cefrLevel }.ifEmpty { allAllowedExercises }
+                } ?: allAllowedExercises
+                val transPool = distractorSource
+                    .map { it.correctAnswer.trim() }
+                    .filter { it.isNotBlank() && !it.equals(m.correctAnswer, ignoreCase = true) }
+                    .distinct()
+                val targetPool = distractorSource
+                    .map { it.targetText.trim() }
+                    .filter { it.isNotBlank() && it.length <= 42 && !it.contains("___") && !it.equals(rawTarget, ignoreCase = true) }
+                    .distinct()
+
+                val isWordLike = matchedEx != null &&
+                    rawTarget.isNotBlank() &&
+                    rawTarget.split(Regex("\\s+")).size <= 5 &&
+                    !rawTarget.equals(m.correctAnswer, ignoreCase = true)
+                val audioForWord = matchedEx?.audioText?.takeIf { it.isNotBlank() } ?: rawTarget
+
+                remStages.forEach { stage ->
+                    val stageIdx = reqStages.indexOf(stage) + 1
+                    val totalStages = reqStages.size
+                    val baseId = "mistake_${m.itemId}_${stage.key}_$idx"
+                    val ex = when (stage) {
+                        com.example.domain.ReviewStage.VOCAB_MEANING -> {
+                            if (matchedEx != null) {
+                                val base = toSpeedQuizExercise(
+                                    ex = matchedEx,
+                                    sameLevelDistractorPool = distractorSource,
+                                    fallbackPool = allAllowedExercises
+                                )
+                                base.copy(
+                                    id = baseId,
+                                    itemId = m.itemId,
+                                    promptMap = UiLanguage.entries.associateWith { ui ->
+                                        "${com.example.domain.ReviewMasteryEngine.stagePrefixBadge(stage, stageIdx, totalStages, ui)}\n${base.prompt(ui)}"
+                                    },
+                                    reviewStageKey = stage.key
+                                )
+                            } else {
+                                val opts = (listOf(m.correctAnswer) + transPool.shuffled().take(3)).distinct().shuffled()
+                                ExerciseItem(
+                                    id = baseId,
+                                    type = ExerciseType.MULTIPLE_CHOICE,
+                                    itemId = m.itemId,
+                                    promptMap = UiLanguage.entries.associateWith { ui ->
+                                        "${com.example.domain.ReviewMasteryEngine.stagePrefixBadge(stage, stageIdx, totalStages, ui)}\n${m.questionText.ifBlank { m.correctAnswer }}"
+                                    },
+                                    targetText = m.correctAnswer,
+                                    audioText = audioForWord,
+                                    options = opts,
+                                    correctAnswer = m.correctAnswer,
+                                    explanationMap = UiLanguage.entries.associateWith { m.explanation.ifBlank { m.correctAnswer } },
+                                    topic = "review",
+                                    cefrLevel = scope.effectiveCefr.code,
+                                    reviewStageKey = stage.key
+                                )
+                            }
+                        }
+                        com.example.domain.ReviewStage.FIND_WORD -> {
+                            if (isWordLike) {
+                                val opts = (listOf(rawTarget) + targetPool.shuffled().take(3)).distinct().shuffled()
+                                ExerciseItem(
+                                    id = baseId,
+                                    type = ExerciseType.MULTIPLE_CHOICE,
+                                    itemId = m.itemId,
+                                    promptMap = UiLanguage.entries.associateWith { ui ->
+                                        "${com.example.domain.ReviewMasteryEngine.stagePrefixBadge(stage, stageIdx, totalStages, ui)}\n${com.example.i18n.UiLocalizer.promptChooseWord(m.correctAnswer, ui)}"
+                                    },
+                                    targetText = m.correctAnswer,
+                                    audioText = audioForWord,
+                                    options = opts,
+                                    correctAnswer = rawTarget,
+                                    explanationMap = UiLanguage.entries.associateWith { "$rawTarget — ${m.correctAnswer}" },
+                                    topic = matchedEx?.topic ?: "review",
+                                    cefrLevel = matchedEx?.cefrLevel ?: scope.effectiveCefr.code,
+                                    reviewStageKey = stage.key
+                                )
+                            } else {
+                                val opts = (listOf(m.correctAnswer) + transPool.shuffled().take(3)).distinct().shuffled()
+                                ExerciseItem(
+                                    id = baseId,
+                                    type = ExerciseType.MULTIPLE_CHOICE,
+                                    itemId = m.itemId,
+                                    promptMap = UiLanguage.entries.associateWith { ui ->
+                                        "${com.example.domain.ReviewMasteryEngine.stagePrefixBadge(stage, stageIdx, totalStages, ui)}\n${matchedEx?.prompt(ui) ?: m.questionText}"
+                                    },
+                                    targetText = rawTarget,
+                                    audioText = audioForWord,
+                                    options = opts,
+                                    correctAnswer = m.correctAnswer,
+                                    explanationMap = UiLanguage.entries.associateWith { m.explanation.ifBlank { m.correctAnswer } },
+                                    topic = matchedEx?.topic ?: "review",
+                                    cefrLevel = matchedEx?.cefrLevel ?: scope.effectiveCefr.code,
+                                    reviewStageKey = stage.key
+                                )
+                            }
+                        }
+                        com.example.domain.ReviewStage.LISTENING -> {
+                            val opts = (listOf(m.correctAnswer) + transPool.shuffled().take(3)).distinct().shuffled()
+                            ExerciseItem(
+                                id = baseId,
+                                type = ExerciseType.LISTENING_SELECT,
+                                itemId = m.itemId,
+                                promptMap = UiLanguage.entries.associateWith { ui ->
+                                    "${com.example.domain.ReviewMasteryEngine.stagePrefixBadge(stage, stageIdx, totalStages, ui)}\n${com.example.i18n.UiLocalizer.promptListenSelect(ui)}"
+                                },
+                                targetText = rawTarget,
+                                audioText = audioForWord,
+                                options = opts,
+                                correctAnswer = m.correctAnswer,
+                                explanationMap = UiLanguage.entries.associateWith { m.explanation.ifBlank { "$rawTarget — ${m.correctAnswer}" } },
+                                topic = matchedEx?.topic ?: "review",
+                                cefrLevel = matchedEx?.cefrLevel ?: scope.effectiveCefr.code,
+                                reviewStageKey = stage.key
                             )
-                        ),
-                        sameLevelDistractorPool = allAllowedExercises.filter { it.cefrLevel == matchedEx.cefrLevel },
-                        fallbackPool = allAllowedExercises
-                    )
-                } else {
-                    null
+                        }
+                        com.example.domain.ReviewStage.SPELLING -> {
+                            val words = rawTarget.split(Regex("\\s+")).filter { it.isNotBlank() }
+                            if (words.size >= 3) {
+                                ExerciseItem(
+                                    id = baseId,
+                                    type = ExerciseType.SENTENCE_ORDER,
+                                    itemId = m.itemId,
+                                    promptMap = UiLanguage.entries.associateWith { ui ->
+                                        "${com.example.domain.ReviewMasteryEngine.stagePrefixBadge(stage, stageIdx, totalStages, ui)}\n${m.questionText.ifBlank { m.correctAnswer }}"
+                                    },
+                                    targetText = m.correctAnswer,
+                                    audioText = audioForWord,
+                                    options = words.shuffled(),
+                                    correctAnswer = words.joinToString(" "),
+                                    explanationMap = UiLanguage.entries.associateWith { m.explanation.ifBlank { rawTarget } },
+                                    topic = matchedEx?.topic ?: "review",
+                                    cefrLevel = matchedEx?.cefrLevel ?: scope.effectiveCefr.code,
+                                    reviewStageKey = stage.key
+                                )
+                            } else {
+                                val targetToSpell = if (rawTarget.isNotBlank()) rawTarget else m.correctAnswer
+                                val masked = buildString {
+                                    targetToSpell.forEachIndexed { cIdx, ch ->
+                                        if (!ch.isLetter() || cIdx == 0 || cIdx == targetToSpell.lastIndex) append(ch)
+                                        else if (cIdx % 2 == 1) append('_')
+                                        else append(ch)
+                                    }
+                                }
+                                ExerciseItem(
+                                    id = baseId,
+                                    type = ExerciseType.SPELLING_INPUT,
+                                    itemId = m.itemId,
+                                    promptMap = UiLanguage.entries.associateWith { ui ->
+                                        "${com.example.domain.ReviewMasteryEngine.stagePrefixBadge(stage, stageIdx, totalStages, ui)}\n${com.example.i18n.UiLocalizer.promptCompleteWord(masked, m.correctAnswer, ui)}"
+                                    },
+                                    targetText = masked,
+                                    audioText = audioForWord,
+                                    options = emptyList(),
+                                    correctAnswer = targetToSpell,
+                                    explanationMap = UiLanguage.entries.associateWith { m.explanation.ifBlank { "$targetToSpell — ${m.correctAnswer}" } },
+                                    topic = matchedEx?.topic ?: "review",
+                                    cefrLevel = matchedEx?.cefrLevel ?: scope.effectiveCefr.code,
+                                    reviewStageKey = stage.key
+                                )
+                            }
+                        }
+                        com.example.domain.ReviewStage.DICTATION -> {
+                            val targetToType = if (rawTarget.isNotBlank()) rawTarget else m.correctAnswer
+                            ExerciseItem(
+                                id = baseId,
+                                type = ExerciseType.DICTATION,
+                                itemId = m.itemId,
+                                promptMap = UiLanguage.entries.associateWith { ui ->
+                                    "${com.example.domain.ReviewMasteryEngine.stagePrefixBadge(stage, stageIdx, totalStages, ui)}\n${com.example.i18n.UiLocalizer.promptListenWrite(m.correctAnswer, ui)}"
+                                },
+                                targetText = "",
+                                audioText = audioForWord,
+                                options = emptyList(),
+                                correctAnswer = targetToType,
+                                explanationMap = UiLanguage.entries.associateWith { m.explanation.ifBlank { "$targetToType — ${m.correctAnswer}" } },
+                                topic = matchedEx?.topic ?: "review",
+                                cefrLevel = matchedEx?.cefrLevel ?: scope.effectiveCefr.code,
+                                reviewStageKey = stage.key
+                            )
+                        }
+                    }
+                    byRound[stage]?.add(ex)
                 }
             }
-            if (matchedAllowedMistakes.isNotEmpty()) {
-                return matchedAllowedMistakes.distinctBy { it.itemId }.take(10)
+
+            val interleaved = byRound.values.flatten()
+            if (interleaved.isNotEmpty()) {
+                return interleaved.take(25)
             }
             val weakest = allAllowedExercises
                 .distinctBy { it.itemId }

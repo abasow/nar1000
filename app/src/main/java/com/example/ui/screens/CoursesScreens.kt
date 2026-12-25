@@ -668,7 +668,7 @@ private fun StarterCourseScreen(
                     IconButton(onClick = onBack, modifier = Modifier.testTag("starter_course_back")) {
                         Icon(
                             Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                            contentDescription = "Geri",
+                            contentDescription = com.example.i18n.UiLocalizer.crosswordBack(uiLanguage),
                             tint = Color.White,
                             modifier = Modifier.size(30.dp)
                         )
@@ -686,7 +686,7 @@ private fun StarterCourseScreen(
                         modifier = Modifier.padding(end = 10.dp)
                     ) {
                         Text(
-                            text = "Başlanğıc",
+                            text = com.example.i18n.UiLocalizer.starterBadge(uiLanguage),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = Color.White,

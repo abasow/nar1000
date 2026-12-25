@@ -70,9 +70,11 @@ import com.example.i18n.UiLocalizer
 import com.example.ui.components.BulbulMascot
 import com.example.ui.components.BulbulSlimProgressBar
 import com.example.ui.components.BulbulTactileButton
+import coil.compose.AsyncImage
 import com.example.ui.components.MascotEmotion
 import com.example.ui.components.WordIllustrationCard
 import com.example.ui.components.WordVisualCatalog
+import com.example.ui.components.rememberWordVisualFile
 import com.example.ui.theme.AmberGold
 import com.example.ui.theme.AmberGoldDark
 import com.example.ui.theme.BerryCoral
@@ -706,8 +708,8 @@ private fun WordChoiceQuestionPane(
                     useTopicFallback = false
                 )
             }
-            val wordDrawable = remember(item.id, item.targetText, item.translationAz, learningLanguage) {
-                WordVisualCatalog.drawableForWord(
+            val wordImageKey = remember(item.id, item.targetText, item.translationAz, learningLanguage) {
+                WordVisualCatalog.imageKeyForWord(
                     targetText = item.targetText,
                     translation = item.translationAz.ifBlank { item.translationEn },
                     topic = item.topic,
@@ -718,7 +720,7 @@ private fun WordChoiceQuestionPane(
                 emoji = wordEmoji,
                 accentColor = topicMeta.cardColor,
                 badgeText = item.cefrLevel,
-                drawableRes = wordDrawable,
+                imageKey = wordImageKey,
                 cardSize = 168.dp,
                 emojiSize = 76.sp
             )
@@ -906,14 +908,15 @@ private fun ListenSelectGridPane(
                                 useTopicFallback = false
                             )
                         }
-                        val optDrawable = remember(opt.id, opt.targetText, opt.translationAz, learningLanguage) {
-                            WordVisualCatalog.drawableForWord(
+                        val optImageKey = remember(opt.id, opt.targetText, opt.translationAz, learningLanguage) {
+                            WordVisualCatalog.imageKeyForWord(
                                 targetText = opt.targetText,
                                 translation = opt.translationAz.ifBlank { opt.translationEn },
                                 topic = opt.topic,
                                 language = learningLanguage.code
                             )
                         }
+                        val optVisualFile = rememberWordVisualFile(optImageKey)
                         Surface(
                             shape = RoundedCornerShape(22.dp),
                             color = when {
@@ -945,17 +948,22 @@ private fun ListenSelectGridPane(
                                         .fillMaxWidth()
                                         .weight(1.25f)
                                         .background(
-                                            if (isEliminated) accent.copy(alpha = 0.08f)
-                                            else WordVisualCatalog.pastelBackgroundFor(opt.targetText)
+                                            when {
+                                                optVisualFile != null -> Color.White
+                                                isEliminated -> accent.copy(alpha = 0.08f)
+                                                else -> WordVisualCatalog.pastelBackgroundFor(opt.targetText)
+                                            }
                                         ),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    if (optDrawable != null) {
-                                        Image(
-                                            painter = painterResource(id = optDrawable),
+                                    if (optVisualFile != null) {
+                                        AsyncImage(
+                                            model = optVisualFile,
                                             contentDescription = opt.translation(uiLanguage),
-                                            contentScale = ContentScale.Crop,
-                                            modifier = Modifier.fillMaxSize()
+                                            contentScale = ContentScale.Fit,
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .padding(8.dp)
                                         )
                                     } else if (optEmoji.isNotBlank()) {
                                         Text(
@@ -1099,14 +1107,15 @@ private fun PromptCenterGridPane(
                 useTopicFallback = false
             )
         }
-        val optDrawable = remember(opt.id, opt.targetText, opt.translationAz, learningLanguage) {
-            WordVisualCatalog.drawableForWord(
+        val optImageKey = remember(opt.id, opt.targetText, opt.translationAz, learningLanguage) {
+            WordVisualCatalog.imageKeyForWord(
                 targetText = opt.targetText,
                 translation = opt.translationAz.ifBlank { opt.translationEn },
                 topic = opt.topic,
                 language = learningLanguage.code
             )
         }
+        val optVisualFile = rememberWordVisualFile(optImageKey)
 
         Surface(
             shape = RoundedCornerShape(24.dp),
@@ -1162,15 +1171,17 @@ private fun PromptCenterGridPane(
                     modifier = Modifier
                         .fillMaxSize()
                         .graphicsLayer { rotationY = 180f }
-                        .background(WordVisualCatalog.pastelBackgroundFor(opt.targetText)),
+                        .background(if (optVisualFile != null) Color.White else WordVisualCatalog.pastelBackgroundFor(opt.targetText)),
                     contentAlignment = Alignment.Center
                 ) {
-                    if (optDrawable != null) {
-                        Image(
-                            painter = painterResource(id = optDrawable),
+                    if (optVisualFile != null) {
+                        AsyncImage(
+                            model = optVisualFile,
                             contentDescription = opt.targetText,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(8.dp)
                         )
                     } else {
                         Box(
@@ -1426,8 +1437,8 @@ private fun LetterTileSpellingPane(
                     useTopicFallback = false
                 )
             }
-            val wordDrawable = remember(item.id, item.targetText, item.translationAz, learningLanguage) {
-                WordVisualCatalog.drawableForWord(
+            val wordImageKey = remember(item.id, item.targetText, item.translationAz, learningLanguage) {
+                WordVisualCatalog.imageKeyForWord(
                     targetText = item.targetText,
                     translation = item.translationAz.ifBlank { item.translationEn },
                     topic = item.topic,
@@ -1453,7 +1464,7 @@ private fun LetterTileSpellingPane(
                             WordIllustrationCard(
                                 emoji = wordEmoji,
                                 accentColor = RoyalPurple,
-                                drawableRes = wordDrawable,
+                                imageKey = wordImageKey,
                                 cardSize = 86.dp,
                                 emojiSize = 40.sp,
                                 onClick = { audioManager.speak(cleanTarget, learningLanguage, 0.85f) }
@@ -1497,7 +1508,7 @@ private fun LetterTileSpellingPane(
                         WordIllustrationCard(
                             emoji = wordEmoji,
                             accentColor = topicMeta.cardColor,
-                            drawableRes = wordDrawable,
+                            imageKey = wordImageKey,
                             cardSize = 96.dp,
                             emojiSize = 44.sp
                         )
@@ -1750,8 +1761,8 @@ private fun WordChunkAssemblyPane(
                     useTopicFallback = false
                 )
             }
-            val chunkDrawable = remember(item.id, item.targetText, item.translationAz, learningLanguage) {
-                WordVisualCatalog.drawableForWord(
+            val chunkImageKey = remember(item.id, item.targetText, item.translationAz, learningLanguage) {
+                WordVisualCatalog.imageKeyForWord(
                     targetText = item.targetText,
                     translation = item.translationAz.ifBlank { item.translationEn },
                     topic = item.topic,
@@ -1772,7 +1783,7 @@ private fun WordChunkAssemblyPane(
                     WordIllustrationCard(
                         emoji = chunkEmoji,
                         accentColor = topicMeta.cardColor,
-                        drawableRes = chunkDrawable,
+                        imageKey = chunkImageKey,
                         cardSize = 84.dp,
                         emojiSize = 38.sp
                     )

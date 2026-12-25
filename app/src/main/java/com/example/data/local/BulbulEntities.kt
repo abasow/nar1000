@@ -101,7 +101,9 @@ data class MistakeEntity(
     val correctAnswer: String,
     val explanation: String,
     val resolved: Boolean = false,
-    val createdAtMs: Long = System.currentTimeMillis()
+    val createdAtMs: Long = System.currentTimeMillis(),
+    val requiredStagesCsv: String = "",
+    val masteredStagesCsv: String = ""
 )
 
 @Entity(tableName = "pending_sync_events")

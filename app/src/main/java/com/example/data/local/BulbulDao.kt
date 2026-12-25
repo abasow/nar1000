@@ -149,6 +149,27 @@ interface BulbulDao {
         limit: Int = 80
     ): List<VocabEntity>
 
+    @Query(
+        """
+        SELECT * FROM vocab_entries
+        WHERE language = :lang
+          AND topic IN (:topics)
+          AND (:cefr = 'ALL' OR cefrLevel = :cefr)
+          AND (:letterUpper = 'ALL' OR word LIKE :letterUpper || '%' OR word LIKE :letterLower || '%')
+          AND translationAz != ''
+        ORDER BY LOWER(word) ASC
+        LIMIT :limit
+        """
+    )
+    suspend fun getVocabForTopics(
+        lang: String,
+        topics: List<String>,
+        cefr: String,
+        letterUpper: String = "ALL",
+        letterLower: String = "ALL",
+        limit: Int = 80
+    ): List<VocabEntity>
+
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertVocabBatch(items: List<VocabEntity>)
@@ -232,6 +253,9 @@ interface BulbulDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertMistake(mistake: MistakeEntity)
+
+    @Query("SELECT * FROM mistakes WHERE id = :id")
+    suspend fun getMistake(id: String): MistakeEntity?
 
     @Query("UPDATE mistakes SET resolved = 1 WHERE id = :id")
     suspend fun resolveMistake(id: String)

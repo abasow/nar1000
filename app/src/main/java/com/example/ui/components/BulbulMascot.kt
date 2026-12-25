@@ -3,23 +3,17 @@ package com.example.ui.components
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -43,6 +37,7 @@ import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -59,9 +54,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -96,11 +89,35 @@ enum class MascotEmotion {
     SUPERHERO,
     TYPING,
     RUNNING,
-    EXPLORER
+    EXPLORER,
+    AHA
 }
 
-/** Studio 3D BÜLBÜL renders are now used across all emotions for cohesive, polished art. */
-fun MascotEmotion.usesRealisticStudioRender(): Boolean = true
+/** Procedural 60fps green owl rig replaces heavy bitmap/Lottie playback across all emotions. */
+fun MascotEmotion.usesRealisticStudioRender(): Boolean = false
+
+fun MascotEmotion.toOwlMove(): OwlMove = when (this) {
+    MascotEmotion.IDLE -> OwlMove.IDLE
+    MascotEmotion.LOGO -> OwlMove.HELLO
+    MascotEmotion.HAPPY_FLAP -> OwlMove.HAPPY_JUMP
+    MascotEmotion.SAD_ENCOURAGE -> OwlMove.SAD
+    MascotEmotion.CELEBRATE -> OwlMove.CELEBRATE
+    MascotEmotion.LEVEL_UP -> OwlMove.SALTO
+    MascotEmotion.THINKING -> OwlMove.THINK
+    MascotEmotion.LOADING_READ -> OwlMove.TALK
+    MascotEmotion.SLEEPING -> OwlMove.SLEEP
+    MascotEmotion.SURPRISED -> OwlMove.SURPRISED
+    MascotEmotion.SPEAKING -> OwlMove.TALK
+    MascotEmotion.LISTENING -> OwlMove.THINK
+    MascotEmotion.TEACHING -> OwlMove.HELLO
+    MascotEmotion.STREAK -> OwlMove.CHEER
+    MascotEmotion.MEMORY -> OwlMove.PLEASED
+    MascotEmotion.SUPERHERO -> OwlMove.FIST_PUMP
+    MascotEmotion.TYPING -> OwlMove.CLAP
+    MascotEmotion.RUNNING -> OwlMove.DANCE
+    MascotEmotion.EXPLORER -> OwlMove.SHRUG
+    MascotEmotion.AHA -> OwlMove.AHA
+}
 
 @DrawableRes
 fun MascotEmotion.toDrawableRes(): Int = when (this) {
@@ -119,7 +136,8 @@ fun MascotEmotion.toDrawableRes(): Int = when (this) {
     MascotEmotion.STREAK,
     MascotEmotion.SUPERHERO,
     MascotEmotion.RUNNING,
-    MascotEmotion.SURPRISED -> R.drawable.img_bulbul_3d_happy
+    MascotEmotion.SURPRISED,
+    MascotEmotion.AHA -> R.drawable.img_bulbul_3d_happy
 
     MascotEmotion.THINKING,
     MascotEmotion.LOADING_READ,
@@ -128,14 +146,18 @@ fun MascotEmotion.toDrawableRes(): Int = when (this) {
 }
 
 private val HeartCoral = Color(0xFFFF6B8A)
+private val AngerCrimson = Color(0xFFFF3B47)
+private val CrySkyBlue = Color(0xFF38B6FF)
 private val NoteGold = Color(0xFFF5B638)
 
 /**
- * Polished 3D Studio BÜLBÜL (Nightingale) Mascot with seamless dark-slate blending
- * and joyful spring physics:
- * - Ambient gentle breathing bob & subtle wing-tilt motion
- * - **Tap**: playful spring jump + happy pose swap + sparkling golden particles
- * - **Pet / drag / long-press**: warm rosy glow, gentle sway & rising floating hearts
+ * Ultra-smooth 60fps Green Owl BÜLBÜL Mascot rendered directly on Compose [Canvas]:
+ * - All 20 procedural rig moods + `POKE_SHIELD`, `ANGRY`, and `CRYING`
+ * - **Press / Poke**: instant physical squish, wide startled eyes, wings shielding its front!
+ * - **Rapid teasing (≥4 pokes) or long static hold (≥1.2s)**: turns red, furrows brows, trembles & puffs steam!
+ * - **Gentle drag**: cozy pleased sway, rosy blush & rising pink hearts
+ * - **Audio playback (`isSpeaking`)**: realistic articulated upper/lower beak lip-sync
+ * - **Listening (`LISTENING`)**: uses the thoughtful tilted owl (`THINK`)
  */
 @Composable
 fun BulbulMascot(
@@ -143,37 +165,43 @@ fun BulbulMascot(
     modifier: Modifier = Modifier,
     size: Dp = 112.dp,
     showAura: Boolean = true,
-    interactive: Boolean = true
+    interactive: Boolean = true,
+    isSpeaking: Boolean = false,
+    overrideMove: OwlMove? = null
 ) {
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
 
-    val infinite = rememberInfiniteTransition(label = "bulbul_3d_alive")
-    val phase by infinite.animateFloat(
-        initialValue = 0f,
-        targetValue = (2f * PI).toFloat(),
-        animationSpec = infiniteRepeatable(
-            animation = tween(
-                durationMillis = when (emotion) {
-                    MascotEmotion.HAPPY_FLAP, MascotEmotion.CELEBRATE, MascotEmotion.LEVEL_UP, MascotEmotion.RUNNING -> 1400
-                    MascotEmotion.SLEEPING -> 3400
-                    else -> 2600
-                },
-                easing = LinearEasing
-            ),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "phase"
-    )
-
     val jumpOffset = remember { Animatable(0f) }
     val squashStretch = remember { Animatable(0f) }
     val burstProgress = remember { Animatable(0f) }
-    var tapHappyFlash by remember { mutableStateOf(false) }
+
+    var interactiveOverride by remember { mutableStateOf<OwlMove?>(null) }
+    var interactionToken by remember { mutableIntStateOf(0) }
+    var recentPokeCount by remember { mutableIntStateOf(0) }
+    var lastPokeMs by remember { mutableLongStateOf(0L) }
 
     var isPetting by remember { mutableStateOf(false) }
     var lastPetTimeMs by remember { mutableLongStateOf(0L) }
     val heartFloat = remember { Animatable(0f) }
+
+    var prevEmotion by remember { mutableStateOf(emotion) }
+    LaunchedEffect(emotion) {
+        if (emotion == MascotEmotion.AHA && prevEmotion != MascotEmotion.AHA) {
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            launch {
+                squashStretch.animateTo(-0.08f, tween(60))
+                jumpOffset.animateTo(-0.12f, spring(dampingRatio = 0.48f, stiffness = 460f))
+                jumpOffset.animateTo(0f, spring(dampingRatio = 0.55f, stiffness = 360f))
+                squashStretch.animateTo(0f, spring(dampingRatio = 0.62f, stiffness = 320f))
+            }
+            launch {
+                burstProgress.snapTo(0f)
+                burstProgress.animateTo(1f, tween(620, easing = FastOutSlowInEasing))
+            }
+        }
+        prevEmotion = emotion
+    }
 
     LaunchedEffect(isPetting) {
         if (isPetting) {
@@ -189,73 +217,134 @@ fun BulbulMascot(
         }
     }
 
-    fun triggerJump() {
-        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-        tapHappyFlash = true
+    fun triggerAngry(durationMs: Long = 2600L) {
+        val tok = ++interactionToken
+        isPetting = false
+        interactiveOverride = OwlMove.ANGRY
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         scope.launch {
             launch {
-                squashStretch.animateTo(-0.10f, tween(65))
-                launch { squashStretch.animateTo(0.11f, tween(115)) }
-                jumpOffset.animateTo(-0.16f, spring(dampingRatio = 0.56f, stiffness = 420f))
-                launch { squashStretch.animateTo(-0.06f, tween(85)) }
-                jumpOffset.animateTo(0f, spring(dampingRatio = 0.5f, stiffness = 360f))
-                squashStretch.animateTo(0f, spring(dampingRatio = 0.65f, stiffness = 320f))
-                tapHappyFlash = false
+                squashStretch.animateTo(0.10f, tween(70))
+                squashStretch.animateTo(0f, spring(dampingRatio = 0.45f, stiffness = 420f))
             }
-            launch {
-                burstProgress.snapTo(0f)
-                burstProgress.animateTo(1f, tween(850, easing = FastOutSlowInEasing))
+            kotlinx.coroutines.delay(durationMs)
+            if (interactionToken == tok) {
+                interactiveOverride = null
+                recentPokeCount = 0
             }
         }
     }
 
-    fun triggerPet() {
-        lastPetTimeMs = System.currentTimeMillis()
-        if (!isPetting) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-        isPetting = true
+    fun triggerPokeShieldRelease() {
+        val now = System.currentTimeMillis()
+        if (now - lastPokeMs > 4500L) recentPokeCount = 0
+        lastPokeMs = now
+        recentPokeCount++
+
+        if (recentPokeCount >= 4) {
+            triggerAngry(durationMs = 2800L)
+            return
+        }
+
+        val tok = ++interactionToken
+        interactiveOverride = OwlMove.POKE_SHIELD
+        scope.launch {
+            launch {
+                squashStretch.animateTo(0.08f, tween(75))
+                jumpOffset.animateTo(-0.08f, spring(dampingRatio = 0.55f, stiffness = 440f))
+                jumpOffset.animateTo(0f, spring(dampingRatio = 0.55f, stiffness = 380f))
+                squashStretch.animateTo(0f, spring(dampingRatio = 0.65f, stiffness = 340f))
+            }
+            launch {
+                burstProgress.snapTo(0f)
+                burstProgress.animateTo(1f, tween(650, easing = FastOutSlowInEasing))
+            }
+            kotlinx.coroutines.delay(950L)
+            if (interactionToken == tok) {
+                interactiveOverride = null
+            }
+        }
     }
 
-    val activeDrawable = if (tapHappyFlash || isPetting) {
-        R.drawable.img_bulbul_3d_happy
-    } else {
-        emotion.toDrawableRes()
-    }
+    val activeMove = overrideMove ?: interactiveOverride ?: emotion.toOwlMove()
 
     val auraColor = when {
+        activeMove == OwlMove.ANGRY -> AngerCrimson
+        activeMove == OwlMove.CRYING -> CrySkyBlue
         isPetting -> HeartCoral
-        emotion == MascotEmotion.CELEBRATE || emotion == MascotEmotion.LEVEL_UP || emotion == MascotEmotion.STREAK -> AmberGold
+        activeMove == OwlMove.AHA || activeMove.isJoy || emotion == MascotEmotion.CELEBRATE || emotion == MascotEmotion.LEVEL_UP || emotion == MascotEmotion.STREAK -> AmberGold
         emotion == MascotEmotion.HAPPY_FLAP || emotion == MascotEmotion.SUPERHERO -> EmeraldPrimary
         emotion == MascotEmotion.SAD_ENCOURAGE -> FlameOrange
         else -> SkyAzure
     }
 
-    val breathScale = 1f + sin(phase) * 0.022f
-    val floatY = sin(phase) * 2.5f
-    val swayDeg = when {
-        isPetting -> sin(phase * 2.2f) * 5.5f
-        emotion == MascotEmotion.HAPPY_FLAP || emotion == MascotEmotion.CELEBRATE -> sin(phase * 2f) * 4f
-        emotion == MascotEmotion.THINKING -> -3f + sin(phase) * 1.5f
-        else -> sin(phase) * 1.6f
-    }
-
     val interactionModifier = if (interactive) {
-        Modifier
-            .pointerInput(Unit) {
-                detectTapGestures(
-                    onTap = { triggerJump() },
-                    onDoubleTap = { triggerJump() },
-                    onLongPress = { triggerPet() }
-                )
+        Modifier.pointerInput(Unit) {
+            val dragThresholdPx = (viewConfiguration.touchSlop * 2.2f).coerceAtLeast(36f)
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false)
+                down.consume()
+
+                val startPos = down.position
+                val pressTok = ++interactionToken
+                var becameAngry = false
+                var becameDragging = false
+
+                // Instant tactile poke response: squish + widened eyes & pupils + wings hugging chest!
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                interactiveOverride = OwlMove.POKE_SHIELD
+                scope.launch {
+                    squashStretch.animateTo(-0.12f, tween(55))
+                }
+
+                val holdAngerJob = scope.launch {
+                    kotlinx.coroutines.delay(850L)
+                    if (interactionToken == pressTok && !becameDragging) {
+                        becameAngry = true
+                        isPetting = false
+                        interactiveOverride = OwlMove.ANGRY
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        squashStretch.animateTo(0.08f, tween(70))
+                        squashStretch.animateTo(0f, spring(dampingRatio = 0.45f, stiffness = 420f))
+                    }
+                }
+
+                try {
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                        if (!change.pressed) {
+                            change.consume()
+                            break
+                        }
+                        // Measure NET displacement from initial touch so natural finger jitter NEVER cancels anger!
+                        val netDist = (change.position - startPos).getDistance()
+                        if (netDist > dragThresholdPx && !becameAngry) {
+                            if (!becameDragging) {
+                                becameDragging = true
+                                holdAngerJob.cancel()
+                                interactiveOverride = null
+                                lastPetTimeMs = System.currentTimeMillis()
+                                isPetting = true
+                                scope.launch { squashStretch.animateTo(0f, spring()) }
+                            } else {
+                                lastPetTimeMs = System.currentTimeMillis()
+                            }
+                        }
+                    }
+                } finally {
+                    holdAngerJob.cancel()
+                    when {
+                        becameAngry -> triggerAngry(durationMs = 2400L)
+                        becameDragging -> scope.launch { squashStretch.animateTo(0f, spring()) }
+                        else -> triggerPokeShieldRelease()
+                    }
+                }
             }
-            .pointerInput(Unit) {
-                detectDragGestures(
-                    onDragStart = { triggerPet() },
-                    onDrag = { _, _ -> lastPetTimeMs = System.currentTimeMillis() }
-                )
-            }
+        }
     } else Modifier
 
-    val haloColor = MaterialTheme.colorScheme.background
+    val showEffects = size >= 52.dp
 
     Box(
         modifier = modifier
@@ -271,7 +360,7 @@ fun BulbulMascot(
                     .background(
                         brush = Brush.radialGradient(
                             colors = listOf(
-                                auraColor.copy(alpha = if (isPetting) 0.28f else 0.16f),
+                                auraColor.copy(alpha = if (isPetting || activeMove == OwlMove.ANGRY) 0.28f else 0.14f),
                                 Color.Transparent
                             )
                         ),
@@ -280,56 +369,32 @@ fun BulbulMascot(
             )
         }
 
-        // Animated 3D Studio Character
-        Box(
+        // 60fps procedural Green Owl Rig (reads clock ONLY in Canvas draw phase)
+        OwlMascotCanvas(
+            move = activeMove,
+            isPetting = isPetting && interactiveOverride == null && overrideMove == null,
+            showEffects = showEffects,
+            isSpeaking = isSpeaking,
             modifier = Modifier
-                .fillMaxSize(0.92f)
+                .fillMaxSize()
                 .graphicsLayer {
-                    val sX = breathScale * (1f - squashStretch.value * 0.7f)
-                    val sY = breathScale * (1f + squashStretch.value)
-                    scaleX = sX
-                    scaleY = sY
-                    rotationZ = swayDeg
-                    translationY = floatY + jumpOffset.value * size.toPx()
+                    scaleX = 1f - squashStretch.value * 0.72f
+                    scaleY = 1f + squashStretch.value
+                    translationY = jumpOffset.value * size.toPx()
                 }
-                .clip(CircleShape)
-                .border(
-                    width = if (isPetting || showAura) 1.5.dp else 0.dp,
-                    color = if (isPetting) HeartCoral.copy(alpha = 0.65f) else auraColor.copy(alpha = 0.22f),
-                    shape = CircleShape
-                )
-        ) {
-            Image(
-                painter = painterResource(id = activeDrawable),
-                contentDescription = "Bülbül 3D maskot",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
-            // Soft feather edge vignette so the dark backdrop melts seamlessly into the theme
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.radialGradient(
-                            0.72f to Color.Transparent,
-                            1.0f to haloColor.copy(alpha = 0.55f)
-                        )
-                    )
-            )
-        }
+        )
 
-        // Sparkles on tap & rising hearts on petting
+        // Tap sparkle burst & petting floating hearts
         val bp = burstProgress.value
         val hf = heartFloat.value
         if (bp in 0.01f..0.99f || isPetting) {
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val w = this.size.width
                 val h = this.size.height
-                if (bp in 0.01f..0.99f) {
+                if (bp in 0.01f..0.99f && activeMove != OwlMove.ANGRY) {
                     val alpha = (1f - bp).coerceIn(0f, 1f)
                     drawSparkle(Offset(w * 0.16f, h * (0.34f - bp * 0.22f)), w * 0.055f, NoteGold.copy(alpha = alpha))
                     drawSparkle(Offset(w * 0.84f, h * (0.28f - bp * 0.24f)), w * 0.050f, EmeraldPrimary.copy(alpha = alpha))
-                    drawSparkle(Offset(w * 0.50f, h * (0.14f - bp * 0.12f)), w * 0.042f, Color.White.copy(alpha = alpha))
                 }
                 if (isPetting && hf in 0.01f..0.99f) {
                     val alpha = sin(hf * PI).toFloat().coerceIn(0f, 1f)

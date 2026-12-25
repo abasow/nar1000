@@ -1701,110 +1701,543 @@ object UiLocalizer {
     fun allUiMap(value: String): Map<UiLanguage, String> =
         UiLanguage.entries.associateWith { value }
 
-    fun localizePartOfSpeech(raw: String, ui: UiLanguage): String {
-        val key = raw.trim().lowercase()
-        return when (key) {
-            "isim", "noun" -> when (ui) {
-                UiLanguage.AZ -> "isim"
-                UiLanguage.EN -> "noun"
-                UiLanguage.RU -> "сущ."
-                UiLanguage.DE -> "Nomen"
-                UiLanguage.TR -> "isim"
-                UiLanguage.FR -> "nom"
-                UiLanguage.ES -> "sust."
-                UiLanguage.IT -> "sost."
+    fun localizePartOfSpeech(raw: String, ui: UiLanguage, forms: String = ""): String {
+        val original = raw.trim()
+        var key = original.lowercase()
+        val formsLower = forms.trim().lowercase()
+
+        // Strip leading CEFR prefixes like "a1 noun", "b2 verb", etc.
+        key = key.replace(Regex("^(a1|a2|b1|b2|c1|c2)\\s+"), "")
+
+        // Detect gender/number from either tag suffix or German forms column ("die (feminine)", etc.)
+        val genderTag: String? = when {
+            "(f.)" in key || "(f)" in key || "feminine" in formsLower || key.startsWith("die ") -> "f"
+            "(m.)" in key || "(m)" in key || "masculine" in formsLower || key.startsWith("der ") -> "m"
+            "(n.)" in key || "(n)" in key || "neuter" in formsLower || key.startsWith("das ") -> "n"
+            "(pl.)" in key || "(pl)" in key || "plural" in formsLower -> "pl"
+            else -> null
+        }
+
+        // Handle article-prefixed tags found in German curriculum (e.g. "der apfel", "die wohnung", "das wasser")
+        val strippedKey = if (key.startsWith("der ") || key.startsWith("die ") || key.startsWith("das ")) {
+            "noun"
+        } else {
+            key.replace(Regex("\\s*\\((f\\.?|m\\.?|n\\.?|pl\\.?)\\)\\s*"), "").trim()
+        }
+
+        // Handle slash combos like "noun/verb" or "adjective/noun"
+        if ('/' in strippedKey) {
+            val parts = strippedKey.split('/').map { it.trim() }.filter { it.isNotEmpty() }
+            if (parts.size > 1) {
+                return parts.joinToString(" / ") { localizeSinglePosTag(it, ui) }
             }
-            "fel", "verb" -> when (ui) {
-                UiLanguage.AZ -> "fel"
-                UiLanguage.EN -> "verb"
-                UiLanguage.RU -> "глаг."
-                UiLanguage.DE -> "Verb"
-                UiLanguage.TR -> "fiil"
-                UiLanguage.FR -> "verbe"
-                UiLanguage.ES -> "verbo"
-                UiLanguage.IT -> "verbo"
+        }
+
+        val baseLabel = localizeSinglePosTag(strippedKey, ui)
+        if (genderTag == null || strippedKey !in setOf("noun", "isim", "proper noun", "noun/verb", "noun/verb/adjective")) {
+            return baseLabel
+        }
+        val genderText = when (genderTag) {
+            "f" -> when (ui) {
+                UiLanguage.AZ -> "qadın cinsi, tək"
+                UiLanguage.EN -> "feminine, singular"
+                UiLanguage.RU -> "женский, единственное число"
+                UiLanguage.DE -> "Femininum, Singular"
+                UiLanguage.TR -> "dişil, tekil"
+                UiLanguage.FR -> "féminin, singulier"
+                UiLanguage.ES -> "femenino, singular"
+                UiLanguage.IT -> "femminile, singolare"
             }
-            "sifət", "adj", "adjective" -> when (ui) {
-                UiLanguage.AZ -> "sifət"
-                UiLanguage.EN -> "adj."
-                UiLanguage.RU -> "прил."
-                UiLanguage.DE -> "Adj."
-                UiLanguage.TR -> "sıfat"
-                UiLanguage.FR -> "adj."
-                UiLanguage.ES -> "adj."
-                UiLanguage.IT -> "agg."
+            "m" -> when (ui) {
+                UiLanguage.AZ -> "kişi cinsi, tək"
+                UiLanguage.EN -> "masculine, singular"
+                UiLanguage.RU -> "мужской, единственное число"
+                UiLanguage.DE -> "Maskulinum, Singular"
+                UiLanguage.TR -> "eril, tekil"
+                UiLanguage.FR -> "masculin, singulier"
+                UiLanguage.ES -> "masculino, singular"
+                UiLanguage.IT -> "maschile, singolare"
             }
-            "zərf", "adv", "adverb" -> when (ui) {
-                UiLanguage.AZ -> "zərf"
-                UiLanguage.EN -> "adverb"
-                UiLanguage.RU -> "нареч."
-                UiLanguage.DE -> "Adverb"
-                UiLanguage.TR -> "zarf"
-                UiLanguage.FR -> "adv."
-                UiLanguage.ES -> "adv."
-                UiLanguage.IT -> "avv."
+            "n" -> when (ui) {
+                UiLanguage.AZ -> "orta cins, tək"
+                UiLanguage.EN -> "neuter, singular"
+                UiLanguage.RU -> "средний, единственное число"
+                UiLanguage.DE -> "Neutrum, Singular"
+                UiLanguage.TR -> "nötr, tekil"
+                UiLanguage.FR -> "neutre, singulier"
+                UiLanguage.ES -> "neutro, singular"
+                UiLanguage.IT -> "neutro, singolare"
             }
-            "ifadə", "phrase", "expression" -> when (ui) {
-                UiLanguage.AZ -> "ifadə"
-                UiLanguage.EN -> "phrase"
-                UiLanguage.RU -> "фраза"
-                UiLanguage.DE -> "Ausdruck"
-                UiLanguage.TR -> "ifade"
-                UiLanguage.FR -> "expression"
-                UiLanguage.ES -> "frase"
-                UiLanguage.IT -> "frase"
+            else -> when (ui) {
+                UiLanguage.AZ -> "cəm"
+                UiLanguage.EN -> "plural"
+                UiLanguage.RU -> "множественное число"
+                UiLanguage.DE -> "Plural"
+                UiLanguage.TR -> "çoğul"
+                UiLanguage.FR -> "pluriel"
+                UiLanguage.ES -> "plural"
+                UiLanguage.IT -> "plurale"
             }
-            "sual", "question" -> when (ui) {
-                UiLanguage.AZ -> "sual"
-                UiLanguage.EN -> "question"
-                UiLanguage.RU -> "вопрос"
-                UiLanguage.DE -> "Frage"
-                UiLanguage.TR -> "soru"
-                UiLanguage.FR -> "question"
-                UiLanguage.ES -> "pregunta"
-                UiLanguage.IT -> "domanda"
+        }
+        return "$baseLabel, $genderText"
+    }
+
+    private fun localizeSinglePosTag(key: String, ui: UiLanguage): String = when (key) {
+        "isim", "noun", "proper noun" -> when (ui) {
+            UiLanguage.AZ -> "isim"
+            UiLanguage.EN -> "noun"
+            UiLanguage.RU -> "Существительное"
+            UiLanguage.DE -> "Nomen"
+            UiLanguage.TR -> "isim"
+            UiLanguage.FR -> "nom"
+            UiLanguage.ES -> "sustantivo"
+            UiLanguage.IT -> "sostantivo"
+        }
+        "fel", "feil", "verb", "verbs", "modal verb", "auxiliary verb" -> when (ui) {
+            UiLanguage.AZ -> when (key) {
+                "modal verb" -> "modal fel"
+                "auxiliary verb" -> "köməkçi fel"
+                else -> "fel"
             }
-            "əvəzlik", "pronoun" -> when (ui) {
-                UiLanguage.AZ -> "əvəzlik"
-                UiLanguage.EN -> "pronoun"
-                UiLanguage.RU -> "мест."
-                UiLanguage.DE -> "Pronomen"
-                UiLanguage.TR -> "zamir"
-                UiLanguage.FR -> "pronom"
-                UiLanguage.ES -> "pronombre"
-                UiLanguage.IT -> "pronome"
+            UiLanguage.EN -> key
+            UiLanguage.RU -> when (key) {
+                "modal verb" -> "Модальный глагол"
+                "auxiliary verb" -> "Вспомогательный глагол"
+                else -> "Глагол"
             }
-            "say", "number", "numeral" -> when (ui) {
-                UiLanguage.AZ -> "say"
-                UiLanguage.EN -> "number"
-                UiLanguage.RU -> "числ."
-                UiLanguage.DE -> "Zahl"
-                UiLanguage.TR -> "sayı"
-                UiLanguage.FR -> "nombre"
-                UiLanguage.ES -> "número"
-                UiLanguage.IT -> "numero"
+            UiLanguage.DE -> when (key) {
+                "modal verb" -> "Modalverb"
+                "auxiliary verb" -> "Hilfsverb"
+                else -> "Verb"
             }
-            "bağlayıcı", "conjunction" -> when (ui) {
-                UiLanguage.AZ -> "bağlayıcı"
-                UiLanguage.EN -> "conjunction"
-                UiLanguage.RU -> "союз"
-                UiLanguage.DE -> "Konj."
-                UiLanguage.TR -> "bağlaç"
-                UiLanguage.FR -> "conj."
-                UiLanguage.ES -> "conj."
-                UiLanguage.IT -> "cong."
+            UiLanguage.TR -> when (key) {
+                "modal verb" -> "modal fiil"
+                "auxiliary verb" -> "yardımcı fiil"
+                else -> "fiil"
             }
-            "qoşma", "preposition", "prep" -> when (ui) {
-                UiLanguage.AZ -> "qoşma"
-                UiLanguage.EN -> "prep."
-                UiLanguage.RU -> "предлог"
-                UiLanguage.DE -> "Präp."
-                UiLanguage.TR -> "edat"
-                UiLanguage.FR -> "prép."
-                UiLanguage.ES -> "prep."
-                UiLanguage.IT -> "prep."
-            }
-            else -> raw
+            UiLanguage.FR -> "verbe"
+            UiLanguage.ES -> "verbo"
+            UiLanguage.IT -> "verbo"
+        }
+        "sifət", "adj", "adjective", "adjectives" -> when (ui) {
+            UiLanguage.AZ -> "sifət"
+            UiLanguage.EN -> "adjective"
+            UiLanguage.RU -> "Прилагательное"
+            UiLanguage.DE -> "Adjektiv"
+            UiLanguage.TR -> "sıfat"
+            UiLanguage.FR -> "adjectif"
+            UiLanguage.ES -> "adjetivo"
+            UiLanguage.IT -> "aggettivo"
+        }
+        "zərf", "adv", "adverb" -> when (ui) {
+            UiLanguage.AZ -> "zərf"
+            UiLanguage.EN -> "adverb"
+            UiLanguage.RU -> "Наречие"
+            UiLanguage.DE -> "Adverb"
+            UiLanguage.TR -> "zarf"
+            UiLanguage.FR -> "adverbe"
+            UiLanguage.ES -> "adverbio"
+            UiLanguage.IT -> "avverbio"
+        }
+        "ifadə", "phrase", "expression" -> when (ui) {
+            UiLanguage.AZ -> "ifadə"
+            UiLanguage.EN -> "phrase"
+            UiLanguage.RU -> "Фраза"
+            UiLanguage.DE -> "Ausdruck"
+            UiLanguage.TR -> "ifade"
+            UiLanguage.FR -> "expression"
+            UiLanguage.ES -> "frase"
+            UiLanguage.IT -> "frase"
+        }
+        "greeting", "greetings" -> when (ui) {
+            UiLanguage.AZ -> "salamlaşma"
+            UiLanguage.EN -> "greeting"
+            UiLanguage.RU -> "Приветствие"
+            UiLanguage.DE -> "Begrüßung"
+            UiLanguage.TR -> "selamlaşma"
+            UiLanguage.FR -> "salutation"
+            UiLanguage.ES -> "saludo"
+            UiLanguage.IT -> "saluto"
+        }
+        "farewell" -> when (ui) {
+            UiLanguage.AZ -> "vidalaşma"
+            UiLanguage.EN -> "farewell"
+            UiLanguage.RU -> "Прощание"
+            UiLanguage.DE -> "Verabschiedung"
+            UiLanguage.TR -> "vedalaşma"
+            UiLanguage.FR -> "formule d'adieu"
+            UiLanguage.ES -> "despedida"
+            UiLanguage.IT -> "commiato"
+        }
+        "politeness" -> when (ui) {
+            UiLanguage.AZ -> "nəzakət ifadəsi"
+            UiLanguage.EN -> "polite phrase"
+            UiLanguage.RU -> "Вежливая фраза"
+            UiLanguage.DE -> "Höflichkeitsform"
+            UiLanguage.TR -> "nezaket ifadesi"
+            UiLanguage.FR -> "formule de politesse"
+            UiLanguage.ES -> "cortesía"
+            UiLanguage.IT -> "cortesia"
+        }
+        "sual", "question" -> when (ui) {
+            UiLanguage.AZ -> "sual"
+            UiLanguage.EN -> "question"
+            UiLanguage.RU -> "Вопрос"
+            UiLanguage.DE -> "Frage"
+            UiLanguage.TR -> "soru"
+            UiLanguage.FR -> "question"
+            UiLanguage.ES -> "pregunta"
+            UiLanguage.IT -> "domanda"
+        }
+        "əvəzlik", "pronoun" -> when (ui) {
+            UiLanguage.AZ -> "əvəzlik"
+            UiLanguage.EN -> "pronoun"
+            UiLanguage.RU -> "Местоимение"
+            UiLanguage.DE -> "Pronomen"
+            UiLanguage.TR -> "zamir"
+            UiLanguage.FR -> "pronom"
+            UiLanguage.ES -> "pronombre"
+            UiLanguage.IT -> "pronome"
+        }
+        "say", "saylar", "number", "numbers", "numeral" -> when (ui) {
+            UiLanguage.AZ -> "say"
+            UiLanguage.EN -> "number"
+            UiLanguage.RU -> "Числительное"
+            UiLanguage.DE -> "Zahlwort"
+            UiLanguage.TR -> "sayı"
+            UiLanguage.FR -> "nombre"
+            UiLanguage.ES -> "número"
+            UiLanguage.IT -> "numero"
+        }
+        "bağlayıcı", "conjunction" -> when (ui) {
+            UiLanguage.AZ -> "bağlayıcı"
+            UiLanguage.EN -> "conjunction"
+            UiLanguage.RU -> "Союз"
+            UiLanguage.DE -> "Konjunktion"
+            UiLanguage.TR -> "bağlaç"
+            UiLanguage.FR -> "conjonction"
+            UiLanguage.ES -> "conjunción"
+            UiLanguage.IT -> "congiunzione"
+        }
+        "qoşma", "sözönü", "preposition", "prep" -> when (ui) {
+            UiLanguage.AZ -> "qoşma"
+            UiLanguage.EN -> "preposition"
+            UiLanguage.RU -> "Предлог"
+            UiLanguage.DE -> "Präposition"
+            UiLanguage.TR -> "edat"
+            UiLanguage.FR -> "préposition"
+            UiLanguage.ES -> "preposición"
+            UiLanguage.IT -> "preposizione"
+        }
+        "təyinedici", "determiner" -> when (ui) {
+            UiLanguage.AZ -> "təyinedici"
+            UiLanguage.EN -> "determiner"
+            UiLanguage.RU -> "Определитель"
+            UiLanguage.DE -> "Artikelwort"
+            UiLanguage.TR -> "belirteç"
+            UiLanguage.FR -> "déterminant"
+            UiLanguage.ES -> "determinante"
+            UiLanguage.IT -> "determinante"
+        }
+        "nida", "exclamation", "interjection" -> when (ui) {
+            UiLanguage.AZ -> "nida"
+            UiLanguage.EN -> "exclamation"
+            UiLanguage.RU -> "Междометие"
+            UiLanguage.DE -> "Ausruf"
+            UiLanguage.TR -> "ünlem"
+            UiLanguage.FR -> "exclamation"
+            UiLanguage.ES -> "exclamación"
+            UiLanguage.IT -> "esclamazione"
+        }
+        "ədat" -> when (ui) {
+            UiLanguage.AZ -> "ədat"
+            UiLanguage.EN -> "particle"
+            UiLanguage.RU -> "Частица"
+            UiLanguage.DE -> "Partikel"
+            UiLanguage.TR -> "edat"
+            UiLanguage.FR -> "particule"
+            UiLanguage.ES -> "partícula"
+            UiLanguage.IT -> "particella"
+        }
+        "word" -> when (ui) {
+            UiLanguage.AZ -> "söz"
+            UiLanguage.EN -> "word"
+            UiLanguage.RU -> "Слово"
+            UiLanguage.DE -> "Wort"
+            UiLanguage.TR -> "kelime"
+            UiLanguage.FR -> "mot"
+            UiLanguage.ES -> "palabra"
+            UiLanguage.IT -> "parola"
+        }
+        "family", "ailə" -> when (ui) {
+            UiLanguage.AZ -> "ailə"
+            UiLanguage.EN -> "family"
+            UiLanguage.RU -> "Семья"
+            UiLanguage.DE -> "Familie"
+            UiLanguage.TR -> "aile"
+            UiLanguage.FR -> "famille"
+            UiLanguage.ES -> "familia"
+            UiLanguage.IT -> "famiglia"
+        }
+        "food", "qida" -> when (ui) {
+            UiLanguage.AZ -> "yemək"
+            UiLanguage.EN -> "food"
+            UiLanguage.RU -> "Еда"
+            UiLanguage.DE -> "Essen"
+            UiLanguage.TR -> "yemek"
+            UiLanguage.FR -> "nourriture"
+            UiLanguage.ES -> "comida"
+            UiLanguage.IT -> "cibo"
+        }
+        "travel", "səyahət" -> when (ui) {
+            UiLanguage.AZ -> "səyahət"
+            UiLanguage.EN -> "travel"
+            UiLanguage.RU -> "Путешествие"
+            UiLanguage.DE -> "Reisen"
+            UiLanguage.TR -> "seyahat"
+            UiLanguage.FR -> "voyage"
+            UiLanguage.ES -> "viaje"
+            UiLanguage.IT -> "viaggio"
+        }
+        "city", "şəhər" -> when (ui) {
+            UiLanguage.AZ -> "şəhər"
+            UiLanguage.EN -> "city"
+            UiLanguage.RU -> "Город"
+            UiLanguage.DE -> "Stadt"
+            UiLanguage.TR -> "şehir"
+            UiLanguage.FR -> "ville"
+            UiLanguage.ES -> "ciudad"
+            UiLanguage.IT -> "città"
+        }
+        "home", "ev" -> when (ui) {
+            UiLanguage.AZ -> "ev"
+            UiLanguage.EN -> "home"
+            UiLanguage.RU -> "Дом"
+            UiLanguage.DE -> "Zuhause"
+            UiLanguage.TR -> "ev"
+            UiLanguage.FR -> "maison"
+            UiLanguage.ES -> "hogar"
+            UiLanguage.IT -> "casa"
+        }
+        "colors", "rənglər" -> when (ui) {
+            UiLanguage.AZ -> "rəng"
+            UiLanguage.EN -> "color"
+            UiLanguage.RU -> "Цвет"
+            UiLanguage.DE -> "Farbe"
+            UiLanguage.TR -> "renk"
+            UiLanguage.FR -> "couleur"
+            UiLanguage.ES -> "color"
+            UiLanguage.IT -> "colore"
+        }
+        "animals" -> when (ui) {
+            UiLanguage.AZ -> "heyvan"
+            UiLanguage.EN -> "animal"
+            UiLanguage.RU -> "Животное"
+            UiLanguage.DE -> "Tier"
+            UiLanguage.TR -> "hayvan"
+            UiLanguage.FR -> "animal"
+            UiLanguage.ES -> "animal"
+            UiLanguage.IT -> "animale"
+        }
+        "people", "insanlar", "i̇nsanlar" -> when (ui) {
+            UiLanguage.AZ -> "insanlar"
+            UiLanguage.EN -> "people"
+            UiLanguage.RU -> "Люди"
+            UiLanguage.DE -> "Menschen"
+            UiLanguage.TR -> "insanlar"
+            UiLanguage.FR -> "personnes"
+            UiLanguage.ES -> "personas"
+            UiLanguage.IT -> "persone"
+        }
+        "education", "təhsil" -> when (ui) {
+            UiLanguage.AZ -> "təhsil"
+            UiLanguage.EN -> "education"
+            UiLanguage.RU -> "Образование"
+            UiLanguage.DE -> "Bildung"
+            UiLanguage.TR -> "eğitim"
+            UiLanguage.FR -> "éducation"
+            UiLanguage.ES -> "educación"
+            UiLanguage.IT -> "istruzione"
+        }
+        "shopping" -> when (ui) {
+            UiLanguage.AZ -> "alış-veriş"
+            UiLanguage.EN -> "shopping"
+            UiLanguage.RU -> "Покупки"
+            UiLanguage.DE -> "Einkaufen"
+            UiLanguage.TR -> "alışveriş"
+            UiLanguage.FR -> "achats"
+            UiLanguage.ES -> "compras"
+            UiLanguage.IT -> "acquisti"
+        }
+        "nature", "təbiət" -> when (ui) {
+            UiLanguage.AZ -> "təbiət"
+            UiLanguage.EN -> "nature"
+            UiLanguage.RU -> "Природа"
+            UiLanguage.DE -> "Natur"
+            UiLanguage.TR -> "doğa"
+            UiLanguage.FR -> "nature"
+            UiLanguage.ES -> "naturaleza"
+            UiLanguage.IT -> "natura"
+        }
+        "time", "zaman" -> when (ui) {
+            UiLanguage.AZ -> "zaman"
+            UiLanguage.EN -> "time"
+            UiLanguage.RU -> "Время"
+            UiLanguage.DE -> "Zeit"
+            UiLanguage.TR -> "zaman"
+            UiLanguage.FR -> "temps"
+            UiLanguage.ES -> "tiempo"
+            UiLanguage.IT -> "tempo"
+        }
+        "gündəlik" -> when (ui) {
+            UiLanguage.AZ -> "gündəlik həyat"
+            UiLanguage.EN -> "daily life"
+            UiLanguage.RU -> "Повседневность"
+            UiLanguage.DE -> "Alltag"
+            UiLanguage.TR -> "günlük hayat"
+            UiLanguage.FR -> "quotidien"
+            UiLanguage.ES -> "vida diaria"
+            UiLanguage.IT -> "quotidiano"
+        }
+        "qrammatika" -> when (ui) {
+            UiLanguage.AZ -> "qrammatika"
+            UiLanguage.EN -> "grammar"
+            UiLanguage.RU -> "Грамматика"
+            UiLanguage.DE -> "Grammatik"
+            UiLanguage.TR -> "dil bilgisi"
+            UiLanguage.FR -> "grammaire"
+            UiLanguage.ES -> "gramática"
+            UiLanguage.IT -> "grammatica"
+        }
+        "duyğular" -> when (ui) {
+            UiLanguage.AZ -> "duyğu"
+            UiLanguage.EN -> "emotion"
+            UiLanguage.RU -> "Эмоция"
+            UiLanguage.DE -> "Gefühl"
+            UiLanguage.TR -> "duygu"
+            UiLanguage.FR -> "émotion"
+            UiLanguage.ES -> "emoción"
+            UiLanguage.IT -> "emozione"
+        }
+        "sağlamlıq" -> when (ui) {
+            UiLanguage.AZ -> "sağlamlıq"
+            UiLanguage.EN -> "health"
+            UiLanguage.RU -> "Здоровье"
+            UiLanguage.DE -> "Gesundheit"
+            UiLanguage.TR -> "sağlık"
+            UiLanguage.FR -> "santé"
+            UiLanguage.ES -> "salud"
+            UiLanguage.IT -> "salute"
+        }
+        "iş", "i̇ş" -> when (ui) {
+            UiLanguage.AZ -> "iş"
+            UiLanguage.EN -> "work"
+            UiLanguage.RU -> "Работа"
+            UiLanguage.DE -> "Arbeit"
+            UiLanguage.TR -> "iş"
+            UiLanguage.FR -> "travail"
+            UiLanguage.ES -> "trabajo"
+            UiLanguage.IT -> "lavoro"
+        }
+        "idman", "i̇dman" -> when (ui) {
+            UiLanguage.AZ -> "idman"
+            UiLanguage.EN -> "sport"
+            UiLanguage.RU -> "Спорт"
+            UiLanguage.DE -> "Sport"
+            UiLanguage.TR -> "spor"
+            UiLanguage.FR -> "sport"
+            UiLanguage.ES -> "deporte"
+            UiLanguage.IT -> "sport"
+        }
+        "mədəniyyət" -> when (ui) {
+            UiLanguage.AZ -> "mədəniyyət"
+            UiLanguage.EN -> "culture"
+            UiLanguage.RU -> "Культура"
+            UiLanguage.DE -> "Kultur"
+            UiLanguage.TR -> "kültür"
+            UiLanguage.FR -> "culture"
+            UiLanguage.ES -> "cultura"
+            UiLanguage.IT -> "cultura"
+        }
+        "tarix" -> when (ui) {
+            UiLanguage.AZ -> "tarix"
+            UiLanguage.EN -> "history"
+            UiLanguage.RU -> "История"
+            UiLanguage.DE -> "Geschichte"
+            UiLanguage.TR -> "tarih"
+            UiLanguage.FR -> "histoire"
+            UiLanguage.ES -> "historia"
+            UiLanguage.IT -> "storia"
+        }
+        "texnologiya" -> when (ui) {
+            UiLanguage.AZ -> "texnologiya"
+            UiLanguage.EN -> "technology"
+            UiLanguage.RU -> "Технологии"
+            UiLanguage.DE -> "Technologie"
+            UiLanguage.TR -> "teknoloji"
+            UiLanguage.FR -> "technologie"
+            UiLanguage.ES -> "tecnología"
+            UiLanguage.IT -> "tecnologia"
+        }
+        "elm" -> when (ui) {
+            UiLanguage.AZ -> "elm"
+            UiLanguage.EN -> "science"
+            UiLanguage.RU -> "Наука"
+            UiLanguage.DE -> "Wissenschaft"
+            UiLanguage.TR -> "bilim"
+            UiLanguage.FR -> "science"
+            UiLanguage.ES -> "ciencia"
+            UiLanguage.IT -> "scienza"
+        }
+        "akademik" -> when (ui) {
+            UiLanguage.AZ -> "akademik"
+            UiLanguage.EN -> "academic"
+            UiLanguage.RU -> "Академическое"
+            UiLanguage.DE -> "Akademisch"
+            UiLanguage.TR -> "akademik"
+            UiLanguage.FR -> "académique"
+            UiLanguage.ES -> "académico"
+            UiLanguage.IT -> "accademico"
+        }
+        "ədəbiyyat" -> when (ui) {
+            UiLanguage.AZ -> "ədəbiyyat"
+            UiLanguage.EN -> "literature"
+            UiLanguage.RU -> "Литература"
+            UiLanguage.DE -> "Literatur"
+            UiLanguage.TR -> "edebiyat"
+            UiLanguage.FR -> "littérature"
+            UiLanguage.ES -> "literatura"
+            UiLanguage.IT -> "letteratura"
+        }
+        "dilçilik" -> when (ui) {
+            UiLanguage.AZ -> "dilçilik"
+            UiLanguage.EN -> "linguistics"
+            UiLanguage.RU -> "Лингвистика"
+            UiLanguage.DE -> "Sprachwissenschaft"
+            UiLanguage.TR -> "dilbilim"
+            UiLanguage.FR -> "linguistique"
+            UiLanguage.ES -> "lingüística"
+            UiLanguage.IT -> "linguistica"
+        }
+        "cəmiyyət" -> when (ui) {
+            UiLanguage.AZ -> "cəmiyyət"
+            UiLanguage.EN -> "society"
+            UiLanguage.RU -> "Общество"
+            UiLanguage.DE -> "Gesellschaft"
+            UiLanguage.TR -> "toplum"
+            UiLanguage.FR -> "société"
+            UiLanguage.ES -> "sociedad"
+            UiLanguage.IT -> "società"
+        }
+        else -> when (ui) {
+            UiLanguage.AZ -> "söz"
+            UiLanguage.EN -> key.ifBlank { "word" }
+            UiLanguage.RU -> "Слово"
+            UiLanguage.DE -> "Wort"
+            UiLanguage.TR -> "kelime"
+            UiLanguage.FR -> "mot"
+            UiLanguage.ES -> "palabra"
+            UiLanguage.IT -> "parola"
         }
     }
 
@@ -1973,5 +2406,247 @@ object UiLocalizer {
         UiLanguage.FR -> "Écrivez une phrase courte..."
         UiLanguage.ES -> "Escribe una frase corta..."
         UiLanguage.IT -> "Scrivi una breve frase..."
+    }
+
+    fun exitLessonTitle(ui: UiLanguage): String = when (ui) {
+        UiLanguage.AZ -> "Dərsdən çıxmaq istəyirsiniz?"
+        UiLanguage.EN -> "Leave this lesson?"
+        UiLanguage.RU -> "Выйти из урока?"
+        UiLanguage.DE -> "Lektion wirklich verlassen?"
+        UiLanguage.TR -> "Dersten çıkmak istiyor musunuz?"
+        UiLanguage.FR -> "Quitter cette leçon ?"
+        UiLanguage.ES -> "¿Salir de la lección?"
+        UiLanguage.IT -> "Uscire dalla lezione?"
+    }
+
+    fun exitLessonBody(ui: UiLanguage): String = when (ui) {
+        UiLanguage.AZ -> "İndi çıxsanız, bu dərsdəki irəliləyişiniz saxlanılmayacaq."
+        UiLanguage.EN -> "If you leave now, your progress in this session will be lost."
+        UiLanguage.RU -> "Если вы выйдете сейчас, прогресс в этом уроке не сохранится."
+        UiLanguage.DE -> "Wenn du jetzt gehst, geht dein Fortschritt in dieser Sitzung verloren."
+        UiLanguage.TR -> "Şimdi çıkarsanız bu dersteki ilerlemeniz kaydedilmeyecek."
+        UiLanguage.FR -> "Si vous quittez maintenant, votre progression sera perdue."
+        UiLanguage.ES -> "Si sales ahora, se perderá tu progreso en esta sesión."
+        UiLanguage.IT -> "Se esci ora, i progressi di questa sessione andranno persi."
+    }
+
+    fun exitLessonConfirm(ui: UiLanguage): String = when (ui) {
+        UiLanguage.AZ -> "Çıx"
+        UiLanguage.EN -> "Leave"
+        UiLanguage.RU -> "Выйти"
+        UiLanguage.DE -> "Verlassen"
+        UiLanguage.TR -> "Çık"
+        UiLanguage.FR -> "Quitter"
+        UiLanguage.ES -> "Salir"
+        UiLanguage.IT -> "Esci"
+    }
+
+    fun exitLessonStay(ui: UiLanguage): String = when (ui) {
+        UiLanguage.AZ -> "Davam et"
+        UiLanguage.EN -> "Keep learning"
+        UiLanguage.RU -> "Продолжить"
+        UiLanguage.DE -> "Weiterlernen"
+        UiLanguage.TR -> "Devam et"
+        UiLanguage.FR -> "Continuer"
+        UiLanguage.ES -> "Seguir"
+        UiLanguage.IT -> "Continua"
+    }
+
+    fun starterBadge(ui: UiLanguage): String = when (ui) {
+        UiLanguage.AZ -> "Başlanğıc"
+        UiLanguage.EN -> "Starter"
+        UiLanguage.RU -> "Начальный"
+        UiLanguage.DE -> "Anfänger"
+        UiLanguage.TR -> "Başlangıç"
+        UiLanguage.FR -> "Débutant"
+        UiLanguage.ES -> "Inicial"
+        UiLanguage.IT -> "Principiante"
+    }
+
+    fun crosswordHintLetter(ui: UiLanguage): String = when (ui) {
+        UiLanguage.AZ -> "Hərf aç"
+        UiLanguage.EN -> "Reveal letter"
+        UiLanguage.RU -> "Открыть букву"
+        UiLanguage.DE -> "Buchstabe"
+        UiLanguage.TR -> "Harf aç"
+        UiLanguage.FR -> "Lettre"
+        UiLanguage.ES -> "Revelar letra"
+        UiLanguage.IT -> "Rivela lettera"
+    }
+
+    fun crosswordDelete(ui: UiLanguage): String = when (ui) {
+        UiLanguage.AZ -> "Sil"
+        UiLanguage.EN -> "Delete"
+        UiLanguage.RU -> "Удалить"
+        UiLanguage.DE -> "Löschen"
+        UiLanguage.TR -> "Sil"
+        UiLanguage.FR -> "Effacer"
+        UiLanguage.ES -> "Borrar"
+        UiLanguage.IT -> "Cancella"
+    }
+
+    fun crosswordAcross(ui: UiLanguage): String = when (ui) {
+        UiLanguage.AZ -> "Üfüqi"
+        UiLanguage.EN -> "Across"
+        UiLanguage.RU -> "По горизонтали"
+        UiLanguage.DE -> "Waagerecht"
+        UiLanguage.TR -> "Yatay"
+        UiLanguage.FR -> "Horizontal"
+        UiLanguage.ES -> "Horizontal"
+        UiLanguage.IT -> "Orizzontale"
+    }
+
+    fun crosswordDown(ui: UiLanguage): String = when (ui) {
+        UiLanguage.AZ -> "Şaquli"
+        UiLanguage.EN -> "Down"
+        UiLanguage.RU -> "По вертикали"
+        UiLanguage.DE -> "Senkrecht"
+        UiLanguage.TR -> "Dikey"
+        UiLanguage.FR -> "Vertical"
+        UiLanguage.ES -> "Vertical"
+        UiLanguage.IT -> "Verticale"
+    }
+
+    fun crosswordLettersCount(count: Int, ui: UiLanguage): String = when (ui) {
+        UiLanguage.AZ -> "$count hərf"
+        UiLanguage.EN -> "$count letters"
+        UiLanguage.RU -> "$count букв"
+        UiLanguage.DE -> "$count Buchstaben"
+        UiLanguage.TR -> "$count harf"
+        UiLanguage.FR -> "$count lettres"
+        UiLanguage.ES -> "$count letras"
+        UiLanguage.IT -> "$count lettere"
+    }
+
+    fun crosswordStageLabel(stage: Int, ui: UiLanguage): String = when (ui) {
+        UiLanguage.AZ -> "Mərhələ $stage"
+        UiLanguage.EN -> "Stage $stage"
+        UiLanguage.RU -> "Этап $stage"
+        UiLanguage.DE -> "Stufe $stage"
+        UiLanguage.TR -> "Aşama $stage"
+        UiLanguage.FR -> "Étape $stage"
+        UiLanguage.ES -> "Etapa $stage"
+        UiLanguage.IT -> "Livello $stage"
+    }
+
+    fun crosswordChapterBadge(ui: UiLanguage): String = when (ui) {
+        UiLanguage.AZ -> "Bölüm krossvordu (1×)"
+        UiLanguage.EN -> "Chapter crossword (1×)"
+        UiLanguage.RU -> "Кроссворд главы (1×)"
+        UiLanguage.DE -> "Kapitel-Rätsel (1×)"
+        UiLanguage.TR -> "Bölüm bulmacası (1×)"
+        UiLanguage.FR -> "Mots croisés du chapitre (1×)"
+        UiLanguage.ES -> "Crucigrama del capítulo (1×)"
+        UiLanguage.IT -> "Cruciverba del capitolo (1×)"
+    }
+
+    fun crosswordUnlimitedBadge(ui: UiLanguage): String = when (ui) {
+        UiLanguage.AZ -> "Limitsiz"
+        UiLanguage.EN -> "Unlimited"
+        UiLanguage.RU -> "Без лимита"
+        UiLanguage.DE -> "Unbegrenzt"
+        UiLanguage.TR -> "Sınırsız"
+        UiLanguage.FR -> "Illimité"
+        UiLanguage.ES -> "Ilimitado"
+        UiLanguage.IT -> "Illimitato"
+    }
+
+    fun crosswordCompletedTitle(ui: UiLanguage): String = when (ui) {
+        UiLanguage.AZ -> "Krossvord tamamlandı! 🎉"
+        UiLanguage.EN -> "Crossword completed! 🎉"
+        UiLanguage.RU -> "Кроссворд решён! 🎉"
+        UiLanguage.DE -> "Kreuzworträtsel gelöst! 🎉"
+        UiLanguage.TR -> "Bulmaca tamamlandı! 🎉"
+        UiLanguage.FR -> "Mots croisés terminés ! 🎉"
+        UiLanguage.ES -> "¡Crucigrama completado! 🎉"
+        UiLanguage.IT -> "Cruciverba completato! 🎉"
+    }
+
+    fun crosswordNextPuzzle(ui: UiLanguage): String = when (ui) {
+        UiLanguage.AZ -> "Yeni krossvord"
+        UiLanguage.EN -> "New crossword"
+        UiLanguage.RU -> "Новый кроссворд"
+        UiLanguage.DE -> "Neues Rätsel"
+        UiLanguage.TR -> "Yeni bulmaca"
+        UiLanguage.FR -> "Nouveaux mots croisés"
+        UiLanguage.ES -> "Nuevo crucigrama"
+        UiLanguage.IT -> "Nuovo cruciverba"
+    }
+
+    fun crosswordFinishXp(ui: UiLanguage): String = when (ui) {
+        UiLanguage.AZ -> "Bitir və XP al"
+        UiLanguage.EN -> "Finish & claim XP"
+        UiLanguage.RU -> "Завершить и получить XP"
+        UiLanguage.DE -> "Beenden & XP erhalten"
+        UiLanguage.TR -> "Bitir ve XP al"
+        UiLanguage.FR -> "Terminer et gagner XP"
+        UiLanguage.ES -> "Finalizar y ganar XP"
+        UiLanguage.IT -> "Termina e ottieni XP"
+    }
+
+    fun crosswordWordsXp(solved: Int, xp: Int, ui: UiLanguage): String = when (ui) {
+        UiLanguage.AZ -> "$solved söz tapıldı • +$xp XP"
+        UiLanguage.EN -> "$solved words found • +$xp XP"
+        UiLanguage.RU -> "Найдено слов: $solved • +$xp XP"
+        UiLanguage.DE -> "$solved Wörter gefunden • +$xp XP"
+        UiLanguage.TR -> "$solved kelime bulundu • +$xp XP"
+        UiLanguage.FR -> "$solved mots trouvés • +$xp XP"
+        UiLanguage.ES -> "$solved palabras encontradas • +$xp XP"
+        UiLanguage.IT -> "$solved parole trovate • +$xp XP"
+    }
+
+    fun crosswordMismatchHint(ui: UiLanguage): String = when (ui) {
+        UiLanguage.AZ -> "Söz uyğun gəlmir — hərfləri yoxla!"
+        UiLanguage.EN -> "Word doesn't match — check the letters!"
+        UiLanguage.RU -> "Слово не подходит — проверьте буквы!"
+        UiLanguage.DE -> "Passt nicht — prüfe die Buchstaben!"
+        UiLanguage.TR -> "Kelime uyuşmuyor — harfleri kontrol et!"
+        UiLanguage.FR -> "Ne correspond pas — vérifie les lettres !"
+        UiLanguage.ES -> "No coincide — ¡revisa las letras!"
+        UiLanguage.IT -> "Non corrisponde — controlla le lettere!"
+    }
+
+    fun crosswordNoWords(ui: UiLanguage): String = when (ui) {
+        UiLanguage.AZ -> "Bu bölmə üçün krossvord sözləri tapılmadı."
+        UiLanguage.EN -> "No crossword words found for this section."
+        UiLanguage.RU -> "Для этого раздела слова кроссворда не найдены."
+        UiLanguage.DE -> "Keine Wörter für diesen Abschnitt gefunden."
+        UiLanguage.TR -> "Bu bölüm için bulmaca kelimesi bulunamadı."
+        UiLanguage.FR -> "Aucun mot trouvé pour cette section."
+        UiLanguage.ES -> "No se encontraron palabras para esta sección."
+        UiLanguage.IT -> "Nessuna parola trovata per questa sezione."
+    }
+
+    fun crosswordBack(ui: UiLanguage): String = when (ui) {
+        UiLanguage.AZ -> "Geri"
+        UiLanguage.EN -> "Back"
+        UiLanguage.RU -> "Назад"
+        UiLanguage.DE -> "Zurück"
+        UiLanguage.TR -> "Geri"
+        UiLanguage.FR -> "Retour"
+        UiLanguage.ES -> "Atrás"
+        UiLanguage.IT -> "Indietro"
+    }
+
+    fun crosswordHint(ui: UiLanguage): String = when (ui) {
+        UiLanguage.AZ -> "İpucu"
+        UiLanguage.EN -> "Hint"
+        UiLanguage.RU -> "Подсказка"
+        UiLanguage.DE -> "Hinweis"
+        UiLanguage.TR -> "İpucu"
+        UiLanguage.FR -> "Indice"
+        UiLanguage.ES -> "Pista"
+        UiLanguage.IT -> "Indizio"
+    }
+
+    fun crosswordSlowListen(ui: UiLanguage): String = when (ui) {
+        UiLanguage.AZ -> "Yavaş dinlə"
+        UiLanguage.EN -> "Slow audio"
+        UiLanguage.RU -> "Медленно"
+        UiLanguage.DE -> "Langsam hören"
+        UiLanguage.TR -> "Yavaş dinle"
+        UiLanguage.FR -> "Écoute lente"
+        UiLanguage.ES -> "Audio lento"
+        UiLanguage.IT -> "Ascolta lento"
     }
 }

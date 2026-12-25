@@ -157,7 +157,8 @@ object CrosswordGenerator {
         cefr: CefrLevel,
         ui: UiLanguage,
         topicItems: List<TopicStudyItem> = emptyList(),
-        limit: Int = 80
+        limit: Int = 80,
+        strictTopicOnly: Boolean = false
     ): List<CrosswordWordItem> {
         val out = ArrayList<CrosswordWordItem>()
         val seen = HashSet<String>()
@@ -178,6 +179,11 @@ object CrosswordGenerator {
         for (item in topicItems) {
             addCandidate(item.targetText, item.translation(ui), item.topic, item.cefrLevel)
             if (out.size >= limit) return out
+        }
+
+        // In Interactive Chapter Hub mode, keep crossword strictly scoped to the current chapter's words
+        if (strictTopicOnly && out.isNotEmpty()) {
+            return out
         }
 
         // Then fill from curriculum vocabulary matching the CEFR level (and neighbors as fallback)
@@ -461,6 +467,7 @@ fun CrosswordGameOverlay(
     learningLanguage: LearningLanguage,
     audioManager: AudioSpeechManager,
     topicItems: List<TopicStudyItem> = emptyList(),
+    isChapterScoped: Boolean = topicItems.isNotEmpty(),
     onCompleted: (solvedWords: Int, totalWords: Int, xp: Int) -> Unit,
     onClose: () -> Unit
 ) {
@@ -469,23 +476,29 @@ fun CrosswordGameOverlay(
         onClose()
     }
 
-    val totalStages = 5
     var currentStage by remember { mutableIntStateOf(1) }
     var roundSeed by remember { mutableIntStateOf(0) }
-    val usedNormalized = remember(learningLanguage, cefr) { mutableStateListOf<String>() }
+    val usedNormalized = remember(learningLanguage, cefr, isChapterScoped) { mutableStateListOf<String>() }
     var totalSolvedAcrossStages by remember { mutableIntStateOf(0) }
     var totalEntriesAcrossStages by remember { mutableIntStateOf(0) }
     var totalXpAcrossStages by remember { mutableIntStateOf(0) }
 
-    val pool = remember(learningLanguage, cefr, uiLanguage, topicItems.size) {
-        CrosswordGenerator.loadCrosswordPool(learningLanguage, cefr, uiLanguage, topicItems, 120)
+    val pool = remember(learningLanguage, cefr, uiLanguage, topicItems, isChapterScoped) {
+        CrosswordGenerator.loadCrosswordPool(
+            lang = learningLanguage,
+            cefr = cefr,
+            ui = uiLanguage,
+            topicItems = topicItems,
+            limit = 160,
+            strictTopicOnly = isChapterScoped
+        )
     }
     val puzzle = remember(pool, roundSeed) {
         CrosswordGenerator.generatePuzzle(
             pool = pool,
             lang = learningLanguage,
             targetWordCount = 6,
-            excludeNormalized = usedNormalized.toSet()
+            excludeNormalized = if (isChapterScoped) emptySet() else usedNormalized.toSet()
         )
     }
 
@@ -635,7 +648,11 @@ fun CrosswordGameOverlay(
                     },
                     modifier = Modifier.testTag("crossword_back_btn")
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Geri", modifier = Modifier.size(28.dp))
+                    Icon(
+                        Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                        contentDescription = com.example.i18n.UiLocalizer.crosswordBack(uiLanguage),
+                        modifier = Modifier.size(28.dp)
+                    )
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -646,7 +663,11 @@ fun CrosswordGameOverlay(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "${learningLanguage.code.uppercase()} • ${cefr.code} • Mərhələ $currentStage/$totalStages",
+                        text = if (isChapterScoped) {
+                            "${learningLanguage.code.uppercase()} • ${cefr.code} • ${com.example.i18n.UiLocalizer.crosswordChapterBadge(uiLanguage)}"
+                        } else {
+                            "${learningLanguage.code.uppercase()} • ${cefr.code} • ${com.example.i18n.UiLocalizer.crosswordStageLabel(currentStage, uiLanguage)} • ${com.example.i18n.UiLocalizer.crosswordUnlimitedBadge(uiLanguage)}"
+                        },
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -668,7 +689,7 @@ fun CrosswordGameOverlay(
                     onClick = { revealHintLetter() },
                     modifier = Modifier.testTag("crossword_hint_btn")
                 ) {
-                    Icon(Icons.Default.Lightbulb, contentDescription = "İpucu", tint = AmberGold)
+                    Icon(Icons.Default.Lightbulb, contentDescription = com.example.i18n.UiLocalizer.crosswordHint(uiLanguage), tint = AmberGold)
                 }
             }
 
@@ -678,12 +699,12 @@ fun CrosswordGameOverlay(
                         BulbulMascot(emotion = MascotEmotion.THINKING, size = 90.dp)
                         Spacer(Modifier.height(12.dp))
                         Text(
-                            "Bu səviyyə üçün krossvord sözləri tapılmadı.",
+                            com.example.i18n.UiLocalizer.crosswordNoWords(uiLanguage),
                             style = MaterialTheme.typography.titleMedium,
                             textAlign = TextAlign.Center
                         )
                         Spacer(Modifier.height(16.dp))
-                        BulbulTactileButton(text = "Geri", onClick = onClose)
+                        BulbulTactileButton(text = com.example.i18n.UiLocalizer.crosswordBack(uiLanguage), onClick = onClose)
                     }
                 }
                 return@Column
@@ -699,7 +720,7 @@ fun CrosswordGameOverlay(
                 val grandSolved = totalSolvedAcrossStages + entries.size
                 val grandTotal = totalEntriesAcrossStages + entries.size
                 val grandXp = totalXpAcrossStages + stageXp
-                val hasNextStage = currentStage < totalStages
+                val allowUnlimitedNext = !isChapterScoped
 
                 Column(
                     modifier = Modifier
@@ -715,7 +736,11 @@ fun CrosswordGameOverlay(
                         shape = RoundedCornerShape(99.dp)
                     ) {
                         Text(
-                            text = "Mərhələ $currentStage / $totalStages",
+                            text = if (isChapterScoped) {
+                                com.example.i18n.UiLocalizer.crosswordChapterBadge(uiLanguage)
+                            } else {
+                                "${com.example.i18n.UiLocalizer.crosswordStageLabel(currentStage, uiLanguage)} • ${com.example.i18n.UiLocalizer.crosswordUnlimitedBadge(uiLanguage)}"
+                            },
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.ExtraBold,
                             color = AmberGold,
@@ -724,11 +749,7 @@ fun CrosswordGameOverlay(
                     }
                     Spacer(Modifier.height(12.dp))
                     Text(
-                        text = if (hasNextStage) {
-                            "Mərhələ $currentStage tamamlandı! 🎉"
-                        } else {
-                            "Bütün $totalStages mərhələ tamamlandı! 🏆"
-                        },
+                        text = com.example.i18n.UiLocalizer.crosswordCompletedTitle(uiLanguage),
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.ExtraBold,
                         textAlign = TextAlign.Center,
@@ -736,32 +757,23 @@ fun CrosswordGameOverlay(
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        text = if (hasNextStage) {
-                            "${entries.size} söz tapıldı • +$stageXp XP (Ümumi: $grandXp XP)"
-                        } else {
-                            "$grandSolved söz tapıldı • +$grandXp XP"
-                        },
+                        text = com.example.i18n.UiLocalizer.crosswordWordsXp(grandSolved, grandXp, uiLanguage),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = EmeraldPrimary,
                         textAlign = TextAlign.Center
                     )
-                    Spacer(Modifier.height(14.dp))
-                    Box(modifier = Modifier.widthIn(max = 260.dp).fillMaxWidth()) {
-                        BulbulSlimProgressBar(
-                            progress = currentStage.toFloat() / totalStages.toFloat(),
-                            color = EmeraldPrimary,
-                            height = 8.dp
-                        )
-                    }
                     Spacer(Modifier.height(24.dp))
-                    if (hasNextStage) {
+                    if (allowUnlimitedNext) {
                         BulbulTactileButton(
-                            text = "Növbəti mərhələ (${currentStage + 1}/$totalStages)",
+                            text = com.example.i18n.UiLocalizer.crosswordNextPuzzle(uiLanguage),
                             containerColor = SkyAzure,
                             lipColor = SkyAzureDark,
                             onClick = {
                                 usedNormalized.addAll(entries.map { it.normalized })
+                                if (usedNormalized.size >= pool.size - 6) {
+                                    usedNormalized.clear()
+                                }
                                 totalSolvedAcrossStages = grandSolved
                                 totalEntriesAcrossStages = grandTotal
                                 totalXpAcrossStages = grandXp
@@ -792,12 +804,16 @@ fun CrosswordGameOverlay(
                             ) {
                                 Icon(Icons.Default.CheckCircle, null, tint = EmeraldPrimary, modifier = Modifier.size(20.dp))
                                 Spacer(Modifier.width(8.dp))
-                                Text("Bitir və XP al", fontWeight = FontWeight.ExtraBold, color = EmeraldPrimary)
+                                Text(
+                                    com.example.i18n.UiLocalizer.crosswordFinishXp(uiLanguage),
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = EmeraldPrimary
+                                )
                             }
                         }
                     } else {
                         BulbulTactileButton(
-                            text = "Bitir və XP al",
+                            text = com.example.i18n.UiLocalizer.crosswordFinishXp(uiLanguage),
                             containerColor = EmeraldPrimary,
                             lipColor = EmeraldDark,
                             onClick = { onCompleted(grandSolved, grandTotal, grandXp) },
@@ -806,35 +822,6 @@ fun CrosswordGameOverlay(
                                 .fillMaxWidth()
                                 .testTag("crossword_finish_btn")
                         )
-                        Spacer(Modifier.height(12.dp))
-                        Surface(
-                            shape = RoundedCornerShape(22.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant,
-                            border = BorderStroke(1.5.dp, SkyAzure.copy(alpha = 0.6f)),
-                            modifier = Modifier
-                                .widthIn(max = 320.dp)
-                                .fillMaxWidth()
-                                .height(50.dp)
-                                .clip(RoundedCornerShape(22.dp))
-                                .clickable {
-                                    usedNormalized.clear()
-                                    totalSolvedAcrossStages = 0
-                                    totalEntriesAcrossStages = 0
-                                    totalXpAcrossStages = 0
-                                    currentStage = 1
-                                    roundSeed++
-                                }
-                                .testTag("crossword_replay_btn")
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center
-                            ) {
-                                Icon(Icons.Default.Refresh, null, tint = SkyAzure, modifier = Modifier.size(20.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Text("Yenidən oyna (5 mərhələ)", fontWeight = FontWeight.ExtraBold, color = SkyAzure)
-                            }
-                        }
                     }
                 }
                 return@Column
@@ -851,8 +838,8 @@ fun CrosswordGameOverlay(
             ) {
                 // Active Clue Card with 3D Cartoon Visual
                 activeEntry?.let { entry ->
-                    val wordDrawable = remember(entry.word, entry.clue, learningLanguage) {
-                        WordVisualCatalog.drawableForWord(entry.word, entry.clue, entry.topic, language = learningLanguage.code)
+                    val wordImageKey = remember(entry.word, entry.clue, learningLanguage) {
+                        WordVisualCatalog.imageKeyForWord(entry.word, entry.clue, entry.topic, language = learningLanguage.code)
                     }
                     val wordEmoji = remember(entry.word, entry.clue, learningLanguage) {
                         WordVisualCatalog.emojiForWord(entry.word, entry.clue, entry.topic, "🧩", language = learningLanguage.code, useTopicFallback = false)
@@ -874,7 +861,7 @@ fun CrosswordGameOverlay(
                             WordIllustrationCard(
                                 emoji = wordEmoji,
                                 accentColor = if (entry.direction == CrosswordDirection.ACROSS) SkyAzure else AmberGold,
-                                drawableRes = wordDrawable,
+                                imageKey = wordImageKey,
                                 badgeText = "${entry.number}${entry.direction.arrow}",
                                 cardSize = 78.dp,
                                 emojiSize = 36.sp,
@@ -882,7 +869,7 @@ fun CrosswordGameOverlay(
                             )
                             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(
-                                    text = "${entry.number} ${if (entry.direction == CrosswordDirection.ACROSS) "Üfüqi" else "Şaquli"} • ${entry.normalized.length} hərf",
+                                    text = "${entry.number} ${if (entry.direction == CrosswordDirection.ACROSS) com.example.i18n.UiLocalizer.crosswordAcross(uiLanguage) else com.example.i18n.UiLocalizer.crosswordDown(uiLanguage)} • ${com.example.i18n.UiLocalizer.crosswordLettersCount(entry.normalized.length, uiLanguage)}",
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = if (wrongFlash) BerryCoral else SkyAzure
@@ -897,7 +884,7 @@ fun CrosswordGameOverlay(
                                 )
                                 if (wrongFlash) {
                                     Text(
-                                        text = "Söz uyğun gəlmir — hərfləri yoxla!",
+                                        text = com.example.i18n.UiLocalizer.crosswordMismatchHint(uiLanguage),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = BerryCoral,
                                         fontWeight = FontWeight.Bold
@@ -1118,7 +1105,7 @@ fun CrosswordGameOverlay(
                                 .padding(horizontal = 12.dp)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.SlowMotionVideo, "Yavaş dinlə", tint = SkyAzure, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Default.SlowMotionVideo, com.example.i18n.UiLocalizer.crosswordSlowListen(uiLanguage), tint = SkyAzure, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(4.dp))
                                 Text("0.7x", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = SkyAzure)
                             }
@@ -1135,9 +1122,9 @@ fun CrosswordGameOverlay(
                                 .padding(horizontal = 12.dp)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.Lightbulb, "Hərf aç", tint = AmberGold, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Default.Lightbulb, com.example.i18n.UiLocalizer.crosswordHintLetter(uiLanguage), tint = AmberGold, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text("Hərf aç", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = AmberGold)
+                                Text(com.example.i18n.UiLocalizer.crosswordHintLetter(uiLanguage), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = AmberGold)
                             }
                         }
 
@@ -1152,9 +1139,9 @@ fun CrosswordGameOverlay(
                                 .padding(horizontal = 14.dp)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.AutoMirrored.Filled.Backspace, "Sil", modifier = Modifier.size(18.dp))
+                                Icon(Icons.AutoMirrored.Filled.Backspace, com.example.i18n.UiLocalizer.crosswordDelete(uiLanguage), modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text("Sil", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                                Text(com.example.i18n.UiLocalizer.crosswordDelete(uiLanguage), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                             }
                         }
                     }

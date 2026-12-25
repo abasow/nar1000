@@ -99,14 +99,16 @@ fun TopicWordsCatalogView(
     val masteredByTopic = remember(memoryRecords) {
         memoryRecords
             .filter { it.strength >= 50 }
-            .groupBy { it.topic }
+            .groupBy { TopicCatalogMeta.canonicalTopicForRaw(it.topic) }
             .mapValues { it.value.size }
     }
 
     val countsByTopicAndLevel = remember(topicLevelCounts) {
-        topicLevelCounts.groupBy { it.topic }.mapValues { (_, list) ->
-            list.associate { it.cefrLevel to it.wordCount }
-        }
+        topicLevelCounts
+            .groupBy { TopicCatalogMeta.canonicalTopicForRaw(it.topic) }
+            .mapValues { (_, list) ->
+                list.groupBy { it.cefrLevel }.mapValues { (_, rows) -> rows.sumOf { it.wordCount } }
+            }
     }
 
     val totalForSelectedLevel = remember(selectedLevel, levelWordCounts, vocabCount) {

@@ -43,6 +43,7 @@ import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -52,6 +53,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -124,10 +126,51 @@ fun LessonExercisePlayer(
     onCompleted: (correctCount: Int, totalCount: Int, earnedXp: Int) -> Unit,
     onClose: () -> Unit
 ) {
-    BackHandler { onClose() }
+    var showExitConfirm by remember { mutableStateOf(false) }
+    var finished by remember(exercises) { mutableStateOf(false) }
+
+    val requestExit = {
+        if (finished) onClose() else showExitConfirm = true
+    }
+    BackHandler { requestExit() }
+
+    if (showExitConfirm) {
+        AlertDialog(
+            onDismissRequest = { showExitConfirm = false },
+            title = { Text(com.example.i18n.UiLocalizer.exitLessonTitle(uiLanguage), fontWeight = FontWeight.ExtraBold) },
+            text = { Text(com.example.i18n.UiLocalizer.exitLessonBody(uiLanguage)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showExitConfirm = false
+                        onClose()
+                    },
+                    modifier = Modifier.testTag("lesson_exit_confirm_button")
+                ) {
+                    Text(
+                        com.example.i18n.UiLocalizer.exitLessonConfirm(uiLanguage),
+                        color = BerryCoral,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showExitConfirm = false },
+                    modifier = Modifier.testTag("lesson_exit_cancel_button")
+                ) {
+                    Text(
+                        com.example.i18n.UiLocalizer.exitLessonStay(uiLanguage),
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        )
+    }
 
     val context = LocalContext.current
     val speechState by audioManager.speechState.collectAsStateWithLifecycle()
+    val audioStatus by audioManager.audioStatus.collectAsStateWithLifecycle()
 
     var showBriefing by remember(briefing, exercises) {
         mutableStateOf(briefing != null && !isExamMode && !isSpeedQuizMode)
@@ -138,7 +181,6 @@ fun LessonExercisePlayer(
     val masteredIds = remember(exercises) { mutableStateListOf<String>() }
     val missedTopics = remember(exercises) { mutableStateListOf<String>() }
     var firstTryCorrectCount by remember(exercises) { mutableIntStateOf(0) }
-    var finished by remember(exercises) { mutableStateOf(false) }
 
     var selectedOption by remember { mutableStateOf<String?>(null) }
     var typedText by remember { mutableStateOf("") }
@@ -434,7 +476,7 @@ fun LessonExercisePlayer(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = onClose, modifier = Modifier.testTag("lesson_close_button")) {
+                IconButton(onClick = requestExit, modifier = Modifier.testTag("lesson_close_button")) {
                     Icon(Icons.Default.Close, contentDescription = strings.cancelBtn)
                 }
                 LinearProgressIndicator(
@@ -553,15 +595,23 @@ fun LessonExercisePlayer(
                     .verticalScroll(rememberScrollState())
                     .padding(vertical = 10.dp)
             ) {
+                val hasSelectedAnswer = !selectedOption.isNullOrBlank() ||
+                    orderedWords.isNotEmpty() ||
+                    typedText.isNotBlank() ||
+                    selectedMatchLeft != null ||
+                    matchedPairs.isNotEmpty()
+
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     BulbulMascot(
                         emotion = when {
                             checked && isAnswerCorrect -> activeComboEmotion ?: MascotEmotion.HAPPY_FLAP
                             checked && !isAnswerCorrect -> MascotEmotion.SAD_ENCOURAGE
-                            ex.type == ExerciseType.SPEAKING_REPEAT -> MascotEmotion.LISTENING
-                            ex.type == ExerciseType.LISTENING_SELECT || ex.type == ExerciseType.DICTATION -> MascotEmotion.SPEAKING
+                            audioStatus.isPlaying -> MascotEmotion.SPEAKING
+                            hasSelectedAnswer -> MascotEmotion.AHA
+                            speechState.isListening -> MascotEmotion.THINKING
                             else -> MascotEmotion.THINKING
                         },
+                        isSpeaking = audioStatus.isPlaying,
                         size = 74.dp
                     )
                     Spacer(Modifier.width(12.dp))
@@ -593,15 +643,24 @@ fun LessonExercisePlayer(
                                 useTopicFallback = false
                             )
                         }
-                        if (matchedEmoji.isNotBlank()) {
+                        val matchedImageKey = remember(ex.id, wordCandidate, learningLanguage) {
+                            WordVisualCatalog.imageKeyForWord(
+                                targetText = wordCandidate,
+                                translation = ex.prompt(uiLanguage),
+                                topic = ex.topic,
+                                language = learningLanguage.code
+                            )
+                        }
+                        if (matchedEmoji.isNotBlank() || matchedImageKey != null) {
                             Box(
                                 modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 WordIllustrationCard(
-                                    emoji = matchedEmoji,
+                                    emoji = matchedEmoji.ifBlank { "📘" },
                                     accentColor = SkyAzure,
                                     badgeText = ex.cefrLevel.ifBlank { null },
+                                    imageKey = matchedImageKey,
                                     cardSize = 132.dp,
                                     emojiSize = 62.sp,
                                     onClick = if (ex.audioText.isNotBlank()) {
@@ -1153,6 +1212,14 @@ private fun LessonBriefingStudyScreen(
                                 useTopicFallback = false
                             )
                         }
+                        val wordImageKey = remember(v.word, v.translationAz, learningLanguage) {
+                            WordVisualCatalog.imageKeyForWord(
+                                targetText = v.word,
+                                translation = v.translationAz.ifBlank { v.translationEn },
+                                topic = title,
+                                language = learningLanguage.code
+                            )
+                        }
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(16.dp),
@@ -1166,6 +1233,7 @@ private fun LessonBriefingStudyScreen(
                                 WordIllustrationCard(
                                     emoji = wordEmoji,
                                     accentColor = SkyAzure,
+                                    imageKey = wordImageKey,
                                     cardSize = 54.dp,
                                     emojiSize = 28.sp,
                                     onClick = { audioManager.speak(v.word, learningLanguage, 1.0f) }
@@ -1179,10 +1247,13 @@ private fun LessonBriefingStudyScreen(
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.primary
                                         )
-                                        if (v.ipa.isNotBlank()) {
+                                        val formattedIpa = remember(v.word, v.ipa, learningLanguage) {
+                                            com.example.core.ReadablePronunciation.format(v.word, v.ipa, learningLanguage)
+                                        }
+                                        if (formattedIpa.isNotBlank()) {
                                             Spacer(Modifier.width(8.dp))
                                             Text(
-                                                text = v.ipa,
+                                                text = formattedIpa,
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )

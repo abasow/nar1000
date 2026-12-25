@@ -416,10 +416,20 @@ class MainViewModel(
         prefsManager.setVoiceSettings(accent, gender, preferNeural, speechRatePercent)
     }
 
-    fun toggleReminder(enabled: Boolean, title: String, body: String) = viewModelScope.launch {
+    fun toggleReminder(
+        enabled: Boolean,
+        title: String,
+        body: String,
+        useCryingMascot: Boolean = false
+    ) = viewModelScope.launch {
         prefsManager.setReminder(enabled)
         if (enabled) {
-            ReminderNotificationHelper.showReminderNow(appContext, title, body)
+            ReminderNotificationHelper.showReminderNow(
+                appContext,
+                title,
+                body,
+                useCryingMascot = useCryingMascot
+            )
         }
     }
 
@@ -512,23 +522,21 @@ class MainViewModel(
             )
         )
 
-        if (!isCorrect) {
-            val mistake = MistakeEntity(
-                id = "${lang}_${item.itemId}",
-                language = lang,
-                itemId = item.itemId,
-                questionText = item.prompt(uiLang),
-                userAnswer = userAnswer,
-                correctAnswer = item.correctAnswer,
-                explanation = item.explanation(uiLang),
-                resolved = false
-            )
-            dao.upsertMistake(mistake)
+        val existingMistake = dao.getMistake("${lang}_${item.itemId}")
+        val updatedMistake = com.example.domain.ReviewMasteryEngine.applyAttempt(
+            existing = existingMistake,
+            language = lang,
+            item = item,
+            isCorrect = isCorrect,
+            userAnswer = userAnswer,
+            promptText = item.prompt(uiLang),
+            explanationText = item.explanation(uiLang)
+        )
+        if (updatedMistake != null) {
+            dao.upsertMistake(updatedMistake)
             if (!currentUserId.isNullOrBlank() && isOnline.value) {
-                cloudRepo.syncMistake(mistake)
+                cloudRepo.syncMistake(updatedMistake)
             }
-        } else {
-            dao.resolveMistake("${lang}_${item.itemId}")
         }
         if (!currentUserId.isNullOrBlank() && isOnline.value) {
             cloudRepo.syncMemoryRecord(updated)
@@ -645,7 +653,22 @@ class MainViewModel(
         val lang = prefs.value.activeLearningLang
         val (lUp, lLow) = if (letter == "ALL" || letter.isBlank()) "ALL" to "ALL"
         else letter.uppercase(Locale.ROOT) to letter.lowercase(Locale.ROOT)
-        dao.getVocabForTopic(lang, topic, cefr, lUp, lLow, limit)
+        if (topic == "ALL") {
+            dao.getVocabForTopic(lang, "ALL", cefr, lUp, lLow, limit)
+        } else {
+            val aliases = com.example.ui.screens.TopicCatalogMeta.dbTopicAliasesFor(topic)
+            dao.getVocabForTopics(lang, aliases, cefr, lUp, lLow, limit)
+        }
+    }
+
+    suspend fun loadWordsForTopicAliases(
+        aliases: List<String>,
+        cefr: String,
+        limit: Int = 16
+    ): List<VocabEntity> = withContext(Dispatchers.IO) {
+        if (aliases.isEmpty()) return@withContext emptyList()
+        val lang = prefs.value.activeLearningLang
+        dao.getVocabForTopics(lang, aliases, cefr, "ALL", "ALL", limit)
     }
 
     fun recordTopicGameModeProgress(

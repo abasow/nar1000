@@ -598,7 +598,12 @@ private fun SpeakingPracticeView(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         BulbulMascot(
-                            emotion = if (speechState.isListening) MascotEmotion.LISTENING else MascotEmotion.SPEAKING,
+                            emotion = when {
+                                audioStatus.isPlaying -> MascotEmotion.SPEAKING
+                                speechState.isListening -> MascotEmotion.THINKING
+                                else -> MascotEmotion.IDLE
+                            },
+                            isSpeaking = audioStatus.isPlaying,
                             size = 64.dp
                         )
                         Spacer(Modifier.width(12.dp))

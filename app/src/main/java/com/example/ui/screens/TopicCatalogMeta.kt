@@ -104,9 +104,126 @@ object TopicCatalogMeta {
             icon = Icons.AutoMirrored.Filled.MenuBook
         )
 
+    private val topicAliasesByCanonical: Map<String, List<String>> = mapOf(
+        "Daily Life" to listOf(
+            "Daily Life", "Daily", "Home", "Shopping", "Time", "Numbers", "Colors", "Personal", "Connectors", "Adjectives", "Verbs", "Schedule", "Mastery",
+            "Gündəlik", "Ümumi lüğət", "Ev", "Ev və gündəlik həyat", "Geyim", "Alış-veriş", "Zaman", "Zərf və zaman", "Vaxt və miqdar", "Say", "Saylar", "Rənglər",
+            "Gündəlik feillər", "Feillər", "Sifət", "Sifətlər", "Təsvir və keyfiyyət", "Hərəkət", "Bağlayıcı", "Bağlayıcılar", "İdiomlar", "Rəsmi"
+        ),
+        "Food & Dining" to listOf(
+            "Food & Dining", "Food", "Qida", "Yemək və içkilər"
+        ),
+        "Travel & City" to listOf(
+            "Travel & City", "Travel", "City", "Səyahət", "Şəhər", "Səyahət və nəqliyyat", "Coğrafiya"
+        ),
+        "Work & Career" to listOf(
+            "Work & Career", "Work", "Career", "Economy", "Law",
+            "İş", "İqtisadiyyat", "İqtisadiyyat və biznes", "Hüquq", "Hüquq və siyasət"
+        ),
+        "Education & Mind" to listOf(
+            "Education & Mind", "Education", "Academic", "Thinking", "Philosophy",
+            "Təhsil", "Təhsil və dil", "Akademik", "Psixologiya", "Qrammatika", "Dilçilik", "Fəlsəfə"
+        ),
+        "Health & Body" to listOf(
+            "Health & Body", "Health", "Body", "Sağlamlıq", "Tibb və sağlamlıq", "İdman", "İdman və oyun"
+        ),
+        "Nature & Environment" to listOf(
+            "Nature & Environment", "Nature", "Environment", "Animals", "Weather",
+            "Təbiət", "Təbiət və heyvanlar", "Heyvan", "Hava"
+        ),
+        "Communication" to listOf(
+            "Communication", "Greetings", "Media", "Opinion", "Rhetoric",
+            "Ünsiyyət", "Dilçilik", "İdiomlar", "Rəsmi"
+        ),
+        "Culture & Society" to listOf(
+            "Culture & Society", "Culture", "Society", "Literature", "Family", "People", "Emotions",
+            "Mədəniyyət", "Cəmiyyət", "Tarix", "Ədəbiyyat", "Ədəbi", "İncəsənət və musiqi",
+            "Ailə", "Ailə və cəmiyyət", "İnsanlar", "Duyğu", "Duyğular", "Duyğular və xarakter", "Xarakter"
+        ),
+        "Technology & Science" to listOf(
+            "Technology & Science", "Technology", "Science", "Texnologiya", "Elm", "Elm və texnologiya"
+        )
+    )
+
+    private val rawToCanonicalTopic: Map<String, String> = buildMap {
+        topicAliasesByCanonical.forEach { (canonical, aliases) ->
+            put(canonical.lowercase(), canonical)
+            aliases.forEach { alias ->
+                putIfAbsent(alias.lowercase(), canonical)
+            }
+        }
+    }
+
+    /** Maps any raw DB pack topic (EN, AZ, or mixed across the 9 languages) to one of the 10 canonical topics. */
+    fun canonicalTopicForRaw(rawDbTopic: String): String {
+        val key = rawDbTopic.trim().lowercase()
+        return rawToCanonicalTopic[key] ?: mapChapterTopicToDbTopic(rawDbTopic)
+    }
+
+    /** Returns all raw DB topic names across the 9 language packs corresponding to a canonical topic. */
+    fun dbTopicAliasesFor(canonicalOrRawTopic: String): List<String> {
+        val canonical = canonicalTopicForRaw(canonicalOrRawTopic)
+        return topicAliasesByCanonical[canonical] ?: listOf(canonicalOrRawTopic)
+    }
+
+    /**
+     * Returns strictly matching raw DB topic aliases for enriching a specific curriculum chapter hub.
+     * Returns emptyList() when a chapter is generic/review/grammar-only so unrelated alphabetical words
+     * (like "Daily Life" / "Ümumi lüğət" / "Gündəlik") are NEVER dumped into a chapter.
+     */
+    fun strictDbTopicAliasesForChapter(chapterTopic: String): List<String> {
+        val t = chapterTopic.trim().lowercase()
+        return when {
+            t in setOf("greetings", "politeness", "communication", "phone", "phone_email", "formal_email", "appointments") ->
+                listOf("Communication", "Ünsiyyət", "Greetings")
+            t in setOf("family", "family_rel", "relationships", "childhood") ->
+                listOf("Family", "Ailə", "Ailə və cəmiyyət")
+            t in setOf("food", "cafe", "restaurant", "supermarket", "cooking", "hospitality", "invitations", "healthy_life") ->
+                listOf("Food & Dining", "Food", "Qida", "Yemək və içkilər")
+            t in setOf("weather", "weather_plans", "climate_policy", "climate_econ", "environment", "sustainability") ->
+                listOf("Nature & Environment", "Nature", "Environment", "Weather", "Hava", "Təbiət", "Təbiət və heyvanlar")
+            t == "nature_animals" ->
+                listOf("Nature & Environment", "Nature", "Animals", "Təbiət", "Təbiət və heyvanlar", "Heyvan")
+            t in setOf("travel", "airport", "hotel", "directions", "city", "city_village", "travel_stories", "countries", "urban_planning") ->
+                listOf("Travel & City", "Travel", "City", "Səyahət", "Şəhər", "Səyahət və nəqliyyat", "Coğrafiya")
+            t in setOf("health", "health_body", "doctor", "healthcare", "stress_mind", "bioethics", "emergencies") ->
+                listOf("Health & Body", "Health", "Body", "Sağlamlıq", "Tibb və sağlamlıq")
+            t in setOf("sports", "hobbies", "hobbies_sport") ->
+                listOf("İdman", "İdman və oyun")
+            t in setOf("home", "housing", "chores") ->
+                listOf("Home", "Ev", "Ev və gündəlik həyat")
+            t in setOf("clothes_style", "shopping", "online_shop", "consumerism") ->
+                listOf("Shopping", "Geyim", "Alış-veriş")
+            t in setOf("time", "dates") ->
+                listOf("Time", "Zaman", "Vaxt və miqdar", "Schedule")
+            t in setOf("jobs", "workplace", "work_daily", "work_balance", "career_goals", "job_interview", "management", "entrepreneurship", "innovation", "venture_strat", "executive_comm", "executive_board", "negotiation_b2", "banking", "economics", "macroeconomics", "economic_policy") ->
+                listOf("Work & Career", "Work", "Career", "İş", "Economy", "İqtisadiyyat", "İqtisadiyyat və biznes")
+            t in setOf("law_rules", "law_justice", "legal_analysis", "legal_rhetoric", "public_policy", "geopolitics") ->
+                listOf("Law", "Hüquq", "Hüquq və siyasət")
+            t in setOf("study", "languages", "education", "education_sys", "education_future", "academic_research", "essay_writing", "spelling", "translation_craft") ->
+                listOf("Education & Mind", "Education", "Academic", "Təhsil", "Təhsil və dil", "Akademik", "Dilçilik")
+            t in setOf("psychology", "cognitive_sci", "neuroscience") ->
+                listOf("Psixologiya", "Thinking", "Education & Mind")
+            t in setOf("technology", "science_tech", "ai_future", "ai_society", "ethics_tech", "ethics_ai_c2", "cybersecurity", "space_science", "scientific_pub") ->
+                listOf("Technology & Science", "Technology", "Science", "Texnologiya", "Elm", "Elm və texnologiya")
+            t in setOf("celebrations", "holidays", "culture_shock", "culture_identity", "cultural_allusion", "community", "sociology", "demographics", "art_design", "art_aesthetics", "architecture", "cinema_music", "entertainment", "literature", "literature_crit", "lit_style", "creative_writing", "historiography", "globalization", "biography") ->
+                listOf("Culture & Society", "Culture", "Society", "Literature", "Mədəniyyət", "Cəmiyyət", "Tarix", "Ədəbiyyat", "Ədəbi", "İncəsənət və musiqi")
+            t in setOf("media_news", "social_media", "media_literacy", "media_discourse", "media_commentary", "journalism") ->
+                listOf("Media", "Communication", "Ünsiyyət")
+            t in setOf("opinions", "persuasion", "rhetoric", "rhetorical_mastery", "spontaneous_debate", "negotiation", "conflict_res", "cross_negotiation", "presentations", "conference_talk", "pragmatics", "nuance_register", "stylistic_nuance", "dialect_variation", "idioms_b2", "advanced_idioms", "subtle_humor", "critical_review", "formal_reports") ->
+                listOf("Rhetoric", "Opinion", "Communication", "Ünsiyyət", "İdiomlar", "Rəsmi")
+            t in setOf("philosophy_life", "philosophy_lang", "philosophical_arg") ->
+                listOf("Philosophy", "Fəlsəfə")
+            t == "appearance" ->
+                listOf("Duyğu", "Duyğular", "Duyğular və xarakter", "Xarakter", "People", "İnsanlar")
+            else -> emptyList()
+        }
+    }
+
     fun mapChapterTopicToDbTopic(chapterTopic: String): String {
         val t = chapterTopic.trim().lowercase()
         if (byDbTopic.containsKey(chapterTopic)) return chapterTopic
+        rawToCanonicalTopic[t]?.let { return it }
         return when {
             listOf("food", "drink", "dining", "cafe", "coffee", "restaurant", "recipe", "cooking", "kitchen", "supermarket", "meal", "table", "hospitality", "yemək", "qida", "mətbəx", "kafe", "restoran", "resept").any { t.contains(it) } -> "Food & Dining"
             listOf("health", "body", "doctor", "medical", "pharmacy", "sleep", "stress", "medicine", "bio", "clinic", "sağlam", "bədən", "həkim", "aptek", "tibb", "yuxu").any { t.contains(it) } -> "Health & Body"
@@ -307,7 +424,8 @@ data class TopicStudyItem(
     val topic: String = "Daily Life",
     val translationEn: String = "",
     val translationRu: String = "",
-    val translationDe: String = ""
+    val translationDe: String = "",
+    val forms: String = ""
 ) {
     fun translation(ui: UiLanguage): String = when (ui) {
         UiLanguage.AZ -> translationAz

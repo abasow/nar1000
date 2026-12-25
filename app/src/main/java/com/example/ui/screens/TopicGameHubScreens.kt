@@ -627,130 +627,7 @@ fun TopicGamePickerOverlay(
                     }
                 }
 
-                // Restored Extra Skill Drills (all chapter practice modules except AI chat & Chapter Test)
-                if (distinctChapterLessons.isNotEmpty()) {
-                    item(span = { GridItemSpan(2) }, key = "hub_sublessons_header") {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 12.dp, bottom = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                text = "${l.extraSkillDrills} (${distinctChapterLessons.size})",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = MaterialTheme.colorScheme.onBackground
-                            )
-                            Text(
-                                text = "${l.speakingBadge} • ${l.readingBadge} • ${l.writingBadge}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = AmberGold,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-
-                    items(
-                        items = distinctChapterLessons,
-                        span = { GridItemSpan(2) },
-                        key = { "hub_sub_${it.id}" }
-                    ) { sub ->
-                        val isDone = sub.id in completedLessonIds
-                        val (subIcon, subAccent, subBadge) = when (sub.subLessonKind) {
-                            SubLessonKind.GRAMMAR, SubLessonKind.GRAMMAR_PRACTICE ->
-                                Triple(Icons.Default.School, SkyAzure, l.drillBadge)
-                            SubLessonKind.READING ->
-                                Triple(Icons.AutoMirrored.Filled.MenuBook, Color(0xFF2DD4BF), l.readingBadge)
-                            SubLessonKind.PRONUNCIATION, SubLessonKind.SPEAKING_KP ->
-                                Triple(Icons.Default.RecordVoiceOver, Color(0xFF38BDF8), l.speakingBadge)
-                            SubLessonKind.WRITING ->
-                                Triple(Icons.Default.EditNote, Color(0xFFA69EEA), l.writingBadge)
-                            SubLessonKind.LISTENING ->
-                                Triple(Icons.Default.Headphones, Color(0xFF60A5FA), l.listen)
-                            SubLessonKind.DIALOGUE ->
-                                Triple(Icons.Default.Forum, Color(0xFFA78BFA), l.aiDialogue)
-                            SubLessonKind.REVIEW ->
-                                Triple(Icons.Default.Refresh, BerryCoral, UiLocalizer.hubReviewMistakesLabel(uiLanguage))
-                            SubLessonKind.VOCABULARY, SubLessonKind.VOCAB_IN_CONTEXT ->
-                                Triple(Icons.AutoMirrored.Filled.MenuBook, EmeraldPrimary, l.lessonBadge)
-                            else ->
-                                Triple(Icons.Default.AutoAwesome, AmberGold, l.lessonBadge)
-                        }
-                        val displayTitle = when (sub.subLessonKind) {
-                            SubLessonKind.GRAMMAR, SubLessonKind.GRAMMAR_PRACTICE ->
-                                l.grammarSentenceDrill
-                            else -> sub.title(uiLanguage)
-                        }
-
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = if (isDone) EmeraldPrimary.copy(alpha = 0.08f) else MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(
-                                width = 1.dp,
-                                color = if (isDone) EmeraldPrimary.copy(alpha = 0.55f) else MaterialTheme.colorScheme.outline
-                            ),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(16.dp))
-                                .clickable { onStartSubLesson(sub) }
-                                .testTag("hub_sublesson_${sub.id}")
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 11.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(38.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(if (isDone) EmeraldPrimary else subAccent.copy(alpha = 0.18f)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = if (isDone) Icons.Default.Check else subIcon,
-                                        contentDescription = displayTitle,
-                                        tint = if (isDone) TopicInkDark else subAccent,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = displayTitle,
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        text = if (sub.exercises.isNotEmpty()) "${sub.exercises.size} ${l.tasksShort} • +${sub.xpReward} XP" else "+${sub.xpReward} XP",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                Surface(
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = subAccent.copy(alpha = 0.18f)
-                                ) {
-                                    Text(
-                                        text = subBadge,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        color = subAccent,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // Very bottom row: Quick quiz (left) | Review mistakes (right)
+                // Row 6: Quick quiz (left) | Review mistakes (right) — directly below Film & Crossword
                 item(key = "hub_bottom_quick_quiz") {
                     Surface(
                         shape = RoundedCornerShape(18.dp),
@@ -932,6 +809,129 @@ fun TopicGamePickerOverlay(
                         }
                     }
                 }
+
+                // Restored Extra Skill Drills (all chapter practice modules except AI chat & Chapter Test)
+                if (distinctChapterLessons.isNotEmpty()) {
+                    item(span = { GridItemSpan(2) }, key = "hub_sublessons_header") {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 12.dp, bottom = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = "${l.extraSkillDrills} (${distinctChapterLessons.size})",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = MaterialTheme.colorScheme.onBackground
+                            )
+                            Text(
+                                text = "${l.speakingBadge} • ${l.readingBadge} • ${l.writingBadge}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = AmberGold,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+
+                    items(
+                        items = distinctChapterLessons,
+                        span = { GridItemSpan(2) },
+                        key = { "hub_sub_${it.id}" }
+                    ) { sub ->
+                        val isDone = sub.id in completedLessonIds
+                        val (subIcon, subAccent, subBadge) = when (sub.subLessonKind) {
+                            SubLessonKind.GRAMMAR, SubLessonKind.GRAMMAR_PRACTICE ->
+                                Triple(Icons.Default.School, SkyAzure, l.drillBadge)
+                            SubLessonKind.READING ->
+                                Triple(Icons.AutoMirrored.Filled.MenuBook, Color(0xFF2DD4BF), l.readingBadge)
+                            SubLessonKind.PRONUNCIATION, SubLessonKind.SPEAKING_KP ->
+                                Triple(Icons.Default.RecordVoiceOver, Color(0xFF38BDF8), l.speakingBadge)
+                            SubLessonKind.WRITING ->
+                                Triple(Icons.Default.EditNote, Color(0xFFA69EEA), l.writingBadge)
+                            SubLessonKind.LISTENING ->
+                                Triple(Icons.Default.Headphones, Color(0xFF60A5FA), l.listen)
+                            SubLessonKind.DIALOGUE ->
+                                Triple(Icons.Default.Forum, Color(0xFFA78BFA), l.aiDialogue)
+                            SubLessonKind.REVIEW ->
+                                Triple(Icons.Default.Refresh, BerryCoral, UiLocalizer.hubReviewMistakesLabel(uiLanguage))
+                            SubLessonKind.VOCABULARY, SubLessonKind.VOCAB_IN_CONTEXT ->
+                                Triple(Icons.AutoMirrored.Filled.MenuBook, EmeraldPrimary, l.lessonBadge)
+                            else ->
+                                Triple(Icons.Default.AutoAwesome, AmberGold, l.lessonBadge)
+                        }
+                        val displayTitle = when (sub.subLessonKind) {
+                            SubLessonKind.GRAMMAR, SubLessonKind.GRAMMAR_PRACTICE ->
+                                l.grammarSentenceDrill
+                            else -> sub.title(uiLanguage)
+                        }
+
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = if (isDone) EmeraldPrimary.copy(alpha = 0.08f) else MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(
+                                width = 1.dp,
+                                color = if (isDone) EmeraldPrimary.copy(alpha = 0.55f) else MaterialTheme.colorScheme.outline
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(16.dp))
+                                .clickable { onStartSubLesson(sub) }
+                                .testTag("hub_sublesson_${sub.id}")
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 11.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(38.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(if (isDone) EmeraldPrimary else subAccent.copy(alpha = 0.18f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = if (isDone) Icons.Default.Check else subIcon,
+                                        contentDescription = displayTitle,
+                                        tint = if (isDone) TopicInkDark else subAccent,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = displayTitle,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = if (sub.exercises.isNotEmpty()) "${sub.exercises.size} ${l.tasksShort} • +${sub.xpReward} XP" else "+${sub.xpReward} XP",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = subAccent.copy(alpha = 0.18f)
+                                ) {
+                                    Text(
+                                        text = subBadge,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = subAccent,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
             }
 
             Spacer(Modifier.height(10.dp))
@@ -974,6 +974,13 @@ fun SleekVocabFlashcardOverlay(
     val speechState by audioManager.speechState.collectAsStateWithLifecycle()
 
     val item = items[currentIndex.coerceIn(0, items.lastIndex)]
+    val displayWord = remember(item.targetText, item.forms, learningLanguage) {
+        com.example.core.ReadablePronunciation.formatDisplayWithArticle(
+            item.targetText,
+            item.forms,
+            learningLanguage
+        )
+    }
     val progress = (currentIndex + 1).toFloat() / items.size.toFloat()
 
     val micLauncher = rememberLauncherForActivityResult(
@@ -1059,8 +1066,8 @@ fun SleekVocabFlashcardOverlay(
                         useTopicFallback = false
                     )
                 }
-                val wordDrawable = remember(item.id, item.targetText, item.translationAz, learningLanguage) {
-                    WordVisualCatalog.drawableForWord(
+                val wordImageKey = remember(item.id, item.targetText, item.translationAz, learningLanguage) {
+                    WordVisualCatalog.imageKeyForWord(
                         targetText = item.targetText,
                         translation = item.translationAz.ifBlank { item.translationEn },
                         topic = item.topic,
@@ -1076,10 +1083,10 @@ fun SleekVocabFlashcardOverlay(
                         accentColor = session.topicMeta.cardColor,
                         badgeText = item.cefrLevel,
                         caption = session.topicMeta.title(uiLanguage),
-                        drawableRes = wordDrawable,
+                        imageKey = wordImageKey,
                         cardSize = 216.dp,
                         emojiSize = 96.sp,
-                        onClick = { audioManager.speak(item.targetText, learningLanguage, 1.0f) },
+                        onClick = { audioManager.speak(displayWord, learningLanguage, 1.0f) },
                         modifier = Modifier.testTag("flashcard_word_illustration")
                     )
 
@@ -1118,7 +1125,7 @@ fun SleekVocabFlashcardOverlay(
                             .align(Alignment.CenterEnd)
                             .size(48.dp)
                             .clip(RoundedCornerShape(14.dp))
-                            .clickable { audioManager.speak(item.targetText, learningLanguage, 1.0f) }
+                            .clickable { audioManager.speak(displayWord, learningLanguage, 1.0f) }
                             .testTag("flashcard_play_btn")
                     ) {
                         Box(contentAlignment = Alignment.Center) {
@@ -1127,7 +1134,7 @@ fun SleekVocabFlashcardOverlay(
                     }
                 }
 
-                // Sleek slate word card (part of speech italic, big target word, IPA, example)
+                // Sleek slate word card (part of speech + gender italic, big target word w/ article, clean IPA)
                 Surface(
                     shape = RoundedCornerShape(20.dp),
                     color = MaterialTheme.colorScheme.surfaceVariant,
@@ -1139,17 +1146,23 @@ fun SleekVocabFlashcardOverlay(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        if (item.partOfSpeech.isNotBlank()) {
+                        val effectiveForms = if (displayWord != item.targetText) item.forms else ""
+                        if (item.partOfSpeech.isNotBlank() || effectiveForms.isNotBlank()) {
                             Text(
-                                text = UiLocalizer.localizePartOfSpeech(item.partOfSpeech, uiLanguage),
+                                text = UiLocalizer.localizePartOfSpeech(
+                                    item.partOfSpeech.ifBlank { "noun" },
+                                    uiLanguage,
+                                    effectiveForms
+                                ),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontStyle = FontStyle.Italic,
+                                textAlign = TextAlign.Center,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         Text(
-                            text = item.targetText,
-                            style = if (item.targetText.length > 26) MaterialTheme.typography.titleLarge
+                            text = displayWord,
+                            style = if (displayWord.length > 26) MaterialTheme.typography.titleLarge
                             else MaterialTheme.typography.displaySmall,
                             fontWeight = FontWeight.ExtraBold,
                             textAlign = TextAlign.Center,
@@ -1202,7 +1215,7 @@ fun SleekVocabFlashcardOverlay(
                         modifier = Modifier
                             .size(48.dp)
                             .clip(RoundedCornerShape(14.dp))
-                            .clickable { audioManager.speak(item.targetText, learningLanguage, 1.0f) }
+                            .clickable { audioManager.speak(displayWord, learningLanguage, 1.0f) }
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = l.listenNormal, tint = Color.White)
@@ -1215,7 +1228,7 @@ fun SleekVocabFlashcardOverlay(
                             .height(48.dp)
                             .width(62.dp)
                             .clip(RoundedCornerShape(14.dp))
-                            .clickable { audioManager.speak(item.targetText, learningLanguage, 0.7f) }
+                            .clickable { audioManager.speak(displayWord, learningLanguage, 0.7f) }
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -1716,8 +1729,9 @@ object TopicExerciseBuilder {
     }
 
     /**
-     * Builds targeted review exercises strictly for the hub's open mistakes.
-     * Preserves each MistakeEntity's original itemId so answering correctly resolves it immediately.
+     * Builds comprehensive multi-stage mastery review exercises for the hub's open mistakes.
+     * Each missed word must pass EVERY interactive stage (Vocabulary, Find Word, Listening,
+     * Spelling/Order, Dictation) — interleaved round-by-round — before resolving.
      */
     fun buildMistakeReviewExercises(
         session: TopicGameSession,
@@ -1731,7 +1745,10 @@ object TopicExerciseBuilder {
             .filter { it.itemId.isNotBlank() }
             .associateBy { it.itemId }
 
-        return mistakes.mapIndexed { idx, mistake ->
+        val byRound = linkedMapOf<com.example.domain.ReviewStage, MutableList<ExerciseItem>>()
+        com.example.domain.ReviewStage.FULL_WORD_STAGES.forEach { byRound[it] = mutableListOf() }
+
+        mistakes.forEachIndexed { idx, mistake ->
             val matchedWord = pool.firstOrNull { word ->
                 word.id == mistake.itemId ||
                     word.targetText.equals(mistake.correctAnswer, ignoreCase = true) ||
@@ -1739,80 +1756,218 @@ object TopicExerciseBuilder {
                     word.translation(uiLanguage).equals(mistake.correctAnswer, ignoreCase = true)
             }
             val matchedChapterEx = chapterExercisesByItemId[mistake.itemId]
+            val targetStr = matchedWord?.targetText
+                ?: matchedChapterEx?.targetText?.takeIf { it.isNotBlank() && !it.contains("___") && it.length <= 42 }
+                ?: mistake.correctAnswer
+            val transStr = matchedWord?.translation(uiLanguage)
+                ?: mistake.correctAnswer
+            val audioStr = matchedWord?.targetText
+                ?: matchedChapterEx?.audioText?.takeIf { it.isNotBlank() }
+                ?: targetStr.takeIf { it.isNotBlank() && it.length <= 48 }
+                ?: ""
+            val hasAudio = audioStr.isNotBlank()
+            val reqStages = com.example.domain.ReviewMasteryEngine.requiredStages(mistake, hasAudio)
+            val remStages = com.example.domain.ReviewMasteryEngine.remainingStages(mistake, hasAudio)
 
-            if (matchedWord != null) {
-                val locTrans = matchedWord.translation(uiLanguage)
-                val transDistractors = pool
-                    .filter { it.id != matchedWord.id && !it.translation(uiLanguage).equals(locTrans, ignoreCase = true) }
-                    .shuffled()
-                    .map { it.translation(uiLanguage) }
-                    .distinct()
-                    .take(3)
-                val targetDistractors = pool
-                    .filter { it.id != matchedWord.id && !it.targetText.equals(matchedWord.targetText, ignoreCase = true) }
-                    .shuffled()
-                    .map { it.targetText }
-                    .distinct()
-                    .take(3)
-                if (idx % 2 == 0) {
-                    val opts = (listOf(locTrans) + transDistractors).distinct().shuffled()
-                    ExerciseItem(
-                        id = "${session.sessionKey}_rev_$idx",
-                        type = ExerciseType.MULTIPLE_CHOICE,
-                        itemId = mistake.itemId,
-                        promptMap = UiLanguage.entries.associateWith { UiLocalizer.promptMeaningOf(matchedWord.targetText, it) },
-                        targetText = matchedWord.targetText,
-                        audioText = matchedWord.targetText,
-                        options = opts,
-                        correctAnswer = locTrans,
-                        explanationMap = UiLanguage.entries.associateWith { "${matchedWord.targetText} — ${matchedWord.translation(it)}" },
-                        topic = matchedWord.topic,
-                        cefrLevel = matchedWord.cefrLevel
-                    )
-                } else {
-                    val opts = (listOf(matchedWord.targetText) + targetDistractors).distinct().shuffled()
-                    ExerciseItem(
-                        id = "${session.sessionKey}_rev_$idx",
-                        type = ExerciseType.MULTIPLE_CHOICE,
-                        itemId = mistake.itemId,
-                        promptMap = UiLanguage.entries.associateWith { UiLocalizer.promptChooseWord(matchedWord.translation(it), it) },
-                        targetText = locTrans,
-                        audioText = matchedWord.targetText,
-                        options = opts,
-                        correctAnswer = matchedWord.targetText,
-                        explanationMap = UiLanguage.entries.associateWith { "${matchedWord.targetText} — ${matchedWord.translation(it)}" },
-                        topic = matchedWord.topic,
-                        cefrLevel = matchedWord.cefrLevel
-                    )
+            val transDistractors = pool
+                .filter { (matchedWord == null || it.id != matchedWord.id) && !it.translation(uiLanguage).equals(transStr, ignoreCase = true) }
+                .shuffled()
+                .map { it.translation(uiLanguage) }
+                .distinct()
+                .take(3)
+            val targetDistractors = pool
+                .filter { (matchedWord == null || it.id != matchedWord.id) && !it.targetText.equals(targetStr, ignoreCase = true) }
+                .shuffled()
+                .map { it.targetText }
+                .distinct()
+                .take(3)
+
+            remStages.forEach { stage ->
+                val stageIdx = reqStages.indexOf(stage) + 1
+                val totalStages = reqStages.size
+                val exId = "${session.sessionKey}_rev_${idx}_${stage.key}"
+                val explanationMap = UiLanguage.entries.associateWith { ui ->
+                    if (matchedWord != null) "${matchedWord.targetText} — ${matchedWord.translation(ui)}"
+                    else mistake.explanation.ifBlank { "$targetStr — $transStr" }
                 }
-            } else if (matchedChapterEx != null) {
-                matchedChapterEx.copy(id = "${session.sessionKey}_rev_$idx")
-            } else {
-                val fallbackOpts = buildList {
-                    add(mistake.correctAnswer)
-                    if (mistake.userAnswer.isNotBlank() && !mistake.userAnswer.equals(mistake.correctAnswer, ignoreCase = true)) {
-                        add(mistake.userAnswer)
+                val topicVal = matchedWord?.topic ?: matchedChapterEx?.topic ?: session.topicMeta.dbTopic
+                val cefrVal = matchedWord?.cefrLevel ?: matchedChapterEx?.cefrLevel ?: session.cefrLevel
+
+                val ex: ExerciseItem = when (stage) {
+                    com.example.domain.ReviewStage.VOCAB_MEANING -> {
+                        if (matchedWord != null) {
+                            val opts = (listOf(transStr) + transDistractors).distinct().shuffled()
+                            ExerciseItem(
+                                id = exId,
+                                type = ExerciseType.MULTIPLE_CHOICE,
+                                itemId = mistake.itemId,
+                                promptMap = UiLanguage.entries.associateWith { ui ->
+                                    "${com.example.domain.ReviewMasteryEngine.stagePrefixBadge(stage, stageIdx, totalStages, ui)}\n${UiLocalizer.promptMeaningOf(matchedWord.targetText, ui)}"
+                                },
+                                targetText = matchedWord.targetText,
+                                audioText = matchedWord.targetText,
+                                options = opts,
+                                correctAnswer = transStr,
+                                explanationMap = explanationMap,
+                                topic = topicVal,
+                                cefrLevel = cefrVal,
+                                reviewStageKey = stage.key
+                            )
+                        } else if (matchedChapterEx != null) {
+                            matchedChapterEx.copy(
+                                id = exId,
+                                itemId = mistake.itemId,
+                                promptMap = UiLanguage.entries.associateWith { ui ->
+                                    "${com.example.domain.ReviewMasteryEngine.stagePrefixBadge(stage, stageIdx, totalStages, ui)}\n${matchedChapterEx.prompt(ui)}"
+                                },
+                                reviewStageKey = stage.key
+                            )
+                        } else {
+                            val opts = buildList {
+                                add(mistake.correctAnswer)
+                                if (mistake.userAnswer.isNotBlank() && !mistake.userAnswer.equals(mistake.correctAnswer, ignoreCase = true)) {
+                                    add(mistake.userAnswer)
+                                }
+                                transDistractors.forEach { if (size < 4 && it !in this) add(it) }
+                            }.distinct().shuffled()
+                            ExerciseItem(
+                                id = exId,
+                                type = ExerciseType.MULTIPLE_CHOICE,
+                                itemId = mistake.itemId,
+                                promptMap = UiLanguage.entries.associateWith { ui ->
+                                    "${com.example.domain.ReviewMasteryEngine.stagePrefixBadge(stage, stageIdx, totalStages, ui)}\n${mistake.questionText.ifBlank { mistake.correctAnswer }}"
+                                },
+                                targetText = mistake.correctAnswer,
+                                audioText = audioStr,
+                                options = opts,
+                                correctAnswer = mistake.correctAnswer,
+                                explanationMap = explanationMap,
+                                topic = topicVal,
+                                cefrLevel = cefrVal,
+                                reviewStageKey = stage.key
+                            )
+                        }
                     }
-                    pool.map { it.translation(uiLanguage) }
-                        .filter { !it.equals(mistake.correctAnswer, ignoreCase = true) }
-                        .shuffled()
-                        .forEach { if (size < 4 && it !in this) add(it) }
-                }.distinct().shuffled()
-                ExerciseItem(
-                    id = "${session.sessionKey}_rev_$idx",
-                    type = ExerciseType.MULTIPLE_CHOICE,
-                    itemId = mistake.itemId,
-                    promptMap = UiLanguage.entries.associateWith { mistake.questionText.ifBlank { mistake.correctAnswer } },
-                    targetText = mistake.correctAnswer,
-                    audioText = "",
-                    options = fallbackOpts,
-                    correctAnswer = mistake.correctAnswer,
-                    explanationMap = UiLanguage.entries.associateWith { mistake.explanation.ifBlank { mistake.correctAnswer } },
-                    topic = session.topicMeta.dbTopic,
-                    cefrLevel = session.cefrLevel
-                )
+                    com.example.domain.ReviewStage.FIND_WORD -> {
+                        if (matchedWord != null) {
+                            val opts = (listOf(matchedWord.targetText) + targetDistractors).distinct().shuffled()
+                            ExerciseItem(
+                                id = exId,
+                                type = ExerciseType.MULTIPLE_CHOICE,
+                                itemId = mistake.itemId,
+                                promptMap = UiLanguage.entries.associateWith { ui ->
+                                    "${com.example.domain.ReviewMasteryEngine.stagePrefixBadge(stage, stageIdx, totalStages, ui)}\n${UiLocalizer.promptChooseWord(matchedWord.translation(ui), ui)}"
+                                },
+                                targetText = transStr,
+                                audioText = matchedWord.targetText,
+                                options = opts,
+                                correctAnswer = matchedWord.targetText,
+                                explanationMap = explanationMap,
+                                topic = topicVal,
+                                cefrLevel = cefrVal,
+                                reviewStageKey = stage.key
+                            )
+                        } else {
+                            val opts = (listOf(targetStr) + targetDistractors).distinct().shuffled()
+                            ExerciseItem(
+                                id = exId,
+                                type = ExerciseType.MULTIPLE_CHOICE,
+                                itemId = mistake.itemId,
+                                promptMap = UiLanguage.entries.associateWith { ui ->
+                                    "${com.example.domain.ReviewMasteryEngine.stagePrefixBadge(stage, stageIdx, totalStages, ui)}\n${UiLocalizer.promptChooseWord(mistake.questionText.ifBlank { transStr }, ui)}"
+                                },
+                                targetText = transStr,
+                                audioText = audioStr,
+                                options = opts,
+                                correctAnswer = targetStr,
+                                explanationMap = explanationMap,
+                                topic = topicVal,
+                                cefrLevel = cefrVal,
+                                reviewStageKey = stage.key
+                            )
+                        }
+                    }
+                    com.example.domain.ReviewStage.LISTENING -> {
+                        val opts = (listOf(transStr) + transDistractors).distinct().shuffled()
+                        ExerciseItem(
+                            id = exId,
+                            type = ExerciseType.LISTENING_SELECT,
+                            itemId = mistake.itemId,
+                            promptMap = UiLanguage.entries.associateWith { ui ->
+                                "${com.example.domain.ReviewMasteryEngine.stagePrefixBadge(stage, stageIdx, totalStages, ui)}\n${UiLocalizer.promptListenSelect(ui)}"
+                            },
+                            targetText = targetStr,
+                            audioText = audioStr,
+                            options = opts,
+                            correctAnswer = transStr,
+                            explanationMap = explanationMap,
+                            topic = topicVal,
+                            cefrLevel = cefrVal,
+                            reviewStageKey = stage.key
+                        )
+                    }
+                    com.example.domain.ReviewStage.SPELLING -> {
+                        val words = targetStr.split(Regex("\\s+")).filter { it.isNotBlank() }
+                        if (words.size >= 3) {
+                            ExerciseItem(
+                                id = exId,
+                                type = ExerciseType.SENTENCE_ORDER,
+                                itemId = mistake.itemId,
+                                promptMap = UiLanguage.entries.associateWith { ui ->
+                                    "${com.example.domain.ReviewMasteryEngine.stagePrefixBadge(stage, stageIdx, totalStages, ui)}\n${transStr}"
+                                },
+                                targetText = transStr,
+                                audioText = audioStr,
+                                options = words.shuffled(),
+                                correctAnswer = words.joinToString(" "),
+                                explanationMap = explanationMap,
+                                topic = topicVal,
+                                cefrLevel = cefrVal,
+                                reviewStageKey = stage.key
+                            )
+                        } else {
+                            val masked = maskMiddleChars(targetStr)
+                            ExerciseItem(
+                                id = exId,
+                                type = ExerciseType.SPELLING_INPUT,
+                                itemId = mistake.itemId,
+                                promptMap = UiLanguage.entries.associateWith { ui ->
+                                    "${com.example.domain.ReviewMasteryEngine.stagePrefixBadge(stage, stageIdx, totalStages, ui)}\n${UiLocalizer.promptCompleteWord(masked, if (matchedWord != null) matchedWord.translation(ui) else transStr, ui)}"
+                                },
+                                targetText = masked,
+                                audioText = audioStr,
+                                options = emptyList(),
+                                correctAnswer = targetStr,
+                                explanationMap = explanationMap,
+                                topic = topicVal,
+                                cefrLevel = cefrVal,
+                                reviewStageKey = stage.key
+                            )
+                        }
+                    }
+                    com.example.domain.ReviewStage.DICTATION -> {
+                        ExerciseItem(
+                            id = exId,
+                            type = ExerciseType.DICTATION,
+                            itemId = mistake.itemId,
+                            promptMap = UiLanguage.entries.associateWith { ui ->
+                                "${com.example.domain.ReviewMasteryEngine.stagePrefixBadge(stage, stageIdx, totalStages, ui)}\n${UiLocalizer.promptListenWrite(if (matchedWord != null) matchedWord.translation(ui) else transStr, ui)}"
+                            },
+                            targetText = "",
+                            audioText = audioStr,
+                            options = emptyList(),
+                            correctAnswer = targetStr,
+                            explanationMap = explanationMap,
+                            topic = topicVal,
+                            cefrLevel = cefrVal,
+                            reviewStageKey = stage.key
+                        )
+                    }
+                }
+                byRound[stage]?.add(ex)
             }
         }
+        return byRound.values.flatten().take(25)
     }
 
     private fun maskMiddleChars(word: String): String {

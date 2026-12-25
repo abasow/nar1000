@@ -19,7 +19,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         AssessmentResultEntity::class,
         SceneWatchEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class BulbulDatabase : RoomDatabase() {
@@ -89,6 +89,13 @@ abstract class BulbulDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE mistakes ADD COLUMN requiredStagesCsv TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE mistakes ADD COLUMN masteredStagesCsv TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         fun getInstance(context: Context): BulbulDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -96,7 +103,7 @@ abstract class BulbulDatabase : RoomDatabase() {
                     BulbulDatabase::class.java,
                     "bulbul_database.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .build()
                     .also { INSTANCE = it }
             }
