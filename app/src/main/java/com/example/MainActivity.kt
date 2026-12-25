@@ -1328,6 +1328,22 @@ private fun BulbulAppShell(
                                                     isSentences = true
                                                 )
                                             },
+                                            onOpenSubCategoryGamePicker = { sub, group ->
+                                                val baseMeta = TopicCatalogMeta.forChapter(sub.chapterTopic, sub.title)
+                                                val meta = baseMeta.copy(
+                                                    emoji = sub.emoji,
+                                                    cardColor = group.startColor
+                                                )
+                                                activeTopicPicker = TopicGameSession(
+                                                    sessionKey = "${learningLanguage.code}_sub_${sub.id}",
+                                                    titleAz = sub.title,
+                                                    subtitleAz = "${sub.cefrLevel.code} • ${sub.words.size} söz",
+                                                    topicMeta = meta,
+                                                    cefrLevel = sub.cefrLevel.code,
+                                                    words = sub.words,
+                                                    isSentences = false
+                                                )
+                                            },
                                             defaultCefrLevel = progress.currentLevel
                                         )
 

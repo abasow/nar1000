@@ -835,7 +835,9 @@ fun LessonExercisePlayer(
                     ExerciseType.READING_COMPREHENSION,
                     ExerciseType.DIALOGUE_COMPLETION,
                     ExerciseType.SITUATION_RESPONSE -> {
-                        if (ex.type == ExerciseType.GRAMMAR_FILL && ex.targetText.contains("___")) {
+                        if ((ex.type == ExerciseType.GRAMMAR_FILL || ex.type == ExerciseType.READING_COMPREHENSION) &&
+                            ex.targetText.contains("___")
+                        ) {
                             BulbulCard(
                                 modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
                                 containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)

@@ -84,6 +84,7 @@ fun TopicWordsCatalogView(
     isInstallingFullVocab: Boolean,
     onInstallAllVocab: () -> Unit,
     onOpenTopicGamePicker: (topicMeta: TopicVisualMeta, cefrFilter: String) -> Unit,
+    onOpenSubCategoryGamePicker: (sub: VocabSubCategoryUi, group: VocabCategoryGroupUi) -> Unit = { _, _ -> },
     onSwitchToClassicDictionary: () -> Unit,
     defaultCefrLevel: String = "A1",
     uiLanguage: UiLanguage = UiLanguage.AZ
@@ -93,14 +94,33 @@ fun TopicWordsCatalogView(
         if (defaultCefrLevel.isBlank()) "A1" else defaultCefrLevel
     }
     var selectedLevel by remember(learningLanguage, safeDefaultLevel) { mutableStateOf(safeDefaultLevel) }
-    var expandedTopic by remember(learningLanguage) { mutableStateOf<String?>(null) }
     var showLevelPicker by remember { mutableStateOf(false) }
+    var showFullTopicPacks by remember { mutableStateOf(false) }
+    // Keep the first two beginner categories expanded by default so users immediately see crisp subcategories
+    var expandedCategories by remember(learningLanguage, selectedLevel) {
+        mutableStateOf(setOf("people_family", "greetings_comm", "food_drinks"))
+    }
 
-    val masteredByTopic = remember(memoryRecords) {
+    val categories = remember(learningLanguage, uiLanguage, selectedLevel) {
+        VocabSubCategoryCatalog.buildCategories(
+            learningLanguage = learningLanguage,
+            uiLanguage = uiLanguage,
+            selectedCefr = selectedLevel
+        )
+    }
+
+    val masteredTargets = remember(memoryRecords) {
         memoryRecords
             .filter { it.strength >= 50 }
-            .groupBy { TopicCatalogMeta.canonicalTopicForRaw(it.topic) }
-            .mapValues { it.value.size }
+            .map { it.displayTitle.trim().lowercase() }
+            .toSet()
+    }
+
+    val totalCuratedWords = remember(categories) { categories.sumOf { it.totalWords } }
+    val totalCuratedMastered = remember(categories, masteredTargets) {
+        categories.sumOf { cat ->
+            cat.subCategories.sumOf { sub -> sub.words.count { it.targetText.trim().lowercase() in masteredTargets } }
+        }
     }
 
     val countsByTopicAndLevel = remember(topicLevelCounts) {
@@ -111,29 +131,29 @@ fun TopicWordsCatalogView(
             }
     }
 
-    val totalForSelectedLevel = remember(selectedLevel, levelWordCounts, vocabCount) {
-        if (selectedLevel == "ALL") vocabCount
-        else levelWordCounts.firstOrNull { it.cefrLevel == selectedLevel }?.wordCount ?: 0
-    }
-
-    val displayTopics = remember(countsByTopicAndLevel, selectedLevel) {
+    val displayTopics = remember(countsByTopicAndLevel) {
         val dbKeys = countsByTopicAndLevel.keys.ifEmpty { TopicCatalogMeta.topics.map { it.dbTopic }.toSet() }
         TopicCatalogMeta.topics.filter { it.dbTopic in dbKeys }.ifEmpty {
             dbKeys.sorted().map { TopicCatalogMeta.forTopic(it) }
         }
     }
 
+    val totalForSelectedLevel = remember(selectedLevel, levelWordCounts, vocabCount) {
+        if (selectedLevel == "ALL") vocabCount
+        else levelWordCounts.firstOrNull { it.cefrLevel == selectedLevel }?.wordCount ?: 0
+    }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Slim header row: Level selector + search icon to open classic 12,000 word dictionary
+        // Slim welcoming header: Beginner-first level picker + overall bar + Search button
         item {
             Column(
                 modifier = Modifier.widthIn(max = 620.dp).fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -149,8 +169,8 @@ fun TopicWordsCatalogView(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = if (selectedLevel == "ALL") "${l.allLevels} ($vocabCount ${l.wordSingular})"
-                            else "${TopicCatalogMeta.cefrTitle(selectedLevel, uiLanguage)} • $selectedLevel ($totalForSelectedLevel ${l.wordSingular})",
+                            text = if (selectedLevel == "ALL") "${l.allLevels} • $totalCuratedWords ${l.wordSingular}"
+                            else "${TopicCatalogMeta.cefrTitle(selectedLevel, uiLanguage)} • $selectedLevel",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.ExtraBold,
                             color = MaterialTheme.colorScheme.onBackground
@@ -162,20 +182,23 @@ fun TopicWordsCatalogView(
                         )
                     }
 
-                    IconButton(
-                        onClick = onSwitchToClassicDictionary,
-                        modifier = Modifier.testTag("vocab_open_search_btn")
-                    ) {
-                        Icon(
-                            Icons.Default.Search,
-                            contentDescription = l.searchWordsHint,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(
+                            onClick = onSwitchToClassicDictionary,
+                            modifier = Modifier.testTag("vocab_open_search_btn")
+                        ) {
+                            Icon(
+                                Icons.Default.Search,
+                                contentDescription = l.searchWordsHint,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
 
-                val overallMastered = masteredByTopic.values.sum()
-                val overallRatio = if (vocabCount > 0) overallMastered.toFloat() / vocabCount.toFloat() else 0f
+                val overallRatio = if (totalCuratedWords > 0) {
+                    totalCuratedMastered.toFloat() / totalCuratedWords.toFloat()
+                } else 0f
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -184,6 +207,7 @@ fun TopicWordsCatalogView(
                     Text(
                         text = "${(overallRatio * 100).toInt()}%",
                         style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     BulbulSlimProgressBar(
@@ -194,8 +218,48 @@ fun TopicWordsCatalogView(
                     )
                 }
 
+                // Segmented chip toggle: Structured Subcategories vs Full 12k Topic Packs
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    item {
+                        FilterChip(
+                            selected = !showFullTopicPacks,
+                            onClick = { showFullTopicPacks = false },
+                            label = {
+                                Text(
+                                    text = when (uiLanguage) {
+                                        UiLanguage.AZ, UiLanguage.TR -> "Altbölmələr ($totalCuratedWords)"
+                                        UiLanguage.RU -> "Подтемы ($totalCuratedWords)"
+                                        UiLanguage.DE -> "Unterthemen ($totalCuratedWords)"
+                                        else -> "Subtopics ($totalCuratedWords)"
+                                    },
+                                    fontWeight = FontWeight.Bold
+                                )
+                            },
+                            modifier = Modifier.testTag("vocab_mode_subtopics_chip")
+                        )
+                    }
+                    item {
+                        FilterChip(
+                            selected = showFullTopicPacks,
+                            onClick = { showFullTopicPacks = true },
+                            label = {
+                                Text(
+                                    text = when (uiLanguage) {
+                                        UiLanguage.AZ, UiLanguage.TR -> "Böyük lüğət ($totalForSelectedLevel)"
+                                        UiLanguage.RU -> "Весь словарь ($totalForSelectedLevel)"
+                                        UiLanguage.DE -> "Großes Lexikon ($totalForSelectedLevel)"
+                                        else -> "Full pack ($totalForSelectedLevel)"
+                                    },
+                                    fontWeight = FontWeight.Bold
+                                )
+                            },
+                            modifier = Modifier.testTag("vocab_mode_fullpack_chip")
+                        )
+                    }
+                }
+
                 if (vocabCount < 11_500) {
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(2.dp))
                     BulbulTactileButton(
                         text = if (isInstallingFullVocab) l.installingFullVocab else l.installFullVocab,
                         enabled = !isInstallingFullVocab,
@@ -212,133 +276,164 @@ fun TopicWordsCatalogView(
             }
         }
 
-        // Colorful pastel Topic Cards with expandable CEFR sub-category rows
-        items(displayTopics, key = { it.dbTopic }) { meta ->
-            val levelMap = countsByTopicAndLevel[meta.dbTopic].orEmpty()
-            val topicTotal = if (selectedLevel == "ALL") levelMap.values.sum()
-            else levelMap[selectedLevel] ?: 0
-            val mastered = masteredByTopic[meta.dbTopic] ?: 0
-            val prog = if (topicTotal > 0) (mastered.toFloat() / topicTotal.toFloat()).coerceIn(0f, 1f) else 0f
-            val isExpanded = expandedTopic == meta.dbTopic
+        if (!showFullTopicPacks) {
+            // Video-inspired Gradient Category Hero Cards + clickable Sub-Category rows right underneath!
+            items(categories, key = { it.id }) { group ->
+                val groupMastered = group.subCategories.sumOf { sub ->
+                    sub.words.count { it.targetText.trim().lowercase() in masteredTargets }
+                }
+                val groupProg = if (group.totalWords > 0) {
+                    (groupMastered.toFloat() / group.totalWords.toFloat()).coerceIn(0f, 1f)
+                } else 0f
+                val isExpanded = group.id in expandedCategories
 
-            Column(
-                modifier = Modifier.widthIn(max = 620.dp).fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(22.dp))
-                        .clickable {
-                            expandedTopic = if (isExpanded) null else meta.dbTopic
-                        }
-                        .testTag("topic_card_${meta.dbTopic}"),
-                    shape = RoundedCornerShape(22.dp),
-                    color = meta.cardColor
+                Column(
+                    modifier = Modifier.widthIn(max = 620.dp).fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Column(
+                    // Colorful gradient Hero Category Card
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 18.dp, vertical = 14.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(
-                                    text = meta.title(uiLanguage),
-                                    style = MaterialTheme.typography.titleLarge,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = TopicInkDark
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(
+                                androidx.compose.ui.graphics.Brush.linearGradient(
+                                    colors = listOf(group.startColor, group.endColor)
                                 )
-                                // Crisp white counter pill
-                                Surface(
-                                    color = Color.White.copy(alpha = 0.94f),
-                                    shape = RoundedCornerShape(12.dp)
+                            )
+                            .clickable {
+                                expandedCategories = if (isExpanded) expandedCategories - group.id
+                                else expandedCategories + group.id
+                            }
+                            .testTag("vocab_group_card_${group.id}")
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 18.dp, vertical = 14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    Column(
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally
+                                    Text(
+                                        text = group.title,
+                                        style = MaterialTheme.typography.titleLarge,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = TopicInkDark
+                                    )
+                                    Text(
+                                        text = group.subtitle,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = TopicInkDark.copy(alpha = 0.78f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    // Crisp white counter pill (matching video "0/18 sözlər")
+                                    Surface(
+                                        color = Color.White.copy(alpha = 0.94f),
+                                        shape = RoundedCornerShape(12.dp)
                                     ) {
-                                        Text(
-                                            text = "$mastered/$topicTotal",
-                                            style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            color = TopicInkDark
-                                        )
-                                        Text(
-                                            text = l.words,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = TopicInkDark.copy(alpha = 0.7f)
-                                        )
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            Text(
+                                                text = "$groupMastered/${group.totalWords}",
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                color = TopicInkDark
+                                            )
+                                            Text(
+                                                text = l.words,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = TopicInkDark.copy(alpha = 0.72f)
+                                            )
+                                        }
                                     }
                                 }
-                            }
 
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Text(text = meta.emoji, fontSize = 48.sp)
-                                Icon(
-                                    imageVector = if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                                    contentDescription = if (isExpanded) l.close else l.open,
-                                    tint = TopicInkDark.copy(alpha = 0.75f)
-                                )
-                            }
-                        }
-
-                        BulbulSlimProgressBar(
-                            progress = prog,
-                            color = TopicInkDark.copy(alpha = 0.72f),
-                            trackColor = TopicInkDark.copy(alpha = 0.16f),
-                            height = 6.dp
-                        )
-                    }
-                }
-
-                // Expandable sub-category rows: level-strict rows first, "Qarışıq" strictly at the very END when viewing all levels
-                AnimatedVisibility(visible = isExpanded) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (selectedLevel == "ALL") {
-                            CefrLevel.entries.forEach { lvl ->
-                                val lvlCount = levelMap[lvl.code] ?: 0
-                                if (lvlCount > 0) {
-                                    SubCategoryRow(
-                                        emoji = meta.emoji,
-                                        badgeColor = meta.cardColor,
-                                        title = "${lvl.code} • ${TopicCatalogMeta.cefrTitle(lvl.code, uiLanguage)}",
-                                        subtitle = "$lvlCount ${l.wordSingular} • ${l.learningGames8}",
-                                        progress = 0f,
-                                        openDesc = l.open,
-                                        onClick = { onOpenTopicGamePicker(meta, lvl.code) }
+                                // Soft circular badge showing bold category icon + emoji + expand chevron
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = Color.White.copy(alpha = 0.30f),
+                                        modifier = Modifier.size(72.dp)
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Text(text = group.emoji, fontSize = 38.sp)
+                                        }
+                                    }
+                                    Icon(
+                                        imageVector = if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                        contentDescription = if (isExpanded) l.close else l.open,
+                                        tint = TopicInkDark.copy(alpha = 0.78f)
                                     )
                                 }
                             }
-                            SubCategoryRow(
-                                emoji = meta.emoji,
-                                badgeColor = meta.cardColor,
-                                title = l.allLevelsMixed,
-                                subtitle = "$topicTotal ${l.wordSingular} • ${l.learningGames8}",
-                                progress = prog,
-                                openDesc = l.open,
-                                onClick = { onOpenTopicGamePicker(meta, "ALL") }
-                            )
-                        } else {
-                            SubCategoryRow(
-                                emoji = meta.emoji,
-                                badgeColor = meta.cardColor,
-                                title = "$selectedLevel • ${TopicCatalogMeta.cefrTitle(selectedLevel, uiLanguage)}",
-                                subtitle = "$topicTotal ${l.wordSingular} • ${l.learningGames8}",
-                                progress = prog,
-                                openDesc = l.open,
-                                onClick = { onOpenTopicGamePicker(meta, selectedLevel) }
+
+                            BulbulSlimProgressBar(
+                                progress = groupProg,
+                                color = Color.White.copy(alpha = 0.92f),
+                                trackColor = TopicInkDark.copy(alpha = 0.16f),
+                                height = 6.dp
                             )
                         }
                     }
+
+                    // Visible clickable Sub-Category rows ("Altbölmələr")
+                    AnimatedVisibility(visible = isExpanded) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            group.subCategories.forEach { sub ->
+                                val subMastered = sub.words.count {
+                                    it.targetText.trim().lowercase() in masteredTargets
+                                }
+                                val subProg = if (sub.words.isNotEmpty()) {
+                                    (subMastered.toFloat() / sub.words.size.toFloat()).coerceIn(0f, 1f)
+                                } else 0f
+                                val levelTag = if (selectedLevel == "ALL") "${sub.cefrLevel.code} • " else ""
+                                SubCategoryRow(
+                                    emoji = sub.emoji,
+                                    badgeColor = group.startColor,
+                                    title = sub.title,
+                                    subtitle = "$levelTag${sub.words.size} ${l.wordSingular}",
+                                    progress = subProg,
+                                    openDesc = l.open,
+                                    onClick = { onOpenSubCategoryGamePicker(sub, group) }
+                                )
+                            }
+                        }
+                    }
                 }
+            }
+        } else {
+            // Full 12,000+ Topic Packs (preserved completely so nothing is lost!)
+            items(displayTopics, key = { it.dbTopic }) { meta ->
+                val levelMap = countsByTopicAndLevel[meta.dbTopic].orEmpty()
+                val topicTotal = if (selectedLevel == "ALL") levelMap.values.sum()
+                else levelMap[selectedLevel] ?: 0
+                val mastered = memoryRecords.count {
+                    it.strength >= 50 && TopicCatalogMeta.canonicalTopicForRaw(it.topic) == meta.dbTopic
+                }
+                val prog = if (topicTotal > 0) (mastered.toFloat() / topicTotal.toFloat()).coerceIn(0f, 1f) else 0f
+                SubCategoryRow(
+                    emoji = meta.emoji,
+                    badgeColor = meta.cardColor,
+                    title = meta.title(uiLanguage),
+                    subtitle = "$mastered/$topicTotal ${l.words} • ${l.learningGames8}",
+                    progress = prog,
+                    openDesc = l.open,
+                    onClick = { onOpenTopicGamePicker(meta, selectedLevel) }
+                )
             }
         }
     }
@@ -542,127 +637,370 @@ fun AlphabetTopicsView(
 }
 
 /**
- * Compact "Cümlələr" tab: real sentences extracted from all 525 chapters in CurriculumCatalog,
- * grouped by CEFR level & chapter with audio playback and direct 8-mode game launch!
+ * Upgraded "Cümlələr" tab following a clean, beginner-first Category -> Sub-Category hierarchy:
+ * - Level selector (`Başlanğıc 1 >`) + overall % progress bar
+ * - Vibrant gradient Category Hero Cards with white `0/XX cümlələr` pill + slim progress bar
+ * - Clickable Sub-Category rows underneath each category with quick audio & 8-mode game launch!
  */
 @Composable
 fun SentencesCatalogView(
     uiLanguage: UiLanguage,
     learningLanguage: LearningLanguage,
     audioManager: AudioSpeechManager,
+    memoryRecords: List<MemoryRecordEntity> = emptyList(),
+    defaultCefrLevel: String = "A1",
     onOpenSentenceGamePicker: (titleAz: String, level: CefrLevel, items: List<TopicStudyItem>) -> Unit
 ) {
     val l = remember(uiLanguage) { UiLocalizer.labels(uiLanguage) }
-    var selectedCefr by remember(learningLanguage) { mutableStateOf(CefrLevel.A1) }
-    val chapters = remember(learningLanguage, selectedCefr) {
-        CurriculumCatalog.getChaptersForLanguage(learningLanguage)
-            .filter { it.cefrLevel == selectedCefr }
+    val safeDefault = remember(defaultCefrLevel) {
+        if (defaultCefrLevel.isBlank()) "A1" else defaultCefrLevel
+    }
+    var selectedLevel by remember(learningLanguage, safeDefault) { mutableStateOf(safeDefault) }
+    var showLevelPicker by remember { mutableStateOf(false) }
+    // Expand the first beginner categories by default so sub-categories are immediately discoverable
+    var expandedGroups by remember(learningLanguage, selectedLevel) {
+        mutableStateOf(setOf("simple_sentences", "general_chat", "making_friends"))
+    }
+
+    val categories = remember(learningLanguage, uiLanguage, selectedLevel) {
+        SentenceSubCategoryCatalog.buildCategories(
+            learningLanguage = learningLanguage,
+            uiLanguage = uiLanguage,
+            selectedCefr = selectedLevel
+        )
+    }
+
+    val masteredTexts = remember(memoryRecords) {
+        memoryRecords
+            .filter { it.strength >= 50 }
+            .map { it.displayTitle.trim().lowercase().trimEnd('.', '!', '?') }
+            .toSet()
+    }
+
+    val totalSentences = remember(categories) { categories.sumOf { it.totalSentences } }
+    val totalMastered = remember(categories, masteredTexts) {
+        categories.sumOf { g ->
+            g.subCategories.sumOf { sub ->
+                sub.sentences.count { it.targetText.trim().lowercase().trimEnd('.', '!', '?') in masteredTexts }
+            }
+        }
+    }
+    val sentencesPlural = when (uiLanguage) {
+        UiLanguage.AZ -> "cümlələr"
+        UiLanguage.TR -> "cümleler"
+        UiLanguage.RU -> "фразы"
+        UiLanguage.DE -> "Sätze"
+        else -> "sentences"
     }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        // Slim beginner-first level selector + overall progress bar
         item {
-            LazyRow(
+            Column(
                 modifier = Modifier.widthIn(max = 620.dp).fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(CefrLevel.entries, key = { it.code }) { lvl ->
-                    FilterChip(
-                        selected = selectedCefr == lvl,
-                        onClick = { selectedCefr = lvl },
-                        label = { Text("${lvl.code} • ${TopicCatalogMeta.cefrTitle(lvl.code, uiLanguage)}", fontWeight = FontWeight.Bold) }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable { showLevelPicker = true }
+                            .padding(vertical = 6.dp, horizontal = 4.dp)
+                            .testTag("sentences_level_selector_btn"),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = if (selectedLevel == "ALL") "${l.allLevels} • $totalSentences $sentencesPlural"
+                            else "${TopicCatalogMeta.cefrTitle(selectedLevel, uiLanguage)} • $selectedLevel",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+                        Icon(
+                            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = l.selectLevels,
+                            tint = AmberGold
+                        )
+                    }
+
+                    Text(
+                        text = "$totalMastered/$totalSentences",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                val overallRatio = if (totalSentences > 0) {
+                    (totalMastered.toFloat() / totalSentences.toFloat()).coerceIn(0f, 1f)
+                } else 0f
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "${(overallRatio * 100).toInt()}%",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    BulbulSlimProgressBar(
+                        progress = overallRatio,
+                        color = AmberGold,
+                        height = 5.dp,
+                        modifier = Modifier.weight(1f)
                     )
                 }
             }
         }
 
-        items(chapters, key = { it.id }) { chapter ->
-            val sentenceItems = remember(chapter.id, uiLanguage) {
-                chapter.lessons
-                    .flatMap { it.exercises }
-                    .mapNotNull { ex ->
-                        val text = ex.audioText.trim()
-                        val trans = ex.explanation(uiLanguage).trim()
-                        if (text.length >= 6 && text.contains(" ") && trans.isNotBlank()) {
-                            TopicStudyItem(
-                                id = "${chapter.id}_${ex.id}",
-                                targetText = text,
-                                translationAz = trans,
-                                cefrLevel = chapter.cefrLevel.code,
-                                topic = chapter.topic
-                            )
-                        } else null
-                    }
-                    .distinctBy { it.targetText.lowercase() }
-                    .take(24)
+        items(categories, key = { it.id }) { group ->
+            val groupMastered = group.subCategories.sumOf { sub ->
+                sub.sentences.count { it.targetText.trim().lowercase().trimEnd('.', '!', '?') in masteredTexts }
             }
-            if (sentenceItems.isNotEmpty()) {
-                val meta = remember(chapter.id, chapter.topic) {
-                    TopicCatalogMeta.forChapter(chapter.topic, chapter.title(UiLanguage.AZ))
-                }
-                Surface(
+            val groupProg = if (group.totalSentences > 0) {
+                (groupMastered.toFloat() / group.totalSentences.toFloat()).coerceIn(0f, 1f)
+            } else 0f
+            val isExpanded = group.id in expandedGroups
+
+            Column(
+                modifier = Modifier.widthIn(max = 620.dp).fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                // Vibrant gradient Hero Category Card
+                Box(
                     modifier = Modifier
-                        .widthIn(max = 620.dp)
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(18.dp))
-                        .clickable {
-                            onOpenSentenceGamePicker(
-                                chapter.title(uiLanguage),
-                                chapter.cefrLevel,
-                                sentenceItems
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(
+                            androidx.compose.ui.graphics.Brush.linearGradient(
+                                colors = listOf(group.startColor, group.endColor)
                             )
-                        },
-                    shape = RoundedCornerShape(18.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, meta.cardColor.copy(alpha = 0.55f))
+                        )
+                        .clickable {
+                            expandedGroups = if (isExpanded) expandedGroups - group.id
+                            else expandedGroups + group.id
+                        }
+                        .testTag("sentence_group_card_${group.id}")
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 18.dp, vertical = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = meta.cardColor,
-                            modifier = Modifier.size(48.dp)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Text(meta.emoji, fontSize = 24.sp)
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = group.title,
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = TopicInkDark
+                                )
+                                Text(
+                                    text = group.subtitle,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = TopicInkDark.copy(alpha = 0.78f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                // Crisp white counter pill (e.g., "0/24 cümlələr")
+                                Surface(
+                                    color = Color.White.copy(alpha = 0.94f),
+                                    shape = RoundedCornerShape(12.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Text(
+                                            text = "$groupMastered/${group.totalSentences}",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            color = TopicInkDark
+                                        )
+                                        Text(
+                                            text = sentencesPlural,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = TopicInkDark.copy(alpha = 0.72f)
+                                        )
+                                    }
+                                }
+                            }
+
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = Color.White.copy(alpha = 0.30f),
+                                    modifier = Modifier.size(72.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Text(text = group.emoji, fontSize = 36.sp)
+                                    }
+                                }
+                                Icon(
+                                    imageVector = if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                    contentDescription = if (isExpanded) l.close else l.open,
+                                    tint = TopicInkDark.copy(alpha = 0.78f)
+                                )
                             }
                         }
-                        Spacer(Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                text = "${l.chapter} ${chapter.chapterNumber} • ${chapter.title(uiLanguage)}",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = "${sentenceItems.size} ${l.sentenceSingular} • ${l.learningGames8}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = AmberGold
-                            )
-                            Text(
-                                text = sentenceItems.first().targetText,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        IconButton(
-                            onClick = { audioManager.speak(sentenceItems.first().targetText, learningLanguage, 0.95f) }
-                        ) {
-                            Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = l.listen, tint = EmeraldPrimary)
+
+                        BulbulSlimProgressBar(
+                            progress = groupProg,
+                            color = Color.White.copy(alpha = 0.92f),
+                            trackColor = TopicInkDark.copy(alpha = 0.16f),
+                            height = 6.dp
+                        )
+                    }
+                }
+
+                // Visible clickable Sub-Category rows
+                AnimatedVisibility(visible = isExpanded) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        group.subCategories.forEach { sub ->
+                            val subMastered = sub.sentences.count {
+                                it.targetText.trim().lowercase().trimEnd('.', '!', '?') in masteredTexts
+                            }
+                            val subProg = if (sub.sentences.isNotEmpty()) {
+                                (subMastered.toFloat() / sub.sentences.size.toFloat()).coerceIn(0f, 1f)
+                            } else 0f
+                            val levelTag = if (selectedLevel == "ALL") "${sub.cefrLevel.code} • " else ""
+                            BulbulCard(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("sentence_sub_row_${sub.id}"),
+                                borderColor = group.startColor.copy(alpha = 0.45f),
+                                containerColor = MaterialTheme.colorScheme.surface,
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                                onClick = {
+                                    onOpenSentenceGamePicker(
+                                        sub.title,
+                                        sub.cefrLevel,
+                                        sub.sentences
+                                    )
+                                }
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Surface(
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = group.startColor.copy(alpha = 0.24f),
+                                        modifier = Modifier.size(40.dp)
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Text(sub.emoji, fontSize = 20.sp)
+                                        }
+                                    }
+                                    Spacer(Modifier.width(10.dp))
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Text(
+                                            text = sub.title,
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = "$levelTag${sub.sentences.size} $sentencesPlural • ${sub.sentences.first().targetText}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        BulbulSlimProgressBar(
+                                            progress = subProg,
+                                            color = group.startColor,
+                                            height = 5.dp
+                                        )
+                                    }
+                                    IconButton(
+                                        onClick = {
+                                            audioManager.speak(sub.sentences.first().targetText, learningLanguage, 0.95f)
+                                        }
+                                    ) {
+                                        Icon(
+                                            Icons.AutoMirrored.Filled.VolumeUp,
+                                            contentDescription = l.listen,
+                                            tint = EmeraldPrimary
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }
             }
         }
     }
+
+    if (showLevelPicker) {
+        AlertDialog(
+            onDismissRequest = { showLevelPicker = false },
+            containerColor = MaterialTheme.colorScheme.surface,
+            title = {
+                Text(l.selectLevels, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LevelPickerRow(
+                        badge = "★",
+                        title = l.allLevels,
+                        subtitle = "$sentencesPlural • ${l.allLevelsOpen}",
+                        selected = selectedLevel == "ALL",
+                        onClick = {
+                            selectedLevel = "ALL"
+                            showLevelPicker = false
+                        }
+                    )
+                    CefrLevel.entries.forEach { lvl ->
+                        val lvlEmoji = when (lvl) {
+                            CefrLevel.A1 -> "🌱"
+                            CefrLevel.A2 -> "🚀"
+                            CefrLevel.B1 -> "📚"
+                            CefrLevel.B2 -> "⚡"
+                            CefrLevel.C1 -> "🔥"
+                            CefrLevel.C2 -> "👑"
+                        }
+                        LevelPickerRow(
+                            badge = lvlEmoji,
+                            title = "${TopicCatalogMeta.cefrTitle(lvl.code, uiLanguage)} (${lvl.code})",
+                            subtitle = lvl.code,
+                            selected = selectedLevel == lvl.code,
+                            onClick = {
+                                selectedLevel = lvl.code
+                                showLevelPicker = false
+                            }
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showLevelPicker = false }) { Text(l.close) }
+            }
+        )
+    }
 }
+

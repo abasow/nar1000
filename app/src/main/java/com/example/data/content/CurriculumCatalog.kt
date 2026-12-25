@@ -760,6 +760,7 @@ object CurriculumCatalog {
         synchronized(this) {
             chaptersCache[lang]?.takeIf { it.isNotEmpty() }?.let { return it }
             val loaded = runCatching { loadChaptersFromAsset(lang) }
+                .map { raw -> com.example.domain.InLessonGrammarInjector.injectIntoChapters(lang, raw) }
                 .onFailure { Log.e("CurriculumCatalog", "Error loading curriculum for ${lang.code}", it) }
                 .getOrDefault(emptyList())
             if (loaded.isNotEmpty()) {

@@ -127,6 +127,7 @@ fun VocabularyMemoryScreen(
     topicLevelCounts: List<TopicLevelCount> = emptyList(),
     levelWordCounts: List<CefrWordCount> = emptyList(),
     onOpenTopicGamePicker: (topicMeta: TopicVisualMeta, cefrFilter: String) -> Unit = { _, _ -> },
+    onOpenSubCategoryGamePicker: (sub: VocabSubCategoryUi, group: VocabCategoryGroupUi) -> Unit = { _, _ -> },
     onOpenLetterGamePicker: (letter: String) -> Unit = {},
     onOpenSentenceGamePicker: (titleAz: String, level: CefrLevel, items: List<TopicStudyItem>) -> Unit = { _, _, _ -> },
     defaultCefrLevel: String = "A1"
@@ -248,6 +249,7 @@ fun VocabularyMemoryScreen(
                     isInstallingFullVocab = isInstallingFullVocab,
                     onInstallAllVocab = onInstallAllVocab,
                     onOpenTopicGamePicker = onOpenTopicGamePicker,
+                    onOpenSubCategoryGamePicker = onOpenSubCategoryGamePicker,
                     onSwitchToClassicDictionary = { showClassicDict = true },
                     defaultCefrLevel = defaultCefrLevel,
                     uiLanguage = uiLanguage
@@ -257,6 +259,8 @@ fun VocabularyMemoryScreen(
                 uiLanguage = uiLanguage,
                 learningLanguage = learningLanguage,
                 audioManager = audioManager,
+                memoryRecords = memoryRecords,
+                defaultCefrLevel = defaultCefrLevel,
                 onOpenSentenceGamePicker = onOpenSentenceGamePicker
             )
             else -> MemoryDashboardView(
@@ -530,13 +534,29 @@ private fun DictionaryView(
                             }
                             Spacer(Modifier.height(12.dp))
                             if (cardRevealed) {
+                                val cardMeaning = com.example.domain.MeaningFormatter.format(
+                                    rawTranslation = localizedTrans,
+                                    targetWord = word.word,
+                                    learningLanguage = learningLanguage,
+                                    uiLanguage = uiLanguage
+                                )
                                 Text(
-                                    text = localizedTrans,
+                                    text = cardMeaning.primary,
                                     style = MaterialTheme.typography.titleLarge,
                                     color = EmeraldPrimary,
                                     fontWeight = FontWeight.Bold,
                                     textAlign = TextAlign.Center
                                 )
+                                if (cardMeaning.secondaryNote != null) {
+                                    Spacer(Modifier.height(4.dp))
+                                    Text(
+                                        text = cardMeaning.secondaryNote,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = SkyAzure,
+                                        fontWeight = FontWeight.SemiBold,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
                             } else {
                                 Text(
                                     text = strings.tapToFlipLabel,
@@ -628,7 +648,21 @@ private fun DictionaryView(
                                 val rowPos = com.example.i18n.UiLocalizer.localizePartOfSpeech(word.partOfSpeech, uiLanguage, rowForms)
                                 Text("$rowReading • $rowPos", style = MaterialTheme.typography.bodySmall, color = SkyAzure)
                             }
-                            Text(localizedTrans, style = MaterialTheme.typography.bodyMedium)
+                            val rowMeaning = com.example.domain.MeaningFormatter.format(
+                                rawTranslation = localizedTrans,
+                                targetWord = word.word,
+                                learningLanguage = learningLanguage,
+                                uiLanguage = uiLanguage
+                            )
+                            Text(rowMeaning.primary, style = MaterialTheme.typography.bodyMedium)
+                            if (rowMeaning.secondaryNote != null) {
+                                Text(
+                                    text = rowMeaning.secondaryNote,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = SkyAzure,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
                         }
                         IconButton(onClick = { audioManager.speak(word.word, learningLanguage, 1.0f) }) {
                             Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = "Speak", tint = EmeraldPrimary)
@@ -752,12 +786,33 @@ private fun WordDetailModal(
                 UiLanguage.RU -> word.translationRu.ifBlank { word.translationAz }
                 UiLanguage.DE -> word.translationDe.ifBlank { word.translationAz }
             }
+            val formattedDetail = com.example.domain.MeaningFormatter.format(
+                rawTranslation = primaryTranslation,
+                targetWord = word.word,
+                learningLanguage = learningLanguage,
+                uiLanguage = uiLanguage
+            )
             BulbulCard(modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    "${uiLanguage.code.uppercase()}: $primaryTranslation",
+                    "${uiLanguage.code.uppercase()}: ${formattedDetail.primary}",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
+                if (formattedDetail.secondaryNote != null) {
+                    Spacer(Modifier.height(4.dp))
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = SkyAzure.copy(alpha = 0.14f)
+                    ) {
+                        Text(
+                            text = formattedDetail.secondaryNote,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = SkyAzure,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
+                }
                 if (uiLanguage.code == learningLanguage.code && word.translationAz.isNotBlank() && word.translationAz != primaryTranslation) {
                     Spacer(Modifier.height(4.dp))
                     Text("AZ: ${word.translationAz}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1113,11 +1168,12 @@ private fun FlashcardReviewOverlay(
             modifier = Modifier.widthIn(max = 560.dp)
         )
 
-        // Context Sentence Practice Box
-        BulbulCard(
-            modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth(),
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
-        ) {
+        // Context Sentence Practice Box (shown after flip so it never spoils the recall check)
+        if (flipped) {
+            BulbulCard(
+                modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth(),
+                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+            ) {
             Text(
                 "Kontekst cümlə məşqi (istəyə bağlı)",
                 style = MaterialTheme.typography.labelLarge,
@@ -1166,6 +1222,7 @@ private fun FlashcardReviewOverlay(
                     )
                 }
             }
+        }
         }
 
         Row(

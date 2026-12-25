@@ -180,7 +180,7 @@ object GreekAlphabetData {
                     explanationAz = "Sözün əvvəlində «d» (/d/), ortasında «nd» və ya «d» səsi verir.",
                     examples = listOf(
                         PhoneticExample("ντομάτα", "pomidor", "🍅", "ντ", "/doˈmata/"),
-                        PhoneticExample("αντίο", "əlvida", "👋", "ντ", "/aˈdio/")
+                        PhoneticExample("αντίο", "sağ ol", "👋", "ντ", "/aˈdio/")
                     )
                 ),
                 PhoneticRuleItem(

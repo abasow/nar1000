@@ -427,7 +427,7 @@ data class TopicStudyItem(
     val translationDe: String = "",
     val forms: String = ""
 ) {
-    fun translation(ui: UiLanguage): String = when (ui) {
+    fun rawTranslation(ui: UiLanguage): String = when (ui) {
         UiLanguage.AZ -> translationAz
         UiLanguage.EN -> translationEn.ifBlank { translationAz }
         UiLanguage.RU -> translationRu.ifBlank { translationEn.ifBlank { translationAz } }
@@ -435,4 +435,17 @@ data class TopicStudyItem(
         UiLanguage.TR -> translationAz.ifBlank { translationEn }
         UiLanguage.FR, UiLanguage.ES, UiLanguage.IT -> translationEn.ifBlank { translationAz }
     }
+
+    fun translation(ui: UiLanguage): String =
+        com.example.domain.MeaningFormatter.primaryMeaning(rawTranslation(ui))
+
+    fun secondaryMeaningNote(
+        learningLanguage: com.example.i18n.LearningLanguage,
+        ui: UiLanguage
+    ): String? = com.example.domain.MeaningFormatter.format(
+        rawTranslation = rawTranslation(ui),
+        targetWord = targetText,
+        learningLanguage = learningLanguage,
+        uiLanguage = ui
+    ).secondaryNote
 }

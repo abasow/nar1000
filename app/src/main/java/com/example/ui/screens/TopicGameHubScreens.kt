@@ -969,11 +969,17 @@ fun SleekVocabFlashcardOverlay(
     val context = LocalContext.current
     val items = session.words.ifEmpty { return }
     var currentIndex by remember(session.sessionKey) { mutableIntStateOf(0) }
+    var quizMode by remember(session.sessionKey) { mutableStateOf(true) }
+    var askTargetFirst by remember(session.sessionKey) { mutableStateOf(false) }
+    var isAnswerRevealed by remember(session.sessionKey, currentIndex, quizMode, askTargetFirst) { mutableStateOf(!quizMode) }
+    var retryQueue by remember(session.sessionKey) { mutableStateOf<List<TopicStudyItem>>(emptyList()) }
+    var knownCount by remember(session.sessionKey) { mutableIntStateOf(0) }
     var showMenu by remember { mutableStateOf(false) }
     var pronunciationResult by remember(currentIndex) { mutableStateOf<PronunciationResult?>(null) }
     val speechState by audioManager.speechState.collectAsStateWithLifecycle()
 
-    val item = items[currentIndex.coerceIn(0, items.lastIndex)]
+    val deck = remember(items, retryQueue) { items + retryQueue }
+    val item = deck[currentIndex.coerceIn(0, deck.lastIndex)]
     val displayWord = remember(item.targetText, item.forms, learningLanguage) {
         com.example.core.ReadablePronunciation.formatDisplayWithArticle(
             item.targetText,
@@ -981,7 +987,7 @@ fun SleekVocabFlashcardOverlay(
             learningLanguage
         )
     }
-    val progress = (currentIndex + 1).toFloat() / items.size.toFloat()
+    val progress = ((currentIndex + 1).toFloat() / deck.size.toFloat()).coerceIn(0f, 1f)
 
     val micLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -1039,13 +1045,99 @@ fun SleekVocabFlashcardOverlay(
             }
 
             Text(
-                text = "${l.skillVocabulary} • ${currentIndex + 1}/${items.size}",
+                text = "${l.skillVocabulary} • ${currentIndex + 1}/${deck.size}",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.ExtraBold,
                 color = MaterialTheme.colorScheme.onBackground
             )
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(8.dp))
+
+            // Mode toggle: Quiz (default — hides answer until tapped!) vs Study (shows both)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = if (quizMode) AmberGold.copy(alpha = 0.20f) else MaterialTheme.colorScheme.surfaceVariant,
+                    border = BorderStroke(if (quizMode) 1.5.dp else 1.dp, if (quizMode) AmberGold else MaterialTheme.colorScheme.outline),
+                    modifier = Modifier
+                        .height(48.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable {
+                            quizMode = true
+                            isAnswerRevealed = false
+                        }
+                        .testTag("flashcard_mode_quiz_btn")
+                ) {
+                    Box(Modifier.padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
+                        Text(
+                            text = when (uiLanguage) {
+                                UiLanguage.AZ, UiLanguage.TR -> "Sual rejimi"
+                                UiLanguage.RU -> "Режим теста"
+                                UiLanguage.DE -> "Quiz-Modus"
+                                else -> "Quiz mode"
+                            },
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = if (quizMode) AmberGold else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = if (!quizMode) SkyAzure.copy(alpha = 0.18f) else MaterialTheme.colorScheme.surfaceVariant,
+                    border = BorderStroke(if (!quizMode) 1.5.dp else 1.dp, if (!quizMode) SkyAzure else MaterialTheme.colorScheme.outline),
+                    modifier = Modifier
+                        .height(48.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable {
+                            quizMode = false
+                            isAnswerRevealed = true
+                        }
+                        .testTag("flashcard_mode_study_btn")
+                ) {
+                    Box(Modifier.padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
+                        Text(
+                            text = when (uiLanguage) {
+                                UiLanguage.AZ, UiLanguage.TR -> "Öyrən"
+                                UiLanguage.RU -> "Учить"
+                                UiLanguage.DE -> "Lernen"
+                                else -> "Study"
+                            },
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = if (!quizMode) SkyAzure else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                    modifier = Modifier
+                        .height(48.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable {
+                            askTargetFirst = !askTargetFirst
+                            if (quizMode) isAnswerRevealed = false
+                        }
+                        .testTag("flashcard_direction_btn")
+                ) {
+                    Box(Modifier.padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+                        Text(
+                            text = if (askTargetFirst) "🌐 → AZ" else "AZ → 🌐",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(10.dp))
 
             Column(
                 modifier = Modifier
@@ -1053,9 +1145,9 @@ fun SleekVocabFlashcardOverlay(
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                // Visual Word Illustration Card (mirrors Alphabet Letter Study card style)
+                // Visual Word Illustration Card
                 val wordEmoji = remember(item.id, item.targetText, item.translationAz, learningLanguage) {
                     WordVisualCatalog.emojiForWord(
                         targetText = item.targetText,
@@ -1074,6 +1166,7 @@ fun SleekVocabFlashcardOverlay(
                         language = learningLanguage.code
                     )
                 }
+                val canPlayAudioNow = isAnswerRevealed || askTargetFirst
                 Box(
                     modifier = Modifier.fillMaxWidth(),
                     contentAlignment = Alignment.Center
@@ -1084,100 +1177,184 @@ fun SleekVocabFlashcardOverlay(
                         badgeText = item.cefrLevel,
                         caption = session.topicMeta.title(uiLanguage),
                         imageKey = wordImageKey,
-                        cardSize = 216.dp,
-                        emojiSize = 96.sp,
-                        onClick = { audioManager.speak(displayWord, learningLanguage, 1.0f) },
+                        cardSize = 200.dp,
+                        emojiSize = 88.sp,
+                        onClick = if (canPlayAudioNow) {
+                            { audioManager.speak(displayWord, learningLanguage, 1.0f) }
+                        } else {
+                            { isAnswerRevealed = true }
+                        },
                         modifier = Modifier.testTag("flashcard_word_illustration")
                     )
-
-                    if (currentIndex < items.lastIndex) {
-                        IconButton(
-                            onClick = {
-                                currentIndex++
-                                pronunciationResult = null
-                            },
-                            modifier = Modifier.align(Alignment.CenterEnd).padding(4.dp)
-                        ) {
-                            Icon(
-                                Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                contentDescription = l.nextWord,
-                                tint = TopicInkDark,
-                                modifier = Modifier.size(30.dp)
-                            )
-                        }
-                    }
                 }
 
-                // Centered Azerbaijani Translation + floating blue play circle on right
+                // QUESTION CARD (always visible)
+                val secondaryNote = remember(item.id, item.targetText, item.translationAz, learningLanguage, uiLanguage) {
+                    item.secondaryMeaningNote(learningLanguage, uiLanguage)
+                }
+                val promptTitle = if (askTargetFirst) displayWord else item.translation(uiLanguage).ifBlank { item.targetText }
+                val questionTag = when {
+                    quizMode && askTargetFirst -> when (uiLanguage) {
+                        UiLanguage.AZ, UiLanguage.TR -> "Bu sözün mənası nədir?"
+                        UiLanguage.RU -> "Что означает это слово?"
+                        UiLanguage.DE -> "Was bedeutet dieses Wort?"
+                        else -> "What does this word mean?"
+                    }
+                    quizMode && !askTargetFirst -> when (uiLanguage) {
+                        UiLanguage.AZ -> "Bu sözü ${learningLanguage.titleAz} dilində de:"
+                        UiLanguage.TR -> "Bu sözü ${learningLanguage.titleTr} dilinde söyle:"
+                        UiLanguage.RU -> "Как сказать это (${learningLanguage.titleRu})?"
+                        UiLanguage.DE -> "Wie heißt das auf ${learningLanguage.titleDe}?"
+                        else -> "How do you say this in ${learningLanguage.titleEn}?"
+                    }
+                    else -> null
+                }
+
                 Box(modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = item.translation(uiLanguage).ifBlank { item.targetText },
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.align(Alignment.Center).padding(horizontal = 56.dp)
-                    )
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = SkyAzure,
-                        modifier = Modifier
-                            .align(Alignment.CenterEnd)
-                            .size(48.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .clickable { audioManager.speak(displayWord, learningLanguage, 1.0f) }
-                            .testTag("flashcard_play_btn")
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(Icons.Default.PlayArrow, contentDescription = l.listen, tint = Color.White, modifier = Modifier.size(28.dp))
-                        }
-                    }
-                }
-
-                // Sleek slate word card (part of speech + gender italic, big target word w/ article, clean IPA)
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
                     Column(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 18.dp),
+                        modifier = Modifier.align(Alignment.Center).padding(horizontal = if (canPlayAudioNow) 56.dp else 16.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        val effectiveForms = if (displayWord != item.targetText) item.forms else ""
-                        if (item.partOfSpeech.isNotBlank() || effectiveForms.isNotBlank()) {
+                        if (questionTag != null) {
                             Text(
-                                text = UiLocalizer.localizePartOfSpeech(
-                                    item.partOfSpeech.ifBlank { "noun" },
-                                    uiLanguage,
-                                    effectiveForms
-                                ),
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontStyle = FontStyle.Italic,
-                                textAlign = TextAlign.Center,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                text = questionTag,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = AmberGold,
+                                textAlign = TextAlign.Center
                             )
                         }
                         Text(
-                            text = displayWord,
-                            style = if (displayWord.length > 26) MaterialTheme.typography.titleLarge
-                            else MaterialTheme.typography.displaySmall,
-                            fontWeight = FontWeight.ExtraBold,
+                            text = promptTitle,
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold,
                             textAlign = TextAlign.Center,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onBackground
                         )
-                        val readingHint = remember(item.targetText, item.ipa, learningLanguage) {
-                            com.example.core.ReadablePronunciation.format(item.targetText, item.ipa, learningLanguage)
+                        if (secondaryNote != null && (isAnswerRevealed || !askTargetFirst)) {
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = SkyAzure.copy(alpha = 0.14f),
+                                border = BorderStroke(1.dp, SkyAzure.copy(alpha = 0.35f))
+                            ) {
+                                Text(
+                                    text = secondaryNote,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = SkyAzure,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
+                            }
                         }
-                        if (readingHint.isNotBlank()) {
-                            Text(
-                                text = readingHint,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                    }
+                    if (canPlayAudioNow) {
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = SkyAzure,
+                            modifier = Modifier
+                                .align(Alignment.CenterEnd)
+                                .size(48.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .clickable { audioManager.speak(displayWord, learningLanguage, 1.0f) }
+                                .testTag("flashcard_play_btn")
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(Icons.Default.PlayArrow, contentDescription = l.listen, tint = Color.White, modifier = Modifier.size(28.dp))
+                            }
+                        }
+                    }
+                }
+
+                // ANSWER CARD: hidden behind "Cavabı göstər" until user taps in Quiz mode!
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = if (isAnswerRevealed) MaterialTheme.colorScheme.surfaceVariant else SkyAzure.copy(alpha = 0.10f),
+                    border = BorderStroke(
+                        width = if (isAnswerRevealed) 1.dp else 1.5.dp,
+                        color = if (isAnswerRevealed) MaterialTheme.colorScheme.outline else SkyAzure.copy(alpha = 0.6f)
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(20.dp))
+                        .clickable { isAnswerRevealed = !isAnswerRevealed }
+                        .testTag("flashcard_answer_card")
+                ) {
+                    if (!isAnswerRevealed) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 28.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.TouchApp,
+                                contentDescription = null,
+                                tint = SkyAzure,
+                                modifier = Modifier.size(34.dp)
                             )
+                            Text(
+                                text = when (uiLanguage) {
+                                    UiLanguage.AZ, UiLanguage.TR -> "Cavabı göstər"
+                                    UiLanguage.RU -> "Показать ответ"
+                                    UiLanguage.DE -> "Antwort zeigen"
+                                    else -> "Show answer"
+                                },
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = SkyAzure
+                            )
+                            Text(
+                                text = when (uiLanguage) {
+                                    UiLanguage.AZ, UiLanguage.TR -> "Əvvəlcə özün xatırlamağa çalış, sonra toxun"
+                                    UiLanguage.RU -> "Сначала попробуйте вспомнить, затем нажмите"
+                                    UiLanguage.DE -> "Erst überlegen, dann tippen"
+                                    else -> "Try to recall first, then tap to check"
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    } else {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 18.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            val effectiveForms = if (displayWord != item.targetText) item.forms else ""
+                            if (item.partOfSpeech.isNotBlank() || effectiveForms.isNotBlank()) {
+                                Text(
+                                    text = UiLocalizer.localizePartOfSpeech(
+                                        item.partOfSpeech.ifBlank { "noun" },
+                                        uiLanguage,
+                                        effectiveForms
+                                    ),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontStyle = FontStyle.Italic,
+                                    textAlign = TextAlign.Center,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Text(
+                                text = if (askTargetFirst) item.translation(uiLanguage).ifBlank { displayWord } else displayWord,
+                                style = if (displayWord.length > 26 && !askTargetFirst) MaterialTheme.typography.titleLarge
+                                else MaterialTheme.typography.displaySmall,
+                                fontWeight = FontWeight.ExtraBold,
+                                textAlign = TextAlign.Center,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            val readingHint = remember(item.targetText, item.ipa, learningLanguage) {
+                                com.example.core.ReadablePronunciation.format(item.targetText, item.ipa, learningLanguage)
+                            }
+                            if (readingHint.isNotBlank()) {
+                                Text(
+                                    text = readingHint,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Medium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
                     }
                 }
@@ -1202,67 +1379,69 @@ fun SleekVocabFlashcardOverlay(
 
             Spacer(Modifier.height(8.dp))
 
-            // Audio Action Row (Speaker | Slow 0.7x | Mic) + Next/Done
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Surface(
-                        color = SkyAzure,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .clickable { audioManager.speak(displayWord, learningLanguage, 1.0f) }
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = l.listenNormal, tint = Color.White)
-                        }
-                    }
-                    Surface(
-                        color = SkyAzure,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier
-                            .height(48.dp)
-                            .width(62.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .clickable { audioManager.speak(displayWord, learningLanguage, 0.7f) }
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
+            // Audio Action Row (visible once revealed, or when target word is the prompt)
+            if (isAnswerRevealed || askTargetFirst) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Surface(
+                            color = SkyAzure,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .clickable { audioManager.speak(displayWord, learningLanguage, 1.0f) }
                         ) {
-                            Icon(Icons.Default.SlowMotionVideo, contentDescription = l.listenSlow, tint = Color.White, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(2.dp))
-                            Text("0.7x", style = MaterialTheme.typography.labelSmall, color = Color.White, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
-
-                Surface(
-                    color = if (speechState.isListening) BerryCoral else SkyAzure,
-                    shape = CircleShape,
-                    modifier = Modifier
-                        .size(52.dp)
-                        .clip(CircleShape)
-                        .clickable {
-                            val granted = ContextCompat.checkSelfPermission(
-                                context, Manifest.permission.RECORD_AUDIO
-                            ) == PackageManager.PERMISSION_GRANTED
-                            if (granted) {
-                                audioManager.startListening(learningLanguage) { spoken ->
-                                    pronunciationResult = audioManager.evaluatePronunciation(item.targetText, spoken)
-                                }
-                            } else {
-                                micLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = l.listenNormal, tint = Color.White)
                             }
                         }
-                        .testTag("flashcard_mic_btn")
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.Mic, contentDescription = l.pronounce, tint = Color.White, modifier = Modifier.size(26.dp))
+                        Surface(
+                            color = SkyAzure,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .height(48.dp)
+                                .width(62.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .clickable { audioManager.speak(displayWord, learningLanguage, 0.7f) }
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                Icon(Icons.Default.SlowMotionVideo, contentDescription = l.listenSlow, tint = Color.White, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(2.dp))
+                                Text("0.7x", style = MaterialTheme.typography.labelSmall, color = Color.White, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+
+                    Surface(
+                        color = if (speechState.isListening) BerryCoral else SkyAzure,
+                        shape = CircleShape,
+                        modifier = Modifier
+                            .size(52.dp)
+                            .clip(CircleShape)
+                            .clickable {
+                                val granted = ContextCompat.checkSelfPermission(
+                                    context, Manifest.permission.RECORD_AUDIO
+                                ) == PackageManager.PERMISSION_GRANTED
+                                if (granted) {
+                                    audioManager.startListening(learningLanguage) { spoken ->
+                                        pronunciationResult = audioManager.evaluatePronunciation(item.targetText, spoken)
+                                    }
+                                } else {
+                                    micLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                }
+                            }
+                            .testTag("flashcard_mic_btn")
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(Icons.Default.Mic, contentDescription = l.pronounce, tint = Color.White, modifier = Modifier.size(26.dp))
+                        }
                     }
                 }
             }
@@ -1271,38 +1450,100 @@ fun SleekVocabFlashcardOverlay(
                 modifier = Modifier.fillMaxWidth().navigationBarsPadding(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                if (currentIndex > 0) {
-                    Surface(
-                        shape = RoundedCornerShape(26.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        modifier = Modifier
-                            .height(50.dp)
-                            .width(64.dp)
-                            .clip(RoundedCornerShape(26.dp))
-                            .clickable {
-                                currentIndex--
-                                pronunciationResult = null
+                if (quizMode && !isAnswerRevealed) {
+                    BulbulTactileButton(
+                        text = when (uiLanguage) {
+                            UiLanguage.AZ, UiLanguage.TR -> "Cavabı göstər"
+                            UiLanguage.RU -> "Показать ответ"
+                            UiLanguage.DE -> "Antwort zeigen"
+                            else -> "Show answer"
+                        },
+                        containerColor = SkyAzure,
+                        lipColor = SkyAzureDark,
+                        onClick = {
+                            isAnswerRevealed = true
+                            audioManager.speak(displayWord, learningLanguage, 1.0f)
+                        },
+                        modifier = Modifier.weight(1f).testTag("flashcard_reveal_btn")
+                    )
+                } else if (quizMode) {
+                    BulbulTactileButton(
+                        text = when (uiLanguage) {
+                            UiLanguage.AZ, UiLanguage.TR -> "Bilmədim"
+                            UiLanguage.RU -> "Не знал"
+                            UiLanguage.DE -> "Nochmal"
+                            else -> "Again"
+                        },
+                        containerColor = BerryCoral,
+                        lipColor = Color(0xFFB91C1C),
+                        onClick = {
+                            // Re-queue card later in deck so the user actually learns it!
+                            if (retryQueue.size < items.size * 2) {
+                                retryQueue = retryQueue + item
                             }
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = l.previous)
+                            pronunciationResult = null
+                            isAnswerRevealed = false
+                            if (currentIndex < deck.lastIndex) {
+                                currentIndex++
+                            }
+                        },
+                        modifier = Modifier.weight(1f).testTag("flashcard_again_btn")
+                    )
+                    BulbulTactileButton(
+                        text = when (uiLanguage) {
+                            UiLanguage.AZ, UiLanguage.TR -> "Bildim ✓"
+                            UiLanguage.RU -> "Знаю ✓"
+                            UiLanguage.DE -> "Gewusst ✓"
+                            else -> "Got it ✓"
+                        },
+                        containerColor = EmeraldPrimary,
+                        lipColor = Color(0xFF059669),
+                        onClick = {
+                            knownCount++
+                            pronunciationResult = null
+                            if (currentIndex < deck.lastIndex) {
+                                currentIndex++
+                                isAnswerRevealed = false
+                            } else {
+                                onCompleted(knownCount.coerceAtLeast(items.size))
+                            }
+                        },
+                        modifier = Modifier.weight(1f).testTag("flashcard_know_btn")
+                    )
+                } else {
+                    if (currentIndex > 0) {
+                        Surface(
+                            shape = RoundedCornerShape(26.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            modifier = Modifier
+                                .height(50.dp)
+                                .width(64.dp)
+                                .clip(RoundedCornerShape(26.dp))
+                                .clickable {
+                                    currentIndex--
+                                    pronunciationResult = null
+                                }
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = l.previous)
+                            }
                         }
                     }
+                    BulbulTactileButton(
+                        text = if (currentIndex < deck.lastIndex) l.nextWord else l.complete,
+                        containerColor = if (currentIndex < deck.lastIndex) SkyAzure else EmeraldPrimary,
+                        lipColor = if (currentIndex < deck.lastIndex) SkyAzureDark else Color(0xFF059669),
+                        onClick = {
+                            if (currentIndex < deck.lastIndex) {
+                                currentIndex++
+                                pronunciationResult = null
+                            } else {
+                                onCompleted(deck.size)
+                            }
+                        },
+                        modifier = Modifier.weight(1f).testTag("flashcard_next_btn")
+                    )
                 }
-                BulbulTactileButton(
-                    text = if (currentIndex < items.lastIndex) l.nextWord else l.complete,
-                    containerColor = if (currentIndex < items.lastIndex) SkyAzure else EmeraldPrimary,
-                    lipColor = if (currentIndex < items.lastIndex) SkyAzureDark else Color(0xFF059669),
-                    onClick = {
-                        if (currentIndex < items.lastIndex) {
-                            currentIndex++
-                            pronunciationResult = null
-                        } else {
-                            onCompleted(items.size)
-                        }
-                    },
-                    modifier = Modifier.weight(1f).testTag("flashcard_next_btn")
-                )
             }
         }
     }
